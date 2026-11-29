@@ -14,7 +14,7 @@
 ✓ 36차 예제 ⓩ `zall`(`allPartsEx`): PTREE 모든 칸(399종) 놓고 핀마다 P·G 전선/R± 저항(`rolesOf`), 레일 구멍 할당 `takeRail`, 몸통 큰 모듈 `BODY` 표(실측), 키 큰 모듈은 아래 줄+위 칸 비움, 계측기·ARDX는 왼쪽 줄 전용 보드, 3.3V(CH3)·12V(CH2) 데이지 체인. 보드 58장·5154개. `noRoute:true`면 orthoWires 건너뜀. `BIG_N=3000` 넘으면 setVM 회로도·PCB 막음, 시험들은 `BIG_EX` 제외. 아날로그 풀이: 미지 노드를 덩어리(union-find)로 나눠 블록별 소거(`OF`·`LN`·`BK`·`solveB`), 덩어리 나누기는 단계마다 캐시(`TP`, 555 방전 상태가 키), `known0` 미리 계산 → 22초→0.1초. 시험 tests/ui/all-parts.js
 ✓ 36차 뒤: 로컬 실행 — `licLocal()`(file:·localhost·127.x·::1)이면 키 창 없이 `LIC.mode='local'`(사용자 선택: 키 없이 로컬 허용, 다른 사이트는 여전히 키). `breadboard/run-local.sh`·`run-local.bat`(python http.server 8765). README [내 컴퓨터에서 실행], COPYRIGHT 13절 고침
 ✓ 36차 뒤: 특성 검사 `tests/verify-char.js`(81개: 저항 정격·커패시터 9종 τ·극성·내압·LED Vf·다이오드 Vf·제너·트랜지스터 스위칭·JFET·아두이노 출력 전압) 전부 통과. verify-parts 클럭 시험의 실제 시간 섞임(7번 셈) 고침(`realBase` 다시 맞춤). 11-29: 트랜지스터 늘 아날로그 모드(`an=!!S.power`, 스위치 모드 접점 안 씀) + `trSat(T)` 포화 [v0, rs]: BJT [0.08, 0.4/ic], 달링턴(beta≥500) [0.75, 0.15], MOSFET·JFET은 ron. LED noR 경고는 회로 계산 전류(ai) 없을 때만, MOSFET '덜 켜짐' 알림은 아날로그에서도
-✓ 11-29: [순서] 단추(`ordB`, `ordOn`·store 'ord', `ordOverlay`): planSteps 차례로 부품 파란·전선 보라 번호(5-1…), 끝낸 것 회색, BIG_N 넘으면 감춤. 오른쪽 창 [순서] 탭(`paneOrd`, `renderOrd`, `ordMark`): ✓ 칸 = c.done 토글(연결 체크와 같은 표시), 글자 = 고르고 화면 이동. 시험 tests/ui/order-nums.js
+✓ 11-29: [순서] 단추(`ordB`, `ordOn`·store 'ord', `ordOverlay`): planSteps 차례로 부품 파란·전선 보라 번호(5-1…), 끝낸 것 회색, BIG_N 넘으면 감춤. 따로 뜨는 순서 목록 패널(`#ordP` .ordp, 점검 옆 [순서] 단추, dock 열리면 그 왼쪽, `renderOrd`, `ordMark`): ✓ 칸 = c.done 토글(연결 체크와 같은 표시), 글자 = 고르고 화면 이동. 시험 tests/ui/order-nums.js
 
 ## 결정사항
 - 회사 전용 형번(초음파·OLED·LCD·TFT 컨트롤러·RGB LED·센서·서보)은 부품 이름에 안 씀 — COPYRIGHT 2·5절, 8절 기록. 검색 낱말(PXKW)에만
