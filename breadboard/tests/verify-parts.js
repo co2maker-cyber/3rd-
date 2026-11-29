@@ -20,7 +20,7 @@ function inPage() {
   const R = [];   // {grp, part, ok, msg}
   const rec = (grp, part, ok, msg) => R.push({ grp, part, ok: !!ok, msg: msg || '' });
   const near = (a, b, tol) => Math.abs(a - b) <= tol;
-  const step = (dt, n) => { for (let i = 0; i < n; i++) { simBase += dt; settle(); } };
+  const step = (dt, n) => { for (let i = 0; i < n; i++) { simBase += dt; realBase = performance.now() / 1000; settle(); } };   // 실제 흐른 시간은 빼고 dt만큼만(느린 컴퓨터에서 클럭이 더 세어지지 않게)
   const lvH = id => { const h = HOLES.get(id); return SIM.lvl.get(SIM.netOf[h.i]); };
   const vH = id => { const h = HOLES.get(id); return SIM.vOf ? SIM.vOf(SIM.netOf[h.i]) : null; };
   const BOARD = [{ id: 1, type: 'full', x: 0, y: 0 }];
@@ -75,7 +75,7 @@ function inPage() {
     rec('기본', '커패시터 (전해 극성)', warn(/극성/), '거꾸로 꽂으면 경고');
     // 클럭: 주파수·듀티 50%
     build([{ t: 'clk', pins: ['j8'], hz: 2 }]);
-    let edges = 0, hi = 0, n = 0, prev = lvH('f8'); for (let i = 0; i < 300; i++) { simBase += 0.01; settle(); const v = lvH('f8'); if (prev === L && v === Hh) edges++; if (v === Hh) hi++; n++; prev = v; }
+    let edges = 0, hi = 0, n = 0, prev = lvH('f8'); for (let i = 0; i < 300; i++) { simBase += 0.01; realBase = performance.now() / 1000; settle(); const v = lvH('f8'); if (prev === L && v === Hh) edges++; if (v === Hh) hi++; n++; prev = v; }
     rec('기본', '클럭 발생기', edges === 6 && near(hi / n, 0.5, 0.05), `2Hz로 3초: 올라감 ${edges}번(이론 6) · HIGH 비율 ${(hi / n).toFixed(2)}(이론 0.50)`);
     // 7세그먼트(1자리): 실제 핀 배치 1 e,2 d,3 COM,4 c,5 dp,6 b,7 a,8 COM,9 f,10 g
     const REF7 = { 1: 'e', 2: 'd', 4: 'c', 5: 'dp', 6: 'b', 7: 'a', 9: 'f', 10: 'g' };
