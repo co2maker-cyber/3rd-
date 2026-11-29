@@ -398,6 +398,12 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .ordp{grid-area:canvas;justify-self:end;align-self:start;position:relative;z-index:8;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);margin:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.35);overflow:hidden;display:flex;flex-direction:column}
 .ordp[hidden]{display:none}.ordp .pane{overflow:auto;min-height:0;padding:0 8px 8px}.ordtt{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line2)}.ordtt b{flex:1}
 .app:has(#dock:not([hidden])) .ordp{margin-right:min(380px,calc(100% - 20px))}.app.pcb .ordp,.app.sch .ordp{display:none}
+.plcbtn{display:flex;gap:6px;padding:2px 4px 6px}.plcbtn .btn{font-size:12px;padding:4px 10px}.plcbtn .pri{flex:1}
+.pstep{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line2);background:none;color:inherit;text-align:left;padding:4px;font-size:12px;cursor:pointer}
+.pstep .no{font-family:var(--mono);font-weight:700;text-align:center;border-radius:8px;border:1.5px solid #2F6FDB;color:#2F6FDB;padding:2px 0}.pstep.w .no{border-color:#7A3FB8;color:#7A3FB8}
+.pstep.on .no{background:#2FBF71;border-color:#2FBF71;color:#fff}.pstep.on .tx{opacity:.6}.pstep:hover{background:rgba(47,111,219,.1)}.pstep.nx .no{box-shadow:0 0 0 3px rgba(232,184,32,.6)}
+.app:has(#dock:not([hidden])) .plcp{margin-right:min(380px,calc(100% - 20px))}.app:has(#plcP:not([hidden])) .ordp:not(.plcp){display:none}
+.myrow{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line2);flex-wrap:wrap}.myrow b{flex:1;min-width:120px}.myrow .btn{font-size:11.5px;padding:3px 8px}.myrow small{color:var(--muted)}
 .ordhd{display:flex;align-items:center;gap:8px;padding:6px 4px}.ordhd .cbprog{flex:1}.ordhd .mini{font-size:11px;padding:2px 8px}
 .ostep{display:grid;grid-template-columns:26px 34px 1fr;gap:6px;align-items:center;border-bottom:1px solid var(--line2);padding:3px 4px;font-size:12px}
 .ostep .ck{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--muted);background:none;color:#fff;font-weight:700;cursor:pointer;padding:0}
@@ -614,6 +620,8 @@ body.planon .cbar{display:none}
       </select>
       <select class="ex" id="ex" aria-label="예제 회로">
         <option value="">예제 불러오기…</option>
+        <option value="__add">＋ 지금 회로를 내 예제에 추가…</option>
+        <optgroup label="내 예제" id="myExG"></optgroup>
         <option value="nand">① NAND 게이트 시험 (74HC00)</option>
         <option value="dff">② 버튼으로 LED 켜고 끄기 (74HC74)</option>
         <option value="counter">③ 0~9 카운터 + 7세그먼트 (74HC161·4511)</option>
@@ -680,6 +688,8 @@ body.planon .cbar{display:none}
         <option value="pspec">Ⓟ11 스펙트럼 분석기: 함수 발생기 구형파(홀수 고조파)와 사인파(선 하나) 비교</option>
         </optgroup>
       </select>
+      <button class="tbtn" id="plcB" aria-pressed="false" title="배치 모드: 예제를 열 때 빈 보드에서 시작해, 목록의 번호를 눌러 부품·전선을 하나씩 꽂아요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke-dasharray="2 2"/><path d="M10 6.5h4.5a2 2 0 012 2V14"/><path d="M14.5 11.5l2 2.5 2-2.5"/></svg>배치 모드</button>
+      <button class="tbtn" id="myExB" title="내 예제: 지금 회로를 예제로 추가하고, 추가한 예제를 열기·이름 바꾸기·지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h10l4 4v12H5z"/><path d="M12 10v6M9 13h6"/></svg>내 예제</button>
     </div>
   </nav>
   <nav class="toolbar" id="schbar" aria-label="회로도 도구">
@@ -798,6 +808,15 @@ body.planon .cbar{display:none}
     <section class="pane" id="paneObj" hidden><div class="olist" id="objlist"></div></section>
   </aside>
 
+  <aside class="ordp plcp" id="plcP" hidden aria-label="배치 모드">
+    <div class="ordtt"><b id="plcT">배치 모드</b><span class="cnt" id="plcCnt">0/0</span><button class="dockx" id="plcX" title="배치 모드 끝내기(지금까지 꽂은 회로는 그대로)" aria-label="배치 모드 끝내기">✕</button></div>
+    <div class="pane">
+      <div class="ordhd"><span class="cbprog"><i id="plcFill"></i></span></div>
+      <div class="plcbtn"><button class="btn pri" id="plcNext">다음 하나 꽂기 ▶</button><button class="btn" id="plcAll">모두</button><button class="btn" id="plcClr">처음부터</button></div>
+      <p class="desc">번호를 누르면 그 부품·전선이 보드에 하나씩 꽂혀요(아무 차례로 눌러도 돼요). 꽂은 번호를 다시 누르면 빠져요. 전선에 필요한 계측기·보드는 함께 놓여요.</p>
+      <div class="olist" id="plclist"></div>
+    </div>
+  </aside>
   <aside class="ordp" id="ordP" hidden aria-label="꽂는 순서 목록">
     <div class="ordtt"><b>꽂는 순서</b><span class="cnt" id="ordcount">0</span><button class="dockx" id="ordX" title="닫기" aria-label="닫기">✕</button></div>
     <div class="pane"><div class="ordhd"><b id="ordProg">0/0</b><span class="cbprog"><i id="ordFill"></i></span><button id="ordAll" class="mini">모두 지우기</button></div><p class="desc" id="ordTip">✓ 칸을 누르면 했다고 표시돼요(다시 누르면 지워져요). 글자를 누르면 보드에서 그 자리를 보여 줘요.</p><div class="olist" id="ordlist"></div></div>
@@ -828,6 +847,19 @@ body.planon .cbar{display:none}
       <h3 class="sh">파일로 저장 · 불러오기</h3>
       <p class="desc" style="margin:0">회로를 파일(.json)로 내려받아 보관하거나 다른 기기로 옮길 수 있어요. 내려받은 파일을 다시 골라 불러와요.</p>
       <div class="srow"><button class="btn" id="saveFile">파일로 내려받기</button><button class="btn" id="loadFile">파일에서 불러오기</button></div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="myExDlg" hidden role="dialog" aria-modal="true" aria-labelledby="myExTitle">
+  <div class="mbox" style="width:min(600px,100%)">
+    <div class="mhead"><b id="myExTitle">내 예제</b><button class="btn" id="myExX">닫기</button></div>
+    <div class="mbody">
+      <h3 class="sh">지금 회로를 예제에 추가</h3>
+      <div class="srow"><input class="search" id="myExName" type="text" maxlength="40" placeholder="예제 이름" aria-label="예제 이름" style="margin:0;flex:1;height:32px"><button class="btn pri" id="myExAdd">예제에 추가</button></div>
+      <label class="desc" style="display:flex;gap:6px;align-items:center;margin:6px 0 0"><input type="checkbox" id="myExPlc" checked> 열 때 배치 모드로(빈 보드에서 번호를 눌러 하나씩 꽂기)</label>
+      <h3 class="sh">추가한 예제</h3>
+      <p class="desc" style="margin:0">[예제 불러오기…] 맨 위 '내 예제'에도 나와요. 이 브라우저에 저장돼요(다른 기기로 옮기려면 열어서 [저장] → 파일로).</p>
+      <div id="myExList" class="slist"></div>
     </div>
   </div>
 </div>
@@ -4822,7 +4854,7 @@ function render(){
   svg.classList.toggle('bchk',bchk);if(bchk)gC.querySelectorAll('.c[data-id]').forEach(g=>{const c=compById(+g.dataset.id);g.classList.toggle('undone',!!c&&!c.done);});
   bchkLabel();
   if(FLOWQ)launchFlows();
-  renderOverlay();renderWarns();renderLive();renderObjs();renderOrd();renderFbar();if(PLAN.on)renderPlan();}
+  renderOverlay();renderWarns();renderLive();renderObjs();renderOrd();if(typeof renderPlc==='function')renderPlc();renderFbar();if(PLAN.on)renderPlan();}
 /* ── 연결 체크(실제로 만들 때): 꽂은 부품·이은 전선에 ✓ 표시 ──
    [연결 체크]를 켜면 부품·전선을 누를 때마다 표시가 바뀌고(실행 취소 가능), 아직 안 한 것은 흐리게 보인다. 계측기는 세지 않는다 */
 let bchk=false;
@@ -4927,12 +4959,11 @@ function ordMark(key,v){const st=planSteps().find(x=>x.key===key);if(!st)return;
 function renderOrd(){const big=S.comps.length>BIG_N,L=big?[]:planSteps(),nd=L.filter(stepDone).length;$('ordcount').textContent=L.length?nd+'/'+L.length:'0';
   if(!ordOn||$('ordP').hidden)return;
   $('ordProg').textContent=`완료 ${nd}/${L.length}`;$('ordFill').style.width=(L.length?nd/L.length*100:0)+'%';$('ordAll').hidden=!nd;
-  if(big){$('ordlist').innerHTML=`<p class="desc">부품이 ${S.comps.length.toLocaleString()}개라 순서 목록은 만들지 않아요.</p>`;return;}
-  if(!L.length){$('ordlist').innerHTML='<p class="desc">보드에 부품을 꽂으면 꽂는 순서가 여기에 나와요.</p>';return;}
-  const lst=$('ordlist'),sc=lst.scrollTop;
-  lst.innerHTML=L.map((st,j)=>{const dn=stepDone(st),t=planHTML(st).t;
+  if(big){$('ordlist')._h=null;$('ordlist').innerHTML=`<p class="desc">부품이 ${S.comps.length.toLocaleString()}개라 순서 목록은 만들지 않아요.</p>`;return;}
+  if(!L.length){$('ordlist')._h=null;$('ordlist').innerHTML='<p class="desc">보드에 부품을 꽂으면 꽂는 순서가 여기에 나와요.</p>';return;}
+  const lst=$('ordlist'),sc=lst.scrollTop,html=L.map((st,j)=>{const dn=stepDone(st),t=planHTML(st).t;
     return`<div class="ostep${dn?' dn':''}${st.kind==='part'?'':' w'}${st.key===ordCur?' cur':''}" data-k="${esc(st.key)}"><button class="ck" title="${dn?'했다는 표시 지우기':'했어요'}" aria-pressed="${dn}">${dn?'✓':''}</button><span class="no">${j+1}</span><button class="tx">${t}</button></div>`;}).join('');
-  lst.scrollTop=sc;
+  if(lst._h===html)return;lst._h=html;lst.innerHTML=html;lst.scrollTop=sc;
   lst.querySelectorAll('.ostep').forEach(r=>{const k=r.dataset.k;r.querySelector('.ck').onclick=()=>ordMark(k);
     r.querySelector('.tx').onclick=()=>{ordCur=k;const st=planSteps().find(x=>x.key===k);if(!st)return;setSelIds(st.ids.filter(id=>compById(id)));
       const b=planBox(st);if(b){const vw=cw()/view.s,vh=ch()/view.s;if(b.x0<view.x||b.y0<view.y||b.x1>view.x+vw||b.y1>view.y+vh){view.x=(b.x0+b.x1)/2-vw/2;view.y=(b.y0+b.y1)/2-vh/2;applyView();}}render();renderInfo();};});}
@@ -6493,14 +6524,70 @@ function migrateInst(list){const out=[],seen=new Set();let nk=0;for(const c of l
     if(!Number.isFinite(c.k)||seen.has(c.k))c.k=++nk;seen.add(c.k);const was=c.pins;c.pins=termIds(c);out.push(c);
     if(old.length&&Array.isArray(was))was.forEach((h,i)=>{if(typeof h==='string'&&!isTerm(h)&&c.pins[i])out.push({t:'wire',pins:[c.pins[i],h],color:JWIRE[c.t][i]});});}
   return out;}
-function loadComps(list,keepHist,boards){if(typeof schLoad==='function')schLoad(null,true);   // 새 회로를 불러오면 회로도도 새로(브레드보드를 따라 다시 그림)
+function loadComps(list,keepHist,boards){if(typeof plcEnd==='function'&&!plcBusy)plcEnd();if(typeof schLoad==='function')schLoad(null,true);   // 새 회로를 불러오면 회로도도 새로(브레드보드를 따라 다시 그림)
 if(!keepHist)pushHist();setBoards(boards);const ok=[];const used=new Set();
   list=migrateInst(list.map(fixComp).filter(Boolean));const tids=new Set(list.filter(c=>INST.has(c.t)&&Number.isFinite(c.x)&&Number.isFinite(c.y)).flatMap(c=>c.pins));
   for(const c of list){if(c.t==='ic'&&!CHIPS[c.chip])continue;if(c.t==='gate'&&!GATES[c.kind])continue;if(!PREFIX[c.t])continue;if(INST.has(c.t)){if(!Number.isFinite(c.x)||!Number.isFinite(c.y))continue;Object.assign(c,{...IDEF[c.t](),...c});}let hs;try{hs=pinHoles(c);}catch(e){continue;}
     if(!hs.every(id=>HOLES.has(id)||tids.has(id))||hs.some(id=>!isTerm(id)&&used.has(id)))continue;hs.forEach(id=>used.add(id));ok.push(c);}
   pending=null;pendPts=[];let id=1;LOADMAP=new Map();ok.forEach(c=>{if(Number.isFinite(+c.id))LOADMAP.set(+c.id,id);c.id=id++;});S.comps=ok;S.nextId=id;RT.clear();sel=null;commit(true);if(typeof pcbLoadIf==='function')pcbLoadIf(null);}
 $('ex').onchange=()=>{const k=$('ex').value;$('ex').value='';if(!k)return;
-  curName='';store.set('name','');S.power=true;{const ex=EXAMPLES[k]();loadComps(Array.isArray(ex)?ex:ex.comps,false,Array.isArray(ex)?null:ex.boards);if(!ex.noRoute)orthoWires();}commit(true);fitView();toast('예제를 불러왔어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');};
+  if(k==='__add'){myExOpen(true);return;}
+  if(k.startsWith('my:')){myExLoad(+k.slice(3));return;}
+  const nm=(([...$('ex').options].find(o=>o.value===k)||{}).textContent||k).split(':')[0];
+  curName='';store.set('name','');S.power=true;{const ex=EXAMPLES[k]();loadComps(Array.isArray(ex)?ex:ex.comps,false,Array.isArray(ex)?null:ex.boards);if(!ex.noRoute)orthoWires();}commit(true);
+  if(plcOn&&plcStart(nm))return;fitView();toast('예제를 불러왔어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');};
+/* ───────── 내 예제 · 배치 모드 ─────────
+   내 예제: 지금 회로(circuitData)를 이름과 함께 이 브라우저(store 'myEx')에 넣고 [예제 불러오기…] 맨 위에 보여 준다. mode 'place'면 배치 모드로 연다
+   배치 모드: 회로를 다 불러온 뒤 꽂는 순서(planSteps)를 적어 두고 보드를 비운다. 번호를 누르면 그 차례의 부품·전선(+ 전선이 닿는 계측기·보드)을 원래 id 그대로 다시 넣는다 */
+let plcOn=store.get('plc',false),PL=null,plcBusy=false;
+const myEx=()=>{const a=store.get('myEx',[]);return Array.isArray(a)?a.filter(x=>x&&x.d&&Array.isArray(x.d.comps)):[];};
+function renderMyEx(){const g=$('myExG'),L=myEx();g.innerHTML=L.map((x,i)=>`<option value="my:${i}">${x.mode==='place'?'▦ ':''}${esc(x.name)}</option>`).join('');g.hidden=!L.length;g.disabled=!L.length;}
+function myExOpen(add){renderMyExList();$('myExDlg').hidden=false;if(add){$('myExName').value=curName||'';setTimeout(()=>$('myExName').focus(),50);}}
+function renderMyExList(){const L=myEx();$('myExList').innerHTML=L.length?L.map((x,i)=>`<div class="myrow"><b>${esc(x.name)}</b><small>${x.d.comps.filter(c=>c.t!=='wire').length}부품 · ${x.mode==='place'?'배치 모드':'바로 열기'}</small>
+    <button class="btn" data-a="open" data-i="${i}">열기</button><button class="btn" data-a="plc" data-i="${i}">배치 모드로</button><button class="btn" data-a="mode" data-i="${i}">${x.mode==='place'?'바로 열기로 바꾸기':'배치 모드로 바꾸기'}</button><button class="btn" data-a="ren" data-i="${i}">이름</button><button class="btn" data-a="del" data-i="${i}">지우기</button></div>`).join(''):'<p class="desc">아직 추가한 예제가 없어요.</p>';
+  $('myExList').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,a=b.dataset.a,L=myEx(),x=L[i];if(!x)return;
+    if(a==='open'||a==='plc'){$('myExDlg').hidden=true;myExLoad(i,a==='plc'?true:false);return;}
+    if(a==='mode')x.mode=x.mode==='place'?'open':'place';
+    if(a==='ren'){const n=prompt('새 이름',x.name);if(!n||!n.trim())return;x.name=n.trim().slice(0,40);}
+    if(a==='del'){if(!confirm(`'${x.name}' 예제를 지울까요?`))return;L.splice(i,1);}
+    store.set('myEx',L);renderMyEx();renderMyExList();});}
+function myExAdd(){const n=$('myExName').value.trim();if(!n){toast('예제 이름을 적어 주세요');$('myExName').focus();return;}
+  if(!S.comps.length){toast('보드가 비어 있어요 · 회로를 만든 뒤 추가해요');return;}
+  const L=myEx(),d=JSON.parse(JSON.stringify(circuitData()));for(const c of d.comps)delete c.done;
+  const x={name:n.slice(0,40),mode:$('myExPlc').checked?'place':'open',d,t:Date.now()},j=L.findIndex(y=>y.name===x.name);
+  if(j>=0){if(!confirm(`'${x.name}' 예제가 이미 있어요. 바꿀까요?`))return;L[j]=x;}else L.push(x);
+  try{store.set('myEx',L);}catch(e){toast('브라우저 저장 공간이 모자라요 · 안 쓰는 예제를 지워 주세요');return;}
+  renderMyEx();renderMyExList();toast(`'${x.name}'을(를) 내 예제에 추가했어요 · [예제 불러오기…] 맨 위에 있어요`);}
+function myExLoad(i,place){const x=myEx()[i];if(!x)return;const d=JSON.parse(JSON.stringify(x.d));d.name=x.name;applyCircuit(d);
+  if((place!=null?place:(x.mode==='place'||plcOn))&&plcStart(x.name))return;toast(`내 예제 '${x.name}'을(를) 열었어요`);}
+// 배치 모드 시작: 지금 보드의 회로를 순서대로 적어 두고 비운다
+function plcStart(name){if(S.comps.length>BIG_N){toast(`부품이 ${S.comps.length.toLocaleString()}개라 배치 모드는 쓰지 않고 그대로 열었어요`);return false;}
+  const steps=planSteps();if(!steps.length)return false;
+  PL={name,all:JSON.parse(JSON.stringify(S.comps)),steps:steps.map(st=>({ids:st.ids.slice(),t:planHTML(st).t,w:st.kind!=='part'}))};
+  plcBusy=true;S.comps=[];S.nextId=Math.max(1,...PL.all.map(c=>c.id+1));RT.clear();plcBusy=false;commit(true);fitView();
+  $('plcP').hidden=false;$('plcT').textContent='배치 모드 · '+name;renderPlc();toast('배치 모드: 빈 보드에서 시작해요 · 목록의 번호를 누르면 하나씩 꽂혀요');return true;}
+function plcEnd(){if(!PL)return;PL=null;$('plcP').hidden=true;}
+const plcHas=id=>S.comps.some(c=>c.id===id);
+const plcDone=st=>st.ids.every(plcHas);
+function plcPut(j,on){if(!PL)return;const st=PL.steps[j];if(!st)return;const want=new Set(st.ids);
+  if(on){// 전선이 닿는 계측기·보드 밖 장치(단자 @k:…)가 아직 없으면 함께
+    for(const id of st.ids){const c=PL.all.find(x=>x.id===id);if(c&&c.pins)for(const h of c.pins){const m=/^@(\d+):/.exec(h);if(m){const o=PL.all.find(x=>INST.has(x.t)&&+x.k===+m[1]);if(o)want.add(o.id);}}}
+    const add=PL.all.filter(c=>want.has(c.id)&&!plcHas(c.id));if(!add.length)return;pushHist();S.comps.push(...JSON.parse(JSON.stringify(add)));}
+  else{pushHist();S.comps=S.comps.filter(c=>!want.has(c.id));}
+  S.nextId=Math.max(S.nextId,...S.comps.map(c=>c.id+1));commit(true);renderPlc();
+  if(on&&PL.steps.every(plcDone))toast(`모두 꽂았어요 ✓ (${PL.steps.length}개) · ✕로 배치 모드를 끝내요`);}
+function renderPlc(){if(!PL||$('plcP').hidden)return;const L=PL.steps,nd=L.filter(plcDone).length,nx=L.findIndex(st=>!plcDone(st));
+  $('plcCnt').textContent=`${nd}/${L.length}`;$('plcFill').style.width=(L.length?nd/L.length*100:0)+'%';$('plcNext').disabled=nx<0;
+  const lst=$('plclist'),sc=lst.scrollTop,html=L.map((st,j)=>`<button class="pstep${plcDone(st)?' on':''}${st.w?' w':''}${j===nx?' nx':''}" data-j="${j}" title="${plcDone(st)?'다시 누르면 빼요':'눌러서 꽂기'}"><span class="no">${plcDone(st)?'✓':j+1}</span><span class="tx">${st.t}</span></button>`).join('');if(lst._h===html)return;lst._h=html;lst.innerHTML=html;lst.scrollTop=sc;   // 바뀐 게 없으면 그대로(누르는 도중 다시 그려 클릭이 사라지지 않게)
+  lst.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;plcPut(j,!plcDone(PL.steps[j]));});}
+function plcSync(on){plcOn=on;store.set('plc',on);$('plcB').setAttribute('aria-pressed',on);$('plcB').classList.toggle('pri',on);}
+$('plcB').onclick=()=>{plcSync(!plcOn);toast(plcOn?'배치 모드 켜짐: 예제를 열면 빈 보드에서 시작해 번호를 눌러 하나씩 꽂아요':'배치 모드 꺼짐: 예제를 열면 한 번에 다 꽂혀요');};plcSync(plcOn);
+$('plcX').onclick=()=>{plcEnd();toast('배치 모드를 끝냈어요 · 지금까지 꽂은 회로는 그대로예요');};
+$('plcNext').onclick=()=>{if(!PL)return;const j=PL.steps.findIndex(st=>!plcDone(st));if(j>=0)plcPut(j,true);};
+$('plcAll').onclick=()=>{if(!PL)return;pushHist();const have=new Set(S.comps.map(c=>c.id));S.comps.push(...JSON.parse(JSON.stringify(PL.all.filter(c=>!have.has(c.id)))));commit(true);renderPlc();};
+$('plcClr').onclick=()=>{if(!PL||!S.comps.length)return;pushHist();S.comps=[];RT.clear();commit(true);renderPlc();};
+$('myExB').onclick=()=>myExOpen(false);$('myExX').onclick=()=>{$('myExDlg').hidden=true;};$('myExAdd').onclick=myExAdd;$('myExName').onkeydown=e=>{if(e.key==='Enter')myExAdd();};
+renderMyEx();
 $('zi').onclick=$('hzi').onclick=()=>zoomAt(1.2);$('zo').onclick=$('hzo').onclick=()=>zoomAt(1/1.2);$('fit').onclick=$('hfit').onclick=fitView;
 $('delb').onclick=()=>{if(SEL.size)delSel();else{setTool('erase');toast('지우개 도구: 지울 전선이나 부품을 누르세요');}};
 $('redo').onclick=()=>redo();
@@ -6801,7 +6888,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-11-29 · [순서] 꽂는 순서 번호 + 오른쪽 순서 목록(✓ 눌러 했다고 표시) · 트랜지스터 포화 전압';
+const APP_VER='2026-11-29 · 내 예제 추가 · 배치 모드(번호를 눌러 하나씩 꽂기) · [순서] 목록';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
