@@ -395,6 +395,12 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .warns li.ok::before{content:"✓";background:var(--ok)}
 .warns li.info::before{content:"i";background:var(--accent)}
 .olist{display:flex;flex-direction:column}
+.ordhd{display:flex;align-items:center;gap:8px;padding:6px 4px}.ordhd .cbprog{flex:1}.ordhd .mini{font-size:11px;padding:2px 8px}
+.ostep{display:grid;grid-template-columns:26px 34px 1fr;gap:6px;align-items:center;border-bottom:1px solid var(--line2);padding:3px 4px;font-size:12px}
+.ostep .ck{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--muted);background:none;color:#fff;font-weight:700;cursor:pointer;padding:0}
+.ostep.dn .ck{background:#2FBF71;border-color:#2FBF71}.ostep.dn .tx{opacity:.55;text-decoration:line-through}
+.ostep .no{font-family:var(--mono);font-weight:700;text-align:center;border-radius:8px;color:#fff;background:#2F6FDB;font-size:11px;padding:1px 0}.ostep.w .no{background:#7A3FB8}.ostep.dn .no{background:#8A939E}
+.ostep .tx{border:0;background:none;text-align:left;padding:2px 0;cursor:pointer;color:inherit;font-size:12px}.ostep.cur{background:rgba(47,111,219,.14)}
 .orow{display:grid;grid-template-columns:52px 1fr auto 10px;gap:8px;align-items:center;border:0;border-bottom:1px solid var(--line2);background:none;text-align:left;padding:4px 4px;font-size:12px}
 .orow:hover{background:var(--sunk)}
 .orow[aria-selected="true"]{background:var(--accent-soft)}
@@ -781,11 +787,13 @@ body.planon .cbar{display:none}
       <button role="tab" id="tabInfo" data-tab="info" aria-selected="true">속성</button>
       <button role="tab" id="tabWarn" data-tab="warn" aria-selected="false">점검 <span class="cnt" id="wcount">0</span></button>
       <button role="tab" id="tabObj" data-tab="obj" aria-selected="false">객체 <span class="cnt" id="ocount">0</span></button>
+      <button role="tab" id="tabOrd" data-tab="ord" aria-selected="false">순서 <span class="cnt" id="ordcount">0</span></button>
       <button class="dockx" id="dockX" title="닫기" aria-label="닫기">✕</button>
     </div>
     <section class="pane" id="info"></section>
     <section class="pane" id="paneWarn" hidden><ul class="warns" id="warns"></ul></section>
     <section class="pane" id="paneObj" hidden><div class="olist" id="objlist"></div></section>
+    <section class="pane" id="paneOrd" hidden><div class="ordhd"><b id="ordProg">0/0</b><span class="cbprog"><i id="ordFill"></i></span><button id="ordAll" class="mini">모두 지우기</button></div><p class="desc" id="ordTip">✓ 칸을 누르면 했다고 표시돼요(다시 누르면 지워져요). 글자를 누르면 보드에서 그 자리를 보여 줘요.</p><div class="olist" id="ordlist"></div></section>
   </aside>
 
   <div class="cmd"><span class="p">명령:</span><span id="hint"></span></div>
@@ -4808,7 +4816,7 @@ function render(){
   svg.classList.toggle('bchk',bchk);if(bchk)gC.querySelectorAll('.c[data-id]').forEach(g=>{const c=compById(+g.dataset.id);g.classList.toggle('undone',!!c&&!c.done);});
   bchkLabel();
   if(FLOWQ)launchFlows();
-  renderOverlay();renderWarns();renderLive();renderObjs();renderFbar();if(PLAN.on)renderPlan();}
+  renderOverlay();renderWarns();renderLive();renderObjs();renderOrd();renderFbar();if(PLAN.on)renderPlan();}
 /* ── 연결 체크(실제로 만들 때): 꽂은 부품·이은 전선에 ✓ 표시 ──
    [연결 체크]를 켜면 부품·전선을 누를 때마다 표시가 바뀌고(실행 취소 가능), 아직 안 한 것은 흐리게 보인다. 계측기는 세지 않는다 */
 let bchk=false;
@@ -4904,8 +4912,24 @@ function ordOverlay(){if(!ordOn||VM!=='bb'||S.comps.length>BIG_N)return'';let s=
     st.hops.forEach((h,k)=>{const P=wirePts(h.w);if(!P.length||P.some(q=>!q))return;const m=P[Math.floor((P.length-1)/2)],m2=P[Math.ceil((P.length-1)/2)];
       s+=tag((m.x+m2.x)/2,(m.y+m2.y)/2,st.hops.length>1?n+'-'+(k+1):String(n),'w'+(h.w.done?' dn':''));});});
   return s;}
-function ordToggle(on){ordOn=on==null?!ordOn:on;store.set('ord',ordOn);$('ordB').setAttribute('aria-pressed',ordOn);$('ordB').classList.toggle('pri',ordOn);
-  if(ordOn&&S.comps.length>BIG_N)toast(`부품이 ${S.comps.length.toLocaleString()}개라 순서 번호는 감춰요(너무 많아 겹쳐요)`);else if(ordOn)toast('꽂는 순서: 파란 번호 = 부품, 보라 번호 = 전선(5-1, 5-2는 5번 카드의 전선 차례) · 끝낸 것(✓)은 회색 · [순서 카드]로 하나씩 볼 수 있어요');render();}
+function ordToggle(on){ordOn=on==null?!ordOn:on;store.set('ord',ordOn);if(ordOn&&S.comps.length<=BIG_N)openDock('ord');else if(!ordOn&&!$('dock').hidden&&tab==='ord')closeDock();$('ordB').setAttribute('aria-pressed',ordOn);$('ordB').classList.toggle('pri',ordOn);
+  if(ordOn&&S.comps.length>BIG_N)toast(`부품이 ${S.comps.length.toLocaleString()}개라 순서 번호는 감춰요(너무 많아 겹쳐요)`);else if(ordOn)toast('꽂는 순서: 파란 번호 = 부품, 보라 번호 = 전선(5-1, 5-2는 5번 차례의 전선들) · 오른쪽 목록의 ✓ 칸을 누르면 했다고 표시돼요(번호가 회색으로)');render();}
+/* 순서 목록(오른쪽 창 [순서] 탭): 카드마다 ✓ 칸(했다고 표시·지우기)과 번호·내용. 글자를 누르면 보드에서 그 자리를 골라 보여 줌 */
+let ordCur=null;
+function ordMark(key,v){const st=planSteps().find(x=>x.key===key);if(!st)return;pushHist();const on=v==null?!stepDone(st):v;
+  for(const id of st.ids){const c=compById(id);if(!c)continue;if(on)c.done=true;else delete c.done;}save();render();if(typeof bchkLabel==='function')bchkLabel();}
+function renderOrd(){const big=S.comps.length>BIG_N,L=big?[]:planSteps(),nd=L.filter(stepDone).length;$('ordcount').textContent=L.length?nd+'/'+L.length:'0';
+  if(tab!=='ord'||$('dock').hidden)return;
+  $('ordProg').textContent=`완료 ${nd}/${L.length}`;$('ordFill').style.width=(L.length?nd/L.length*100:0)+'%';$('ordAll').hidden=!nd;
+  if(big){$('ordlist').innerHTML=`<p class="desc">부품이 ${S.comps.length.toLocaleString()}개라 순서 목록은 만들지 않아요.</p>`;return;}
+  if(!L.length){$('ordlist').innerHTML='<p class="desc">보드에 부품을 꽂으면 꽂는 순서가 여기에 나와요.</p>';return;}
+  const lst=$('ordlist'),sc=lst.scrollTop;
+  lst.innerHTML=L.map((st,j)=>{const dn=stepDone(st),t=planHTML(st).t;
+    return`<div class="ostep${dn?' dn':''}${st.kind==='part'?'':' w'}${st.key===ordCur?' cur':''}" data-k="${esc(st.key)}"><button class="ck" title="${dn?'했다는 표시 지우기':'했어요'}" aria-pressed="${dn}">${dn?'✓':''}</button><span class="no">${j+1}</span><button class="tx">${t}</button></div>`;}).join('');
+  lst.scrollTop=sc;
+  lst.querySelectorAll('.ostep').forEach(r=>{const k=r.dataset.k;r.querySelector('.ck').onclick=()=>ordMark(k);
+    r.querySelector('.tx').onclick=()=>{ordCur=k;const st=planSteps().find(x=>x.key===k);if(!st)return;setSelIds(st.ids.filter(id=>compById(id)));
+      const b=planBox(st);if(b){const vw=cw()/view.s,vh=ch()/view.s;if(b.x0<view.x||b.y0<view.y||b.x1>view.x+vw||b.y1>view.y+vh){view.x=(b.x0+b.x1)/2-vw/2;view.y=(b.y0+b.y1)/2-vh/2;applyView();}}render();renderInfo();};});}
 function planOpen(on){PLAN.on=on;document.body.classList.toggle('planon',on);if(on){if(!bchk)$('bChk').click();PLAN.key=null;$('toast').classList.remove('on');}renderPlan();if(on)requestAnimationFrame(planShow);else render();}
 function planGo(){const {L,i}=planCur(),st=L[i];if(!st)return;const done=stepDone(st);pushHist();
   for(const id of st.ids){const c=compById(id);if(!c)continue;if(done)delete c.done;else c.done=true;}save();
@@ -6340,7 +6364,7 @@ $('undo').onclick=undo;
 const anyModal=()=>['impDlg','guideDlg','partDlg','saveDlg','ercDlg','gbrDlg','fbDlg','licGate','tut'].some(id=>{const el=document.getElementById(id);return el&&!el.hidden;});
 $('clr').onclick=()=>{if(!S.comps.length&&S.boards.length===1)return;pushHist();{const o=JSON.parse(hist[hist.length-1]);o._pcb=pcbData();o._name=curName;hist[hist.length-1]=JSON.stringify(o);}S.comps=[];RT.clear();sel=null;setBoards(null);commit(true);if(typeof pcbLoadIf==='function')pcbLoadIf(null);curName='';store.set('name','');fitView();toast('모두 지웠어요 · 실행 취소로 되돌릴 수 있어요');};
 $('sig').setAttribute('aria-pressed',sigMode);
-$('hchk').onclick=()=>$('bChk').click();$('bcbPlan').onclick=()=>planOpen(!PLAN.on);$('ordB').onclick=()=>ordToggle();$('ordB').setAttribute('aria-pressed',ordOn);$('ordB').classList.toggle('pri',ordOn);$('planX').onclick=()=>planOpen(false);$('planGo').onclick=planGo;$('planP').onclick=()=>planMove(-1);$('planNx').onclick=()=>planMove(1);$('planLs').onclick=()=>{$('planL').hidden=!$('planL').hidden;renderPlan();};$('bcbEnd').onclick=()=>$('bChk').click();$('bcbReset').onclick=()=>chkReset('b');
+$('hchk').onclick=()=>$('bChk').click();$('bcbPlan').onclick=()=>planOpen(!PLAN.on);$('ordB').onclick=()=>ordToggle();$('ordAll').onclick=()=>{if(!confirm('했다는 표시(✓)를 모두 지울까요?'))return;pushHist();for(const c of S.comps)delete c.done;save();render();if(typeof bchkLabel==='function')bchkLabel();};$('ordB').setAttribute('aria-pressed',ordOn);$('ordB').classList.toggle('pri',ordOn);$('planX').onclick=()=>planOpen(false);$('planGo').onclick=planGo;$('planP').onclick=()=>planMove(-1);$('planNx').onclick=()=>planMove(1);$('planLs').onclick=()=>{$('planL').hidden=!$('planL').hidden;renderPlan();};$('bcbEnd').onclick=()=>$('bChk').click();$('bcbReset').onclick=()=>chkReset('b');
 $('bChk').onclick=()=>{bchk=!bchk;if(!bchk&&PLAN.on){PLAN.on=false;document.body.classList.remove('planon');renderPlan();}if(bchk){setTool('select');pending=null;}render();toast(bchk?'연결 체크: 실제 브레드보드에 꽂은 부품·이은 전선을 누르면 ✓ 표시가 붙어요 · 아직 안 한 것은 흐리게 보여요':'연결 체크를 껐어요 · ✓ 표시는 그대로 남아요');};$('sig').onclick=()=>{sigMode=!sigMode;store.set('sig',sigMode);$('sig').setAttribute('aria-pressed',sigMode);$('sig').classList.toggle('pri',sigMode);render();};
 $('sig').classList.toggle('pri',sigMode);
 /* ── 저장 · 불러오기 ──
@@ -6480,7 +6504,7 @@ setTheme(store.get('theme','dark'));$('theme').onclick=()=>setTheme(document.doc
 /* 오른쪽 탭 */
 let tab='info';
 function showTab(t){tab=t;document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
-  $('info').hidden=t!=='info';$('paneWarn').hidden=t!=='warn';$('paneObj').hidden=t!=='obj';}
+  $('info').hidden=t!=='info';$('paneWarn').hidden=t!=='warn';$('paneObj').hidden=t!=='obj';$('paneOrd').hidden=t!=='ord';if(t==='ord')renderOrd();}
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);syncDock();});
 /* 속성·점검·객체 창 여닫기: 도구 막대 버튼을 누르면 뜨고, 같은 버튼을 다시 누르거나 ✕를 누르면 닫힌다 */
 function syncDock(){document.querySelectorAll('[data-dock]').forEach(b=>b.setAttribute('aria-pressed',!$('dock').hidden&&b.dataset.dock===tab));}
@@ -6771,7 +6795,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-11-29 · [순서] 꽂는 순서 번호 표시 · 트랜지스터 포화 전압 실제처럼';
+const APP_VER='2026-11-29 · [순서] 꽂는 순서 번호 + 오른쪽 순서 목록(✓ 눌러 했다고 표시) · 트랜지스터 포화 전압';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
