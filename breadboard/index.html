@@ -1739,7 +1739,7 @@ B 형식으로 만들게 할 때는 이것도 덧붙이세요.
 
 ## 4-2. 트랜지스터 고르기
 
-트랜지스터는 작은 신호(IC 출력·스위치)로 큰 부하(LED 여러 개·릴레이 코일·모터)를 켜고 끄는 데 써요. 프로그램은 **켜짐·꺼짐만 보는 스위치 모델**로 계산해요.
+트랜지스터는 작은 신호(IC 출력·스위치)로 큰 부하(LED 여러 개·릴레이 코일·모터)를 켜고 끄는 데 써요. 프로그램은 hFE(전류 증폭률)와 **켜졌을 때 남는 전압(포화 전압)**을 넣어 실제처럼 계산해요(2026-11-29). 일반 BJT는 작은 전류에서 약 0.1V·정격 전류의 1/4에서 약 0.2V, 달링턴(TIP120·MPSA13급)은 약 0.75V + 전류 × 0.15Ω(1A에서 약 0.9V), MOSFET은 켜짐 저항 × 전류(2N7000 5Ω · 파워 MOSFET 수십 mΩ), JFET은 켜짐 저항 300Ω이 남아요. 그래서 달링턴으로 LED를 켜면 저항에 걸리는 전압이 그만큼 줄어 전류도 조금 작아져요.
 
 | 프로그램 부품 | 표준 번호(급) | 패키지·다리 순서 | 정격(대표) | 이럴 때 써요 |
 |---|---|---|---|---|
@@ -2809,8 +2809,11 @@ pxDef({k:'brdg',sub:'dio',pre:'BR',title:'브리지 정류기 (4핀 DIP, 1A)',la
 //    단, 이미터(소스)가 전원·출력(strong)에 바로 붙지 않은 것(팔로워·이미터 저항)은 아날로그 모드(r.an): 접점 없이 analogStep에서
 //    BJT = 컬렉터 전류 beta×베이스 전류(전압 제어 전류원) + 포화(C-E 0.2V), MOSFET = gm×(Vgs−vth) + 다 켜짐(ron)으로 푼다
 //    스위치 모드는 settle 끝에서 trUpd → 바뀌면 줄 연결부터 다시 계산(릴레이와 같은 방식)
+/* BJT 포화: C-E = v0 + 컬렉터 전류 × rs (데이터시트 Vce(sat) 곡선 어림). 작은 전류에서 약 0.1V, 정격 전류의 1/4에서 약 0.2V(rs = 0.4V ÷ 정격 전류),
+   달링턴은 앞단 트랜지스터의 베이스-이미터만큼 더 남아 약 0.75V + 전류×0.15Ω(1A에서 약 0.9V) */
+const trSat=T=>T.vsat||(T.beta>=500?[.75,.15]:[.08,.4/(T.ic||.2)]);   // 정격 전류의 1/4에서 약 0.18V (2N3904 50mA·2N2222 150mA·TIP31 1A …)
 const TRD={npn:'NPN 트랜지스터',pnp:'PNP 트랜지스터',nmos:'N채널 MOSFET (증가형)',pmos:'P채널 MOSFET (증가형)'};
-const TRN=' 시뮬레이터는 이미터(소스)가 전원·GND에 바로 붙은 스위치 회로는 켜짐·꺼짐(켜지면 C-E·D-S가 이어짐)으로, 이미터 팔로워처럼 이미터(소스)가 저항·부하를 거치는 회로는 hFE(전류 증폭률)·포화 전압 0.2V를 넣은 어림 계산으로 풀어요.';
+const TRN=' 시뮬레이터는 hFE(전류 증폭률)와 켜졌을 때 남는 전압(포화 전압: 소신호 약 0.1~0.3V, 달링턴 약 0.8~1V, MOSFET은 켜짐 저항 × 전류)을 넣어 계산해요.';
 const trDot=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="2.4" fill="${on?'#3DDC84':'#30343A'}" stroke="#111" stroke-width=".6"${on?' filter="url(#glow)"':''}/>`;
 // TO-92(반원 기둥): 다리 셋이 한 줄. 평평한 면에 번호
 const to92=lab=>(c,ph,r)=>{const xs=ph.map(p=>p.x),x0=Math.min(...xs),x1=Math.max(...xs),y=ph[0].y-10,cx=(x0+x1)/2,w=(x1-x0)/2+7;let s='';for(const p of ph)s+=leg(p,p.x,y);
@@ -4077,7 +4080,7 @@ function settle(){
     const caps=S.comps.filter(c=>c.t==='cap');volt=new Map();
     const dtT=Math.min(.05,Math.max(1e-6,now-(SIM.lastA||now)));SIM.lastA=now;
     // 모드: 이미터·소스가 전원·출력에 바로 붙었으면 스위치, 아니면 아날로그(이미 스스로 이어 붙은 것은 그대로 스위치)
-    for(const t of trL){const an=!!S.power&&!strong.has(t.e)&&!(t.r.on&&!t.r.an&&t.cN===t.e);if(!!t.r.an!==an){if(t.r.on)t.r.anCh=true;t.r.an=an;if(an)t.r.on=false;}}
+    for(const t of trL){const an=!!S.power;   /* 2026-11-29: 늘 아날로그 모드(포화 전압·ron이 실제처럼 남게). 예전 스위치 모드(C-E를 바로 이음)는 쓰지 않음 */if(!!t.r.an!==an){if(t.r.on)t.r.anCh=true;t.r.an=an;if(an)t.r.on=false;}}
     const resAny=S.comps.some(c=>c.t==='res');   // 저항만 있는 회로(전압 나누기, 저항 + LED)도 옴의 법칙으로 푼다
     if((!caps.length&&!pxR.length&&!dioL.length&&!trL.length&&!anaL.length&&!resAny&&!indL.length&&!dmmSh.length&&!vsL.length)||!S.power){for(const c of caps)rt(c).v=0;for(const e of indL){e.r.iL=0;e.r.vL=0;}for(const d of dioL){d.st=0;d.i=0;}return;}
     const t555=ics.filter(c=>c.t==='ic'&&CHIPS[c.chip].is555&&rt(c).pw&&rt(c).st);
@@ -4152,7 +4155,7 @@ function settle(){
         else{const vd=vK(a.vdd),vg=vK(a.g);a.on=vd!=null&&vg!=null&&vd-vg>=4.5;if(!a.on)continue;const R=M.dac.R;let D_=0;a.bits.forEach((n,i)=>{const v=lvl.get(n),va=v===undefined||weak.has(n)?vK(n):null;if(va!=null?va>=2.4:v===Hh)D_|=1<<(a.bits.length-1-i);});if(a.cs!=null&&!(lvl.get(a.cs)===L&&lvl.get(a.wr)===L))D_=a.r.dcode||0;else a.r.dcode=D_;a.code=D_;const full=1<<a.bits.length;
           stamp(a.vref,a.io1,Math.max(1e-12,D_/full/R),0);stamp(a.vref,a.io2,Math.max(1e-12,(full-D_)/full/R),0);stamp(a.rfb,a.io1,1/R,0);}}
       for(const t of trA){const {T}=t,[hi,lo]=t.pol>0?[t.cN,t.e]:[t.e,t.cN];if(t.cN===t.e)continue;
-        if(t.bj){const m=t.d&&t.d.m;if(t.st==='sat')stamp(hi,lo,1,.2);else if(t.d&&t.d.st===1){const gm=T.beta/m.rs;if(t.pol>0)vccs(t.cN,t.e,t.b,t.e,gm,gm*m.vf);else vccs(t.e,t.cN,t.e,t.b,gm,gm*m.vf);}}
+        if(t.bj){const m=t.d&&t.d.m;if(t.st==='sat'){const [v0,rs]=trSat(T);stamp(hi,lo,1/rs,v0/rs);}else if(t.d&&t.d.st===1){const gm=T.beta/m.rs;if(t.pol>0)vccs(t.cN,t.e,t.b,t.e,gm,gm*m.vf);else vccs(t.e,t.cN,t.e,t.b,gm,gm*m.vf);}}
         else{const vt=T.vth;if(t.st==='lin')stamp(hi,lo,1/T.ron,0);else if(t.st==='on'){if(t.pol>0)vccs(t.cN,t.e,t.b,t.e,T.gm,T.gm*vt);else vccs(t.e,t.cN,t.e,t.b,T.gm,T.gm*vt);}}}
       if(indL.length)A0=A.map(r=>r.slice());   /* 코일 역전압 계산용(바깥 저항을 따로 푼다) */
       solveB(A);
@@ -4170,7 +4173,7 @@ function settle(){
       for(const d of ledA){const va=V.has(d.a)?V.get(d.a):known.get(d.a),vk=V.has(d.k)?V.get(d.k):known.get(d.k);if(va==null||vk==null)continue;const v=va-vk,st=v>d.m.vf+(d.st===1?-1e-6:1e-6)?1:0;if(st!==d.st)chg.push(()=>{d.st=st;});d.i=st?(v-d.m.vf)/d.m.rs:0;}
       {const vv=n=>V.has(n)?V.get(n):known.has(n)?known.get(n):0;
         for(const t of trA){if(t.cN===t.e)continue;const {T}=t,vce=t.pol*(vv(t.cN)-vv(t.e));let st=t.st;
-          if(t.bj){const on=t.d&&t.d.st===1;if(!on)st=0;else if(st!=='sat'){if(vce<.2-1e-6)st='sat';else st='act';}else{const isat=vce-.2,ib=t.d.i;if(isat>T.beta*ib+1e-9||isat<-1e-6)st='act';}}
+          if(t.bj){const on=t.d&&t.d.st===1;if(!on)st=0;else if(st!=='sat'){if(vce<trSat(T)[0]-1e-6)st='sat';else st='act';}else{const [v0,rs]=trSat(T),isat=(vce-v0)/rs,ib=t.d.i;if(isat>T.beta*ib+1e-9||isat<-1e-6)st='act';}}
           else{const x=t.pol*(vv(t.b)-vv(t.e))-T.vth;if(x<=0)st=0;else if(st==='lin'){if(vce/T.ron>T.gm*x+1e-9||vce<-1e-6)st='on';}else if(vce<T.gm*x*T.ron-1e-9)st='lin';else st='on';}
           if(st!==t.st)chg.push(()=>{t.st=st;});}}
       if(chg.length){dCh=true;if(dIt<3)chg.forEach(f=>f());else chg[dIt%chg.length]();}
@@ -4305,7 +4308,7 @@ function settle(){
       else if(flo)W_.push(['warn',`${nm}의 게이트(G)가 아무 데도 안 이어져 있어요(떠 있음). 실제 MOSFET은 게이트에 남은 전하나 정전기로 제멋대로 켜지거나 반쯤 켜져 뜨거워져요. 게이트와 소스 사이에 10kΩ 저항을 달아 주세요.`]);
       else if(vg==null){}
       else if(x!=null&&Math.abs(x)>20)W_.push(['bad',`${nm}의 게이트-소스에 ${Math.abs(x).toFixed(0)}V가 걸려요. 보통 ±20V가 한계라 게이트가 망가져요.`]);
-      else if(rt(c).on&&!rt(c).an&&x!=null&&x<T.full)W_.push(['info',`${nm}: 게이트-소스 ${x.toFixed(1)}V로는 덜 켜져요(${T.full}V 이상에서 다 켜짐). 큰 전류를 흘리면 뜨거워질 수 있어요.`]);}
+      else if(rt(c).on&&x!=null&&x<T.full)W_.push(['info',`${nm}: 게이트-소스 ${x.toFixed(1)}V로는 덜 켜져요(${T.full}V 이상에서 다 켜짐). 큰 전류를 흘리면 뜨거워질 수 있어요.`]);}
     if(c.t==='px'&&PX[c.kind].coil&&S.power){const d=PX[c.kind],r=rt(c),dv=r.dv||0,a=Math.abs(dv),nm=`${LBL.get(c.id)} ${d.title.replace(/ \(.*$/,'')}`,cv=coilV(c),cn=d.coil.map(k=>netOf[hs[k]]);
       if(d.pol){if(dv<=-3)W_.push(['warn',`${nm}의 입력이 거꾸로예요. + (입력) 핀이 높은 전압 쪽이어야 켜져요.`]);else if(dv>32)W_.push(['bad',`${nm} 입력에 ${dv.toFixed(1)}V가 걸려요. 입력은 3~32V까지예요.`]);}
       else if(a>1.3*cv)W_.push(['bad',`${nm}: 코일 정격 ${cv}V인데 ${a.toFixed(1)}V가 걸려요. 실제로는 코일이 뜨거워져 타요. [속성]에서 정격 전압이 맞는 것을 고르거나 전압을 낮추세요.`]);
@@ -4338,7 +4341,7 @@ function settle(){
       if(A&&K&&A.r+K.r>0){const mA=(A.v-K.v-2)/(A.r+K.r)*1000;
         if(mA>30)W_.push(['warn',`${LBL.get(c.id)} LED에 약 ${mA.toFixed(0)}mA가 흘러요(전원 ${A.v-K.v}V, 저항 ${ohmTx(A.r+K.r)}). 20mA 안팎이 한계라 실제로는 LED가 타요. 저항을 ${ohmTx(OHMS.find(o=>o>=(A.v-K.v-2)/.015)||1e6)} 이상으로 바꾸거나 전압을 낮추세요.`]);}}
     if(c.t==='led'){const a=lvAt(hs[0]),k=lvAt(hs[1]),ai=rt(c).ai;const lit=ai!=null&&c.lk!=='bip'?ai>2e-4:(a===Hh&&k===L)||(c.lk==='bip'&&a===L&&k===Hh);
-      const noR=lit&&c.lk!=='res'&&!weak.has(netOf[hs[0]])&&!weak.has(netOf[hs[1]]);
+      const noR=lit&&ai==null&&c.lk!=='res'&&!weak.has(netOf[hs[0]])&&!weak.has(netOf[hs[1]]);   // 회로 계산 전류(ai)가 있으면 위에서 전류로 따진다
       SIM.led.set(c.id,{lit,noR,rev:a===L&&k===Hh,br:ai!=null?Math.max(.25,Math.min(1,ai/.01)):1});   // br: 흐르는 전류로 밝기(10mA에서 최대)
       if(noR)W_.push(['warn',`${LBL.get(c.id)} LED에 저항 없이 전압이 바로 걸려 있어요. 실제로는 LED가 탈 수 있으니 220Ω~1kΩ 저항을 직렬로 넣으세요.`]);
       if(a===L&&k===Hh&&c.lk!=='bip')W_.push(['warn',`${LBL.get(c.id)} LED가 거꾸로 꽂혀 있어요. 긴 다리(애노드, +)가 높은 전압 쪽이어야 켜져요.`]);}
@@ -6755,7 +6758,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-11-27 · 내 컴퓨터(파일·localhost)에서 키 없이 실행 · 예제 ⓩ 모든 부품 한자리에';
+const APP_VER='2026-11-29 · 트랜지스터 포화 전압(Vce(sat)·달링턴·MOSFET 켜짐 저항) 실제처럼 · 부품 특성 검사 81개';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}

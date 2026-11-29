@@ -121,8 +121,15 @@ function inPage() {
       return vH(pin(iC));
     };
     const von = run(true), voff = run(false);
-    const sat = n ? von : 5 - von, cut = n ? 5 - voff : voff, satMax = darl ? 1.3 : bjt ? .45 : .2;
-    rec('트랜지스터', `${k} · ${d.title}`, sat != null && sat < satMax && cut < .1, `${T.t.toUpperCase()}${darl ? '(달링턴)' : ''} 켬: ${bjt ? 'Vce' : 'Vds'} ${f2(sat)}V(보통 ${satMax}V 미만) · 끔: 부하 전압 ${f2(cut)}V(0)`);
+    // 컬렉터(드레인) 1kΩ → 약 5mA. 실제 Vce(sat): 소신호·파워 BJT 0.03~0.3V, 달링턴 0.6~1.2V(앞단 B-E만큼), MOSFET은 켜짐 저항×5mA라 0.1V 미만
+    const sat = n ? von : 5 - von, cut = n ? 5 - voff : voff, [sMin, satMax] = darl ? [.6, 1.2] : bjt ? [.03, .3] : [0, .1];
+    // 큰 전류: 정격 전류의 1/4을 흘릴 때, 베이스는 데이터시트처럼 Ic/10으로 충분히 넣음(부하 저항 = 5V ÷ (정격/4)). 실제 Vce(sat) 보통 0.1~0.5V, 달링턴 0.8~1.5V
+    let bigMsg = '', bigOk = true;
+    if (bjt && T.ic && T.ic / 4 <= 1) { const Rl = +(5 / (T.ic / 4)).toPrecision(3);
+      build([{ t: 'px', kind: k, pins: d.dc.map((_, i) => pin(i)) }, { t: 'wire', pins: ['a' + col(iE), (n ? 'tn' : 'tp') + col(iE)] },
+        { t: 'res', pins: ['a' + col(iB), (n ? 'tp' : 'tn') + col(iB)], ohms: +((4.3 - (darl ? .7 : 0)) / (T.ic / 4 / (darl ? 250 : 10))).toPrecision(2), pw: 5, mat: 'wire' }   /* 데이터시트 Vce(sat) 조건: 베이스 전류 = 컬렉터 ÷ 10(달링턴 ÷ 250) */, { t: 'res', pins: ['b' + col(iC), (n ? 'tp' : 'tn') + col(iC)], ohms: Rl, pw: 5, mat: 'wire' }]);
+      const vb = n ? vH(pin(iC)) : 5 - vH(pin(iC)), lim = darl ? [.7, 1.5] : [.08, .5]; bigOk = in_(vb, ...lim); bigMsg = ` · ${(T.ic / 4 * 1e3).toFixed(0)}mA(정격의 1/4)에서 ${f2(vb)}V(보통 ${lim.join('~')}V)`; }
+    rec('트랜지스터', `${k} · ${d.title}`, bigOk && sat != null && sat >= sMin && sat < satMax && cut < .1, `${T.t.toUpperCase()}${darl ? '(달링턴)' : ''} 켬: ${bjt ? 'Vce' : 'Vds'} ${f2(sat)}V(보통 ${sMin}~${satMax}V) · 끔: 부하 전압 ${f2(cut)}V(0)${bigMsg}`);
   }
 
   // 공핍형 JFET: 게이트 = 소스(0V)면 켜짐, 게이트를 소스보다 낮게(−5V 쪽) 당기면 꺼짐 — 소스를 +5V 쪽 기준으로 두고 게이트를 GND로 당겨 Vgs = −(소스 전압)
@@ -133,7 +140,7 @@ function inPage() {
     // 소스에 1kΩ(소스 저항 자기 바이어스)을 달면 Vgs가 음수가 되어 전류가 줄어든다(드레인 전압 오름)
     build([{ t: 'px', kind: k, pins: d.dc.map((_, i) => pin(i)) }, { t: 'res', pins: ['a' + col(T.s), 'tn' + col(T.s)], ohms: 1000 }, { t: 'wire', pins: ['a' + col(T.g), 'tn' + col(T.g)] }, { t: 'res', pins: ['a' + col(T.d), 'tp' + col(T.d)], ohms: 1000 }]);
     const vSelf = vH(pin(T.d)), vs = vH(pin(T.s));
-    rec('트랜지스터', `${k} · ${d.title}`, vOn != null && vOn < 4.5 && vs > .05 && vSelf > vOn, `공핍형: Vgs 0V에서 켜져 드레인 ${f2(vOn)}V(전류 ${((5 - vOn)).toFixed(1)}mA) · 소스 1kΩ 자기 바이어스 Vgs −${f2(vs)}V → 드레인 ${f2(vSelf)}V로 전류 줄어듦`);
+    rec('트랜지스터', `${k} · ${d.title}`, in_(vOn, .5, 2.5) && vs > .05 && vSelf > vOn, `공핍형: Vgs 0V에서 켜져 드레인 ${f2(vOn)}V(켜짐 저항 300Ω과 1kΩ 분배 → 이론 1.15V) · 소스 1kΩ 자기 바이어스 Vgs −${f2(vs)}V → 드레인 ${f2(vSelf)}V로 전류 줄어듦`);
   }
 
   /* ⑥ 아두이노 호환 보드: USB 전원 → 5V(또는 VUSB)·3.3V 출력 */

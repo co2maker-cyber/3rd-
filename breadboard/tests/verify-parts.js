@@ -216,17 +216,19 @@ function inPage() {
           for (let i = 0; i < 3; i++) comps.push(...cn(13 + i, how[ord[i]]));
           build(comps); const load = 13 + ord.indexOf(bjt ? 'C' : 'D'); return { v: vH('b' + load), on: !!rt(S.comps.find(c => c.t === 'px')).on, bad: SIM.warns.filter(w => w[0] === 'bad').map(w => w[1]) }; };
         const a = run('on'), b = run('off'), n = ty === 'npn' || ty === 'nmos';
-        const ok = a.on && !b.on && (n ? a.v < .3 && b.v > 4.7 : a.v > 4.7 && b.v < .3) && !a.bad.length && !b.bad.length && PX[k].pins.map(p => p[0]).join('') === ord;
+        // 켰을 때 남는 전압(포화): 보통 0.3V 미만, 달링턴은 앞단 B-E만큼 더 남아 1.2V 미만(2026-11-29부터 실제처럼 남음)
+        const sm = /달링턴/.test(PX[k].title) ? 1.2 : .3;
+        const ok = a.on && !b.on && (n ? a.v < sm && b.v > 4.7 : a.v > 5 - sm && b.v < .3) && !a.bad.length && !b.bad.length && PX[k].pins.map(p => p[0]).join('') === ord;
         rec('수동 소자', `${k} · ${PX[k].title}`, ok, `핀 ${ord} · 켬: 부하 쪽 ${a.v != null ? a.v.toFixed(2) : '?'}V · 끔: ${b.v != null ? b.v.toFixed(2) : '?'}V${a.bad.concat(b.bad).length ? ' · 경고 ' + a.bad.concat(b.bad).join('/') : ''}`); }
       // 베이스에 저항 없이 + → 경고, 게이트가 떠 있으면 경고
       build([{ t: 'px', kind: 'q3904', pins: ['c13', 'c14', 'c15'] }, { t: 'wire', pins: ['a13', 'tn13'] }, { t: 'wire', pins: ['a14', 'tp14'] }]); const w1 = warn(/베이스\(B\)가 저항 없이/);
       build([{ t: 'px', kind: 'm7000', pins: ['c13', 'c14', 'c15'] }, { t: 'wire', pins: ['a13', 'tn13'] }]); const w2 = warn(/게이트\(G\)가 아무 데도/);
       rec('수동 소자', '트랜지스터 경고 (베이스 저항 없음 · 게이트 떠 있음)', w1 && w2, `베이스 바로 + : ${w1 ? '경고' : '없음'} · 게이트 떠 있음: ${w2 ? '경고' : '없음'}`); }
-    // ── 20차: 금속 캔·TO-3 트랜지스터는 위 SPEC 표에서 함께 확인. JFET(공핍형): 소스를 +5V에, 드레인 1kΩ → GND. 게이트 = 소스면 켜짐, 게이트 GND(−5V)면 꺼짐
+    // ── 20차: 금속 캔·TO-3 트랜지스터는 위 SPEC 표에서 함께 확인. JFET(공핍형): 소스를 +5V에, 드레인 1kΩ → GND. 게이트 = 소스면 켜짐(켜짐 저항 약 300Ω이라 드레인 약 3.85V), 게이트 GND(−5V)면 꺼짐
     for (const jk of ['jfn', 'jfn92']) { const run = g => { build([{ t: 'px', kind: jk, pins: ['c13', 'c14', 'c15'] }, { t: 'res', pins: ['d13', 'g13'], ohms: 1000 }, { t: 'wire', pins: ['j13', 'bn13'] }, { t: 'wire', pins: ['a14', 'tp14'] }, { t: 'wire', pins: ['a15', g ? 'tp15' : 'tn15'] }]);
         return { v: vH('a13'), on: !!rt(S.comps[0]).on }; };
       const a = run(1), b = run(0);
-      rec('수동 소자', `${jk} · ${PX[jk].title}`, a.on && !b.on && a.v > 4.5 && b.v < .3 && PX[jk].pins.map(p => p[0]).join('') === 'DSG' && PX[jk].tr.vth < 0,
+      rec('수동 소자', `${jk} · ${PX[jk].title}`, a.on && !b.on && a.v > 3.5 && b.v < .3 && PX[jk].pins.map(p => p[0]).join('') === 'DSG' && PX[jk].tr.vth < 0,
         `핀 DSG · 게이트=소스(0V) 켜짐, 드레인 ${a.v != null ? a.v.toFixed(2) : '?'}V · 게이트 −5V 꺼짐, 드레인 ${b.v != null ? b.v.toFixed(2) : '?'}V · 문턱 ${PX[jk].tr.vth}V`); }
     // ── 21차: 수동·기구·보호 소자
     { // 기준 제너: 12V → 330Ω → 캐소드, 1kΩ 부하 → 6.2V 근처
