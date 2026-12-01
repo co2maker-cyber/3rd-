@@ -399,6 +399,8 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .ordp[hidden]{display:none}.ordp .pane{overflow:auto;min-height:0;padding:0 8px 8px}.ordtt{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line2)}.ordtt b{flex:1}
 .app:has(#dock:not([hidden])) .ordp{margin-right:min(380px,calc(100% - 20px))}.app.pcb .ordp,.app.sch .ordp{display:none}
 .plcbtn{display:flex;gap:6px;padding:2px 4px 6px}.plcbtn .btn{font-size:12px;padding:4px 10px}.plcbtn .pri{flex:1}
+.plcauto{display:flex;gap:6px;align-items:flex-start;margin:0 4px 4px;color:var(--text)}
+.prow{display:grid;grid-template-columns:26px 1fr;gap:4px;align-items:center;border-bottom:1px solid var(--line2)}.prow .ck{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--muted);background:none;color:#fff;font-weight:700;cursor:pointer;padding:0;margin-left:2px}.prow.dn .ck{background:#2FBF71;border-color:#2FBF71}.prow.dn .tx{text-decoration:line-through}.prow .pstep{border-bottom:0}
 .pstep{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line2);background:none;color:inherit;text-align:left;padding:4px;font-size:12px;cursor:pointer}
 .pstep .no{font-family:var(--mono);font-weight:700;text-align:center;border-radius:8px;border:1.5px solid #2F6FDB;color:#2F6FDB;padding:2px 0}.pstep.w .no{border-color:#7A3FB8;color:#7A3FB8}
 .pstep.on .no{background:#2FBF71;border-color:#2FBF71;color:#fff}.pstep.on .tx{opacity:.6}.pstep:hover{background:rgba(47,111,219,.1)}.pstep.nx .no{box-shadow:0 0 0 3px rgba(232,184,32,.6)}
@@ -813,7 +815,8 @@ body.planon .cbar{display:none}
     <div class="pane">
       <div class="ordhd"><span class="cbprog"><i id="plcFill"></i></span></div>
       <div class="plcbtn"><button class="btn pri" id="plcNext">다음 하나 꽂기 ▶</button><button class="btn" id="plcAll">모두</button><button class="btn" id="plcClr">처음부터</button></div>
-      <p class="desc">번호를 누르면 그 부품·전선이 보드에 하나씩 꽂혀요(아무 차례로 눌러도 돼요). 꽂은 번호를 다시 누르면 빠져요. 전선에 필요한 계측기·보드는 함께 놓여요.</p>
+      <label class="desc plcauto"><input type="checkbox" id="plcAuto"> ✓ 체크하면 다음 부품을 하나씩 꽂기 (실제로 꽂고 ✓ → 다음 것이 보드에 나타나요)</label>
+      <p class="desc">번호를 누르면 그 부품·전선이 꽂히고(다시 누르면 빠짐), 왼쪽 ✓ 칸은 "실제로 꽂았어요" 표시예요. 아직 안 꽂힌 줄의 ✓를 누르면 꽂으면서 체크해요. 보드에서 [연결 체크]로 눌러도 같아요. 전선에 필요한 계측기·보드는 함께 놓여요.</p>
       <div class="olist" id="plclist"></div>
     </div>
   </aside>
@@ -4955,7 +4958,7 @@ function ordToggle(on){ordOn=on==null?!ordOn:on;store.set('ord',ordOn);$('ordP')
 /* 순서 목록(오른쪽 창 [순서] 탭): 카드마다 ✓ 칸(했다고 표시·지우기)과 번호·내용. 글자를 누르면 보드에서 그 자리를 골라 보여 줌 */
 let ordCur=null;
 function ordMark(key,v){const st=planSteps().find(x=>x.key===key);if(!st)return;pushHist();const on=v==null?!stepDone(st):v;
-  for(const id of st.ids){const c=compById(id);if(!c)continue;if(on)c.done=true;else delete c.done;}save();render();if(typeof bchkLabel==='function')bchkLabel();}
+  for(const id of st.ids){const c=compById(id);if(!c)continue;if(on)c.done=true;else delete c.done;}save();render();if(typeof bchkLabel==='function')bchkLabel();if(on)plcAfterCheck();}
 function renderOrd(){const big=S.comps.length>BIG_N,L=big?[]:planSteps(),nd=L.filter(stepDone).length;$('ordcount').textContent=L.length?nd+'/'+L.length:'0';
   if(!ordOn||$('ordP').hidden)return;
   $('ordProg').textContent=`완료 ${nd}/${L.length}`;$('ordFill').style.width=(L.length?nd/L.length*100:0)+'%';$('ordAll').hidden=!nd;
@@ -4970,6 +4973,7 @@ function renderOrd(){const big=S.comps.length>BIG_N,L=big?[]:planSteps(),nd=L.fi
 function planOpen(on){PLAN.on=on;document.body.classList.toggle('planon',on);if(on){if(!bchk)$('bChk').click();PLAN.key=null;$('toast').classList.remove('on');}renderPlan();if(on)requestAnimationFrame(planShow);else render();}
 function planGo(){const {L,i}=planCur(),st=L[i];if(!st)return;const done=stepDone(st);pushHist();
   for(const id of st.ids){const c=compById(id);if(!c)continue;if(done)delete c.done;else c.done=true;}save();
+  if(!done)plcAfterCheck();
   if(!done){const nx=L.findIndex((x,j)=>j>i&&!stepDone(x)),any=L.findIndex(x=>!stepDone(x));const k=nx>=0?nx:any;
     if(k<0){toast(`모든 카드를 끝냈어요 ✓ (${L.length}장) · 실제 회로에 전원을 넣어 확인해 보세요`);}else PLAN.key=L[k].key;}
   planShow();}
@@ -4985,7 +4989,7 @@ function chkReset(k){const b=$(k+'cbReset');const n=k==='b'?chkable().filter(c=>
   else{sPush();for(const w of SCH.wires)delete w.done;sCommit();}
   toast(`연결 체크를 처음부터 다시 해요: ✓ 표시 ${n}개를 지웠어요 · 되돌리려면 Ctrl+Z`);}
 function bchkLabel(){const L_=chkable(),n=L_.filter(c=>c.done).length;$('bChkTx').textContent=bchk||n?`연결 체크 ${n}/${L_.length}`:'연결 체크';$('bChk').setAttribute('aria-pressed',bchk);$('bChk').classList.toggle('pri',bchk);chkBar('b',bchk,n,L_.length);}
-function toggleBDone(c){if(INST.has(c.t))return;pushHist();if(c.done)delete c.done;else c.done=true;save();render();
+function toggleBDone(c){if(INST.has(c.t))return;pushHist();if(c.done)delete c.done;else c.done=true;save();render();if(c.done)plcAfterCheck();
   const L_=chkable();if(c.done&&L_.every(x=>x.done))toast(`모든 부품과 전선을 꽂았어요 ✓ (${L_.length}개)`);}
 /* 공통 표시 엔진 그리기: 몸통 → 꾸밈 → 칸(켜짐은 빛 번짐, 같은 자리의 여러 색은 화면 섞기) → 글자 표시기는 글자 → 핀 번호 */
 function shp(q,cx,cy,col,op,blend){if(Array.isArray(q))return q.map(z=>shp(z,cx,cy,col,op,blend)).join('');const a=`${op<1?` opacity="${op}"`:''}${blend?' style="mix-blend-mode:screen"':''}`;
@@ -6565,23 +6569,36 @@ function plcStart(name){if(S.comps.length>BIG_N){toast(`부품이 ${S.comps.leng
   const steps=planSteps();if(!steps.length)return false;
   PL={name,all:JSON.parse(JSON.stringify(S.comps)),steps:steps.map(st=>({ids:st.ids.slice(),t:planHTML(st).t,w:st.kind!=='part'}))};
   plcBusy=true;S.comps=[];S.nextId=Math.max(1,...PL.all.map(c=>c.id+1));RT.clear();plcBusy=false;commit(true);fitView();
-  $('plcP').hidden=false;$('plcT').textContent='배치 모드 · '+name;renderPlc();toast('배치 모드: 빈 보드에서 시작해요 · 목록의 번호를 누르면 하나씩 꽂혀요');return true;}
+  $('plcP').hidden=false;$('plcT').textContent='배치 모드 · '+name;$('plcAuto').checked=plcAuto;
+  if(plcAuto){plcPut(0,true,true);toast('배치 모드: 1번이 꽂혔어요 · 실제로 꽂고 ✓를 누르면 다음 부품이 하나씩 나타나요');}else{renderPlc();toast('배치 모드: 빈 보드에서 시작해요 · 목록의 번호를 누르면 하나씩 꽂혀요');}return true;}
 function plcEnd(){if(!PL)return;PL=null;$('plcP').hidden=true;}
 const plcHas=id=>S.comps.some(c=>c.id===id);
 const plcDone=st=>st.ids.every(plcHas);
-function plcPut(j,on){if(!PL)return;const st=PL.steps[j];if(!st)return;const want=new Set(st.ids);
+function plcPut(j,on,quiet){if(!PL)return;const st=PL.steps[j];if(!st)return;const want=new Set(st.ids);
   if(on){// 전선이 닿는 계측기·보드 밖 장치(단자 @k:…)가 아직 없으면 함께
     for(const id of st.ids){const c=PL.all.find(x=>x.id===id);if(c&&c.pins)for(const h of c.pins){const m=/^@(\d+):/.exec(h);if(m){const o=PL.all.find(x=>INST.has(x.t)&&+x.k===+m[1]);if(o)want.add(o.id);}}}
     const add=PL.all.filter(c=>want.has(c.id)&&!plcHas(c.id));if(!add.length)return;pushHist();S.comps.push(...JSON.parse(JSON.stringify(add)));}
   else{pushHist();S.comps=S.comps.filter(c=>!want.has(c.id));}
   S.nextId=Math.max(S.nextId,...S.comps.map(c=>c.id+1));commit(true);renderPlc();
-  if(on&&PL.steps.every(plcDone))toast(`모두 꽂았어요 ✓ (${PL.steps.length}개) · ✕로 배치 모드를 끝내요`);}
+  if(on&&!quiet&&!plcAuto&&PL.steps.every(plcDone))toast(`모두 꽂았어요 ✓ (${PL.steps.length}개) · ✕로 배치 모드를 끝내요`);}
 function renderPlc(){if(!PL||$('plcP').hidden)return;const L=PL.steps,nd=L.filter(plcDone).length,nx=L.findIndex(st=>!plcDone(st));
   $('plcCnt').textContent=`${nd}/${L.length}`;$('plcFill').style.width=(L.length?nd/L.length*100:0)+'%';$('plcNext').disabled=nx<0;
-  const lst=$('plclist'),sc=lst.scrollTop,html=L.map((st,j)=>`<button class="pstep${plcDone(st)?' on':''}${st.w?' w':''}${j===nx?' nx':''}" data-j="${j}" title="${plcDone(st)?'다시 누르면 빼요':'눌러서 꽂기'}"><span class="no">${plcDone(st)?'✓':j+1}</span><span class="tx">${st.t}</span></button>`).join('');if(lst._h===html)return;lst._h=html;lst.innerHTML=html;lst.scrollTop=sc;   // 바뀐 게 없으면 그대로(누르는 도중 다시 그려 클릭이 사라지지 않게)
-  lst.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;plcPut(j,!plcDone(PL.steps[j]));});}
+  const lst=$('plclist'),sc=lst.scrollTop,html=L.map((st,j)=>{const on=plcDone(st),ck=on&&plcChk(st);return`<div class="prow${ck?' dn':''}"><button class="ck" data-c="${j}" title="${ck?'체크 지우기':on?'실제로 꽂았어요 ✓':'꽂으면서 체크'}" aria-pressed="${ck}">${ck?'✓':''}</button><button class="pstep${on?' on':''}${st.w?' w':''}${j===nx?' nx':''}" data-j="${j}" title="${on?'다시 누르면 빼요':'눌러서 꽂기'}"><span class="no">${j+1}</span><span class="tx">${st.t}</span></button></div>`;}).join('');if(lst._h===html)return;lst._h=html;lst.innerHTML=html;lst.scrollTop=sc;   // 바뀐 게 없으면 그대로(누르는 도중 다시 그려 클릭이 사라지지 않게)
+  lst.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;plcPut(j,!plcDone(PL.steps[j]));});
+  lst.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>plcCheck(+b.dataset.c));}
+// 체크(실제로 꽂았어요): 안 꽂힌 차례면 꽂으면서 체크, 꽂힌 차례면 체크만 바꿈. 체크를 켜면 '다음 하나씩'일 때 다음 차례를 꽂는다
+const plcChk=st=>st.ids.every(id=>{const c=compById(id);return c&&c.done;});
+function plcCheck(j){if(!PL)return;const st=PL.steps[j];if(!st)return;
+  if(!plcDone(st))plcPut(j,true,true);
+  const on=!plcChk(st);pushHist();for(const id of st.ids){const c=compById(id);if(!c)continue;if(on)c.done=true;else delete c.done;}save();render();if(typeof bchkLabel==='function')bchkLabel();
+  if(on)plcAfterCheck();}
+let plcAuto=store.get('plcAuto',true);
+function plcAfterCheck(){if(!PL||!plcAuto)return;const j=PL.steps.findIndex(st=>!plcDone(st));if(j<0){if(PL.steps.every(plcChk))toast(`모두 꽂고 체크했어요 ✓ (${PL.steps.length}개)`);return;}
+  // 꽂혀 있는데 아직 체크 안 한 차례가 있으면 그것부터(한 번에 하나씩)
+  if(PL.steps.some(st=>plcDone(st)&&!plcChk(st)))return;plcPut(j,true);}
 function plcSync(on){plcOn=on;store.set('plc',on);$('plcB').setAttribute('aria-pressed',on);$('plcB').classList.toggle('pri',on);}
 $('plcB').onclick=()=>{plcSync(!plcOn);toast(plcOn?'배치 모드 켜짐: 예제를 열면 빈 보드에서 시작해 번호를 눌러 하나씩 꽂아요':'배치 모드 꺼짐: 예제를 열면 한 번에 다 꽂혀요');};plcSync(plcOn);
+$('plcAuto').onchange=()=>{plcAuto=$('plcAuto').checked;store.set('plcAuto',plcAuto);if(plcAuto)plcAfterCheck();};
 $('plcX').onclick=()=>{plcEnd();toast('배치 모드를 끝냈어요 · 지금까지 꽂은 회로는 그대로예요');};
 $('plcNext').onclick=()=>{if(!PL)return;const j=PL.steps.findIndex(st=>!plcDone(st));if(j>=0)plcPut(j,true);};
 $('plcAll').onclick=()=>{if(!PL)return;pushHist();const have=new Set(S.comps.map(c=>c.id));S.comps.push(...JSON.parse(JSON.stringify(PL.all.filter(c=>!have.has(c.id)))));commit(true);renderPlc();};
@@ -6888,7 +6905,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-11-29 · 내 예제 추가 · 배치 모드(번호를 눌러 하나씩 꽂기) · [순서] 목록';
+const APP_VER='2026-12-01 · 배치 모드: ✓ 체크하면 다음 부품이 하나씩 · 내 예제';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
