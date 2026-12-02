@@ -548,6 +548,13 @@ body.planon .cbar{display:none}
 .cross{stroke:var(--cross);stroke-width:.8;stroke-dasharray:6 4;opacity:.55;vector-effect:non-scaling-stroke}
 .selbox{fill:none;stroke:#1F8FFF;stroke-width:1.6;stroke-dasharray:4 3}
 @keyframes bl{50%{opacity:.25}}.blink{animation:bl .6s steps(2) infinite}
+/* 3D 보기 · 언어 */
+.v3box{width:min(1280px,100%);height:min(860px,calc(100dvh - 32px));overflow:hidden}
+.v3box .mhead{flex-wrap:wrap}.v3box .mhead b{flex:none}.v3tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:1;font-size:12.5px}.v3tools label{display:flex;gap:4px;align-items:center;white-space:nowrap}
+#v3Wrap{position:relative;flex:1;min-height:0;background:#14171B}#v3Cv{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#v3Cv:active{cursor:grabbing}
+.v3msg{position:absolute;inset:0;display:grid;place-items:center;color:#D8DDE3;font-size:14px;padding:20px;text-align:center;background:rgba(20,23,27,.75)}
+.v3hint{position:absolute;left:10px;bottom:8px;font-size:11.5px;color:#AAB2BC;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:5px;pointer-events:none}
+select.ex.lang{max-width:110px;height:28px}
 </style>
 </head>
 <body>
@@ -558,6 +565,7 @@ body.planon .cbar{display:none}
     <div class="vmode" role="tablist" aria-label="화면 고르기"><button role="tab" data-vm="bb" aria-selected="true" title="브레드보드에 꽂아 시험해요">브레드보드</button><button role="tab" data-vm="sch" aria-selected="false" title="기호로 회로를 설계해요">회로도</button><button role="tab" data-vm="pcb" aria-selected="false" title="회로를 실제 인쇄 회로 기판(PCB)으로 설계해요">PCB</button></div>
     <span class="doc" id="docName">— 회로 편집기 · 디지털 논리 시뮬레이션</span>
     <span class="sp"></span>
+    <select class="ex lang" id="langSel" data-noi18n title="Language · 언어" aria-label="Language · 언어"></select>
     <button class="btn" id="tutBtn" title="사용법 둘러보기 (튜토리얼)" aria-label="튜토리얼">?</button>
     <button class="btn" id="theme" title="밝은 화면 / 어두운 화면">테마</button>
     <a href="../">처음 화면</a>
@@ -601,6 +609,7 @@ body.planon .cbar{display:none}
       <span class="zv" id="zv">100%</span>
       <button class="tbtn" id="zi" title="확대 (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6M10 7v6"/></svg>확대</button>
       <button class="tbtn" id="fit" title="화면에 맞춤 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg>맞춤</button>
+      <button class="tbtn" id="v3B" title="3D 보기: 지금 브레드보드의 부품·전선 배치를 입체로 돌려 봐요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>3D</button>
       <button class="tbtn" id="sig" aria-pressed="false" title="신호 색 보기: HIGH 빨강 · LOW 파랑"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M2 16h5V8h5v8" stroke="#E5484D"/><path d="M12 16h5V8h5" stroke="#3E63DD"/></svg>신호</button>
       <button class="tbtn" id="bChk" aria-pressed="false" title="실제로 만들 때: 꽂은 부품·이은 전선을 누르면 ✓ 표시가 붙어요(다시 누르면 지워져요). 빈 곳을 끌면 화면이 움직여요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12l3.5 3.5L17 9"/></svg><span id="bChkTx">연결 체크</span></button>
       <button class="tbtn" data-dock="info" aria-pressed="false" title="속성 창: 고른 부품의 설명·핀 상태·설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h10M18 6h2M4 12h3M11 12h9M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>속성</button>
@@ -851,6 +860,13 @@ body.planon .cbar{display:none}
       <p class="desc" style="margin:0">회로를 파일(.json)로 내려받아 보관하거나 다른 기기로 옮길 수 있어요. 내려받은 파일을 다시 골라 불러와요.</p>
       <div class="srow"><button class="btn" id="saveFile">파일로 내려받기</button><button class="btn" id="loadFile">파일에서 불러오기</button></div>
     </div>
+  </div>
+</div>
+<div class="modal" id="v3Dlg" hidden role="dialog" aria-modal="true" aria-labelledby="v3Title">
+  <div class="mbox v3box">
+    <div class="mhead"><b id="v3Title">3D 보기</b><span class="v3tools"><button class="btn" id="v3Top">위에서</button><button class="btn" id="v3Iso">비스듬히</button><button class="btn" id="v3Side">옆에서</button>
+      <label><input type="checkbox" id="v3Parts" checked> 부품 입체</label><label><input type="checkbox" id="v3Lift" checked> 전선 띄우기</label><button class="btn" id="v3Re">새로 그리기</button><button class="btn" id="v3Png">그림 저장</button></span><button class="btn" id="v3X">닫기</button></div>
+    <div id="v3Wrap"><canvas id="v3Cv"></canvas><div class="v3msg" id="v3Msg" hidden></div><div class="v3hint">끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소</div></div>
   </div>
 </div>
 <div class="modal" id="myExDlg" hidden role="dialog" aria-modal="true" aria-labelledby="myExTitle">
@@ -4515,7 +4531,7 @@ function oneBoardSVG(B){const t=BTYPES[B.type],Wb=bW(B.type),N_=t.cols,cx=c=>X0+
   for(let c=1;c<=N_;c++)if(c===1||c%5===0)s+=`<text class="rl" x="${cx(c)}" y="78" text-anchor="middle">${c}</text><text class="rl" x="${cx(c)}" y="312" text-anchor="middle">${c}</text>`;
   for(const h of HL)if(h.b===B.id)s+=`<rect class="hole" x="${h.lx-B.x-3.5}" y="${h.ly-B.y-3.5}" width="7" height="7" rx="1.6"/>`;
   return s;}
-function boardTab(B){const t=BTYPES[B.type],bx=boardBox(B),label=`보드 ${B.id} · ${t.name}${B.rot?' · '+B.rot+'°':''}${B.grp!=null?' · 묶음':''}`;const w=label.length*7.4+34;
+function boardTab(B){const t=BTYPES[B.type],bx=boardBox(B),label0=`보드 ${B.id} · ${t.name}${B.rot?' · '+B.rot+'°':''}${B.grp!=null?' · 묶음':''}`,label=typeof t_==='function'?t_(label0):label0;const w=label.length*7.4+34;
   return`<g class="btab" data-board="${B.id}" transform="translate(${bx.x0} ${bx.y0-26})"><title>끌면 보드가 옮겨지고, 누르면 메뉴가 떠요</title><rect width="${w}" height="20" rx="5"/><text x="9" y="14">${esc(label)}</text><path d="M${w-15} 8l4 4 4-4" fill="none" stroke-width="1.6"/></g>`;}
 function renderBoards(){$('gB').innerHTML=DEFS+S.boards.map(B=>{const C=bCtr(B);return`<g transform="${B.rot?`rotate(${B.rot} ${C.x} ${C.y}) `:''}translate(${B.x} ${B.y})">${oneBoardSVG(B)}</g>`;}).join('')+S.boards.map(boardTab).join('');}
 svg.innerHTML=`<g id="gB"></g><g id="gH"></g><g id="gC"></g><g id="gF" pointer-events="none"></g><g id="gO"></g>`;
@@ -5483,7 +5499,7 @@ function truthTable(d){const ins=d.gates[0].ins.map(p=>p.replace(/^\d/,'')),k=in
   if(k>4)return`<p class="desc" style="margin-top:8px">진리표: 입력이 모두 1일 때만 Y = 0, 나머지는 모두 Y = 1 (Y = ${esc(d.expr)})</p>`;
   for(let i=0;i<(1<<k);i++){const v=[...Array(k)].map((_,j)=>(i>>(k-1-j))&1);rows.push([...v,d.fn(...v)]);}
   return`<div class="tt"><h3 style="margin:10px 0 4px">진리표</h3><table><thead><tr>${ins.map(n=>`<th>${n}</th>`).join('')}<th>Y</th></tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
-function helpHTML(){return`<h3>사용법</h3><ol class="help">
+function helpHTML(){return`<h3>사용법</h3>${(window.LANGNOW||'ko')!=='ko'?`<p class="desc">자세한 사용법은 아직 한국어로만 있어요.</p>`:''}<ol class="help">
 <li>도구 막대의 <b>[부품 고르기]</b>에서 <b>IC</b>를 고르고 보드 아무 데나 누르면 칩이 가운데 홈에 꽂혀요. 누른 자리가 다른 부품과 겹치면 가장 가까운 빈자리에 자동으로 놓여요. 부품 고르기 창에서 부품을 두 번 누르면 보드를 누르지 않아도 빈자리에 놓여요. 1번 핀은 왼쪽 아래(홈 쪽 점)예요.</li>
 <li><b>전선</b> 도구로 구멍 두 개를 차례로 눌러 연결해요. a~e, f~j 는 세로 다섯 구멍끼리 안에서 이어져 있고, 맨 위·아래 레일은 가로로 이어져 있어요.</li>
 <li>모든 IC는 <b>VCC를 + 레일</b>, <b>GND를 − 레일</b>에 연결해야 동작해요.</li>
@@ -6905,7 +6921,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-01 · 배치 모드: ✓ 체크하면 다음 부품이 하나씩 · 내 예제';
+const APP_VER='2026-12-02 · 3D 보기 · 언어 바꾸기(한국어·English·日本語·中文·Español)';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9373,6 +9389,606 @@ const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':'
   function snapOut(){return S.comps.map(c=>c.t==='ic'?(rt(c).out||[]).join(''):c.t==='led'?+((SIM.led.get(c.id)||{}).lit||0):c.t==='dmm'?(rt(c).rd||{}).t:'').join('|');}
   // 단락 전선 깜박임
 })();
+</script>
+<script>
+'use strict';
+/* ═════════ 언어 바꾸기: 한국어 · English · 日本語 · 中文 · Español ═════════
+   화면 글자(본문 글자·title·aria-label·placeholder)를 아래 표(한국어 원문 → 번역)로 바꾼다. 원문은 노드마다 기억해 두어 한국어로 되돌릴 수 있다.
+   새로 그려지는 창·목록은 MutationObserver로 바로 바꾼다. 브레드보드 그림(#bb)과 자세한 사용법(.help)·안내서 문서는 그대로(한국어).
+   표에 번역이 하나만 있으면(영어) 다른 언어도 영어를 쓴다 */
+const LANGS=[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español']],LIDX={en:0,ja:1,zh:2,es:3};
+const I18N_SRC=`
+브레드보드 CAD	Breadboard CAD	ブレッドボードCAD	面包板 CAD	CAD de protoboard
+브레드보드	Breadboard	ブレッドボード	面包板	Protoboard
+회로도	Schematic	回路図	原理图	Esquema
+— 회로 편집기 · 디지털 논리 시뮬레이션	— Circuit editor · Digital logic simulation	— 回路エディタ · デジタル論理シミュレーション	— 电路编辑器 · 数字逻辑仿真	— Editor de circuitos · Simulación lógica digital
+밝은 화면	Light mode	ライトモード	浅色模式	Modo claro
+처음 화면	Home	ホーム	首页	Inicio
+새로	New	新規	新建	Nuevo
+열기	Open	開く	打开	Abrir
+저장	Save	保存	保存	Guardar
+취소	Undo	元に戻す	撤销	Deshacer
+다시	Redo	やり直し	重做	Rehacer
+삭제	Delete	削除	删除	Eliminar
+선택	Select	選択	选择	Seleccionar
+지우개	Eraser	消しゴム	橡皮擦	Borrador
+전선	Wire	配線	导线	Cable
+전선 정리	Tidy wires	配線整理	整理导线	Ordenar cables
+보드 이동	Move board	ボード移動	移动面包板	Mover placa
+부품 고르기	Pick parts	部品を選ぶ	选择元件	Elegir piezas
+AI 회로	AI circuit	AI回路	AI 电路	Circuito IA
+파일 배치	Place from file	ファイル配置	从文件放置	Colocar desde archivo
+도구	Tools	ツール	工具	Herramientas
+전원	Power	電源	电源	Fuente
+건전지	Battery	電池	电池	Batería
+함수 발생기	Function generator	ファンクションジェネレータ	函数发生器	Generador de funciones
+오실로스코프	Oscilloscope	オシロスコープ	示波器	Osciloscopio
+멀티미터	Multimeter	マルチメータ	万用表	Multímetro
+스펙트럼	Spectrum	スペクトラム	频谱	Espectro
+축소	Zoom out	縮小	缩小	Alejar
+확대	Zoom in	拡大	放大	Acercar
+맞춤	Fit	全体表示	适应	Ajustar
+신호	Signals	信号	信号	Señales
+연결 체크	Build check	接続チェック	连接检查	Comprobar
+속성	Properties	プロパティ	属性	Propiedades
+점검	Check	点検	检查	Revisión
+순서	Order	順序	顺序	Orden
+객체	Objects	オブジェクト	对象	Objetos
+전원 ON	Power ON	電源 ON	电源 ON	Encendido
+일시 정지	Pause	一時停止	暂停	Pausa
+슬로우	Slow	スロー	慢速	Lento
+＋ 브레드보드 추가…	＋ Add breadboard…	＋ ブレッドボード追加…	＋ 添加面包板…	＋ Añadir protoboard…
+풀 사이즈 830홀 (63열)	Full size 830 holes (63 columns)	フルサイズ 830穴 (63列)	全尺寸 830孔 (63列)	Tamaño completo 830 orificios (63 columnas)
+풀 사이즈 830홀 2장 묶음 (위아래로, 함께 움직임)	Two full 830-hole boards (stacked, move together)	フルサイズ 830穴 2枚組 (上下・一緒に移動)	两块 830孔 全尺寸板 (上下排列, 一起移动)	Dos placas de 830 (apiladas, se mueven juntas)
+표준 50열 (약 670홀)	Standard 50 columns (about 670 holes)	標準 50列 (約670穴)	标准 50列 (约670孔)	Estándar 50 columnas (unos 670 orificios)
+하프 400홀 (30열)	Half 400 holes (30 columns)	ハーフ 400穴 (30列)	半尺寸 400孔 (30列)	Media 400 orificios (30 columnas)
+미니 170홀 (17열, 레일 없음)	Mini 170 holes (17 columns, no rails)	ミニ 170穴 (17列, レールなし)	迷你 170孔 (17列, 无电源轨)	Mini 170 orificios (17 columnas, sin rieles)
+예제 불러오기…	Load example…	例を読み込む…	载入示例…	Cargar ejemplo…
+＋ 지금 회로를 내 예제에 추가…	＋ Add this circuit to My examples…	＋ この回路をマイ例に追加…	＋ 将当前电路添加到我的示例…	＋ Añadir este circuito a Mis ejemplos…
+① NAND 게이트 시험 (74HC00)	① NAND gate test (74HC00)	① NANDゲートのテスト (74HC00)	① 与非门测试 (74HC00)	① Prueba de puerta NAND (74HC00)
+② 버튼으로 LED 켜고 끄기 (74HC74)	② Toggle an LED with a button (74HC74)	② ボタンでLEDをオン・オフ (74HC74)	② 用按钮开关 LED (74HC74)	② Encender y apagar un LED con un botón (74HC74)
+③ 0~9 카운터 + 7세그먼트 (74HC161·4511)	③ 0–9 counter + 7-segment (74HC161·4511)	③ 0〜9カウンタ + 7セグメント (74HC161·4511)	③ 0~9 计数器 + 七段数码管 (74HC161·4511)	③ Contador 0–9 + 7 segmentos (74HC161·4511)
+④ 1비트 전가산기 (74HC86·08·32)	④ 1-bit full adder (74HC86·08·32)	④ 1ビット全加算器 (74HC86·08·32)	④ 1位全加器 (74HC86·08·32)	④ Sumador completo de 1 bit (74HC86·08·32)
+⑤ 기본 게이트 비교 (AND·OR·XOR·NOT)	⑤ Basic gates compared (AND·OR·XOR·NOT)	⑤ 基本ゲートの比較 (AND·OR·XOR·NOT)	⑤ 基本门比较 (AND·OR·XOR·NOT)	⑤ Comparación de puertas básicas (AND·OR·XOR·NOT)
+⑥ 스위치로 숫자 표시 (74LS47 + 공통 애노드)	⑥ Show digits with switches (74LS47 + common anode)	⑥ スイッチで数字表示 (74LS47 + アノードコモン)	⑥ 用开关显示数字 (74LS47 + 共阳极)	⑥ Mostrar dígitos con interruptores (74LS47 + ánodo común)
+⑨ 동기식 10진 업 카운터 (74LS76 ×2 + 74LS08)	⑨ Synchronous decade up counter (74LS76 ×2 + 74LS08)	⑨ 同期式10進アップカウンタ (74LS76 ×2 + 74LS08)	⑨ 同步十进制加计数器 (74LS76 ×2 + 74LS08)	⑨ Contador decimal síncrono ascendente (74LS76 ×2 + 74LS08)
+⑧ 555 타이머 LED 깜박이 (비안정)	⑧ 555 timer LED blinker (astable)	⑧ 555タイマー LED点滅 (無安定)	⑧ 555 定时器 LED 闪烁 (无稳态)	⑧ LED intermitente con 555 (astable)
+⑩ 계측기: 함수 발생기 + RC 회로를 오실로스코프로 보기	⑩ Instruments: function generator + RC circuit on an oscilloscope	⑩ 計測器: ファンクションジェネレータ + RC回路をオシロで観測	⑩ 仪器: 函数发生器 + RC 电路用示波器观察	⑩ Instrumentos: generador de funciones + circuito RC en el osciloscopio
+⑦ 10진 카운터 (74LS90 → 74LS47 → 7세그)	⑦ Decade counter (74LS90 → 74LS47 → 7-seg)	⑦ 10進カウンタ (74LS90 → 74LS47 → 7セグ)	⑦ 十进制计数器 (74LS90 → 74LS47 → 七段)	⑦ Contador decimal (74LS90 → 74LS47 → 7 seg)
+Ⓛ1 낱개 LED 모양 14가지 · 렌즈 4가지 (켜짐·꺼짐 비교)	Ⓛ1 14 single-LED shapes · 4 lenses (on vs off)	Ⓛ1 単体LEDの形14種 · レンズ4種 (点灯・消灯の比較)	Ⓛ1 14 种单颗 LED 外形 · 4 种透镜 (亮灭对比)	Ⓛ1 14 formas de LED · 4 lentes (encendido vs apagado)
+Ⓛ2 다색·기능 내장 LED (점멸·양극성·2색·RGB 색 섞기·스마트)	Ⓛ2 Multicolor & built-in-function LEDs (blink · bipolar · bicolor · RGB mixing · smart)	Ⓛ2 多色・機能内蔵LED (点滅・両極性・2色・RGB混色・スマート)	Ⓛ2 多色及功能内置 LED (闪烁·双极性·双色·RGB混色·智能)	Ⓛ2 LED multicolor y con funciones (parpadeo · bipolar · bicolor · mezcla RGB · inteligente)
+Ⓛ3 기판 표시등(CBI) · 패널 (가로 4연은 2진수로 세기)	Ⓛ3 Circuit board indicators (CBI) · panels (row of 4 counts in binary)	Ⓛ3 基板表示灯(CBI) · パネル (横4連で2進カウント)	Ⓛ3 板载指示灯(CBI) · 面板 (横排4连按二进制计数)	Ⓛ3 Indicadores de placa (CBI) · paneles (fila de 4 cuenta en binario)
+Ⓛ4 세그먼트 (2자리 멀티플렉싱 "17", ±1, 9·14·16세그 글자)	Ⓛ4 Segments (2-digit multiplexing "17", ±1, 9·14·16-segment letters)	Ⓛ4 セグメント (2桁ダイナミック点灯 "17", ±1, 9·14·16セグ文字)	Ⓛ4 段码 (2位动态扫描 "17", ±1, 9·14·16段字母)	Ⓛ4 Segmentos (multiplexado de 2 dígitos "17", ±1, letras de 9·14·16 segmentos)
+Ⓛ5 도트 매트릭스 (디코더로 세로칸 훑기, 2색·RGB 색띠)	Ⓛ5 Dot matrix (column scan with a decoder, bicolor · RGB bands)	Ⓛ5 ドットマトリクス (デコーダで列スキャン, 2色・RGBの帯)	Ⓛ5 点阵 (用译码器扫描列, 双色·RGB色带)	Ⓛ5 Matriz de puntos (barrido de columnas con decodificador, bicolor · bandas RGB)
+Ⓛ6 막대 그래프 · 라이트 바 · LED 링 (차올랐다 비워지는 막대)	Ⓛ6 Bar graph · light bar · LED ring (filling and emptying bar)	Ⓛ6 バーグラフ · ライトバー · LEDリング (満ちては空になるバー)	Ⓛ6 条形图 · 灯条 · LED 环 (充满又清空的光条)	Ⓛ6 Gráfico de barras · barra de luz · anillo LED (barra que se llena y vacía)
+Ⓛ7 지능형 표시기 (0~F, "@ABC", "01234567", 직렬 5×7)	Ⓛ7 Intelligent displays (0–F, "@ABC", "01234567", serial 5×7)	Ⓛ7 インテリジェント表示器 (0〜F, "@ABC", "01234567", シリアル5×7)	Ⓛ7 智能显示器 (0~F, "@ABC", "01234567", 串行 5×7)	Ⓛ7 Pantallas inteligentes (0–F, "@ABC", "01234567", serie 5×7)
+Ⓛ8 드라이버 IC (시프트로 막대 켜기, 버튼으로 신호 넣기)	Ⓛ8 Driver ICs (light a bar with a shift register, feed signals with buttons)	Ⓛ8 ドライバIC (シフトでバー点灯, ボタンで信号入力)	Ⓛ8 驱动 IC (移位点亮光条, 按钮输入信号)	Ⓛ8 Circuitos controladores (barra con registro de desplazamiento, señales con botones)
+Ⓛ9 대형 7세그먼트 12V + 달링턴 싱크	Ⓛ9 Large 12 V 7-segment + Darlington sink	Ⓛ9 大型7セグメント 12V + ダーリントン・シンク	Ⓛ9 大型七段 12V + 达林顿灌电流	Ⓛ9 7 segmentos grande de 12 V + sumidero Darlington
+Ⓛ10 3핀 2색 LED + 14·16세그 글자 드라이버	Ⓛ10 3-pin bicolor LED + 14·16-segment letter driver	Ⓛ10 3ピン2色LED + 14·16セグ文字ドライバ	Ⓛ10 3脚双色 LED + 14·16段字母驱动	Ⓛ10 LED bicolor de 3 patas + controlador de letras de 14·16 segmentos
+Ⓟ1 저항: 정격 전력별 길이·재질 색띠·저항 어레이	Ⓟ1 Resistors: length by power rating · material color bands · resistor arrays	Ⓟ1 抵抗: 定格電力別の長さ・材質・カラーコード・抵抗アレイ	Ⓟ1 电阻: 按额定功率的长度·材质色环·排阻	Ⓟ1 Resistencias: largo según potencia · bandas de color · redes de resistencias
+Ⓟ2 가변저항: A·B·C 커브 비교, 트리머·페이더·2련	Ⓟ2 Potentiometers: A·B·C taper compared, trimmer · fader · dual-gang	Ⓟ2 可変抵抗: A·B·Cカーブ比較, トリマ・フェーダ・2連	Ⓟ2 电位器: A·B·C 曲线比较, 微调·推子·双联	Ⓟ2 Potenciómetros: curvas A·B·C, trimmer · fader · doble
+Ⓟ3 커패시터: 바이패스·늦게 켜기·슈퍼커패시터 백업	Ⓟ3 Capacitors: bypass · delayed turn-on · supercapacitor backup	Ⓟ3 コンデンサ: バイパス・遅延オン・スーパーキャパシタのバックアップ	Ⓟ3 电容: 旁路·延时开启·超级电容备用	Ⓟ3 Condensadores: desacoplo · encendido retardado · respaldo con supercondensador
+Ⓟ4 스위치·인코더: 택트·토글·DIP·로터리·셀렉터	Ⓟ4 Switches & encoders: tactile · toggle · DIP · rotary · selector	Ⓟ4 スイッチ・エンコーダ: タクト・トグル・DIP・ロータリー・セレクタ	Ⓟ4 开关·编码器: 轻触·拨动·DIP·旋转·选择	Ⓟ4 Interruptores y codificadores: táctil · palanca · DIP · rotativo · selector
+Ⓟ5 릴레이·솔레노이드·코일: 드라이버로 켜기·자기유지·SSR	Ⓟ5 Relays · solenoids · coils: driver on · latching · SSR	Ⓟ5 リレー・ソレノイド・コイル: ドライバで駆動・自己保持・SSR	Ⓟ5 继电器·电磁铁·线圈: 驱动开启·自锁·SSR	Ⓟ5 Relés · solenoides · bobinas: controlador · enclavamiento · SSR
+Ⓟ6 다이오드: 한 방향·OR 묶기·제너 5.1V·브리지·역전압 다이오드	Ⓟ6 Diodes: one way · OR wiring · 5.1 V Zener · bridge · flyback diode	Ⓟ6 ダイオード: 一方向・OR接続・ツェナー5.1V・ブリッジ・逆起電力ダイオード	Ⓟ6 二极管: 单向·或连接·5.1V 齐纳·整流桥·续流二极管	Ⓟ6 Diodos: un sentido · OR · Zener 5,1 V · puente · diodo de rueda libre
+Ⓟ7 트랜지스터·MOSFET: NPN·PNP 스위치·MOSFET·달링턴·릴레이 구동	Ⓟ7 Transistors · MOSFETs: NPN · PNP switch · MOSFET · Darlington · relay drive	Ⓟ7 トランジスタ・MOSFET: NPN・PNPスイッチ・MOSFET・ダーリントン・リレー駆動	Ⓟ7 晶体管·MOSFET: NPN·PNP 开关·MOSFET·达林顿·继电器驱动	Ⓟ7 Transistores · MOSFET: interruptor NPN · PNP · MOSFET · Darlington · control de relé
+ⓘ1 2입력 게이트 9종 + 단독 NAND·NOR·XNOR (스위치 A·B)	ⓘ1 9 two-input gates + standalone NAND·NOR·XNOR (switches A·B)	ⓘ1 2入力ゲート9種 + 単体 NAND·NOR·XNOR (スイッチ A·B)	ⓘ1 9种二输入门 + 单独 NAND·NOR·XNOR (开关 A·B)	ⓘ1 9 puertas de 2 entradas + NAND·NOR·XNOR sueltas (interruptores A·B)
+ⓘ2 3·4·8입력 게이트 12종 (스위치 A·B·C)	ⓘ2 12 three/four/eight-input gates (switches A·B·C)	ⓘ2 3·4·8入力ゲート12種 (スイッチ A·B·C)	ⓘ2 12种 3·4·8 输入门 (开关 A·B·C)	ⓘ2 12 puertas de 3·4·8 entradas (interruptores A·B·C)
+ⓘ3 인버터·버퍼: 슈미트·오픈 컬렉터·3상태 (A·EN)	ⓘ3 Inverters · buffers: Schmitt · open collector · tri-state (A·EN)	ⓘ3 インバータ・バッファ: シュミット・オープンコレクタ・3ステート (A·EN)	ⓘ3 反相器·缓冲器: 施密特·集电极开路·三态 (A·EN)	ⓘ3 Inversores · búferes: Schmitt · colector abierto · triestado (A·EN)
+ⓘ4 플립플롭·래치: D형·JK형 10종 (1Hz 클럭)	ⓘ4 Flip-flops · latches: 10 D and JK types (1 Hz clock)	ⓘ4 フリップフロップ・ラッチ: D形・JK形10種 (1Hzクロック)	ⓘ4 触发器·锁存器: 10种 D型·JK型 (1Hz 时钟)	ⓘ4 Biestables · latches: 10 tipos D y JK (reloj de 1 Hz)
+ⓘ5 카운터: 동기식 161·163, 리플 93·393 (2Hz)	ⓘ5 Counters: synchronous 161·163, ripple 93·393 (2 Hz)	ⓘ5 カウンタ: 同期式161·163, リプル93·393 (2Hz)	ⓘ5 计数器: 同步 161·163, 行波 93·393 (2Hz)	ⓘ5 Contadores: síncronos 161·163, asíncronos 93·393 (2 Hz)
+ⓘ6 업/다운 카운터 192·193 (올려 세기·내려 세기)	ⓘ6 Up/down counters 192·193 (count up · count down)	ⓘ6 アップ/ダウンカウンタ 192·193	ⓘ6 加/减计数器 192·193	ⓘ6 Contadores ascendentes/descendentes 192·193
+ⓘ7 시프트 레지스터: 595·164·194·165	ⓘ7 Shift registers: 595·164·194·165	ⓘ7 シフトレジスタ: 595·164·194·165	ⓘ7 移位寄存器: 595·164·194·165	ⓘ7 Registros de desplazamiento: 595·164·194·165
+ⓘ8 데이터 선택기: 151·153·157·158 (S0~S2)	ⓘ8 Data selectors: 151·153·157·158 (S0–S2)	ⓘ8 データセレクタ: 151·153·157·158 (S0〜S2)	ⓘ8 数据选择器: 151·153·157·158 (S0~S2)	ⓘ8 Multiplexores: 151·153·157·158 (S0–S2)
+ⓘ9 디코더·인코더: 138·139·42·148 (A0~A2)	ⓘ9 Decoders · encoders: 138·139·42·148 (A0–A2)	ⓘ9 デコーダ・エンコーダ: 138·139·42·148 (A0〜A2)	ⓘ9 译码器·编码器: 138·139·42·148 (A0~A2)	ⓘ9 Decodificadores · codificadores: 138·139·42·148 (A0–A2)
+ⓘ10 덧셈기·비교기: 83·283·85·688 (A + 2, A와 2 비교)	ⓘ10 Adders · comparators: 83·283·85·688 (A + 2, compare A with 2)	ⓘ10 加算器・比較器: 83·283·85·688 (A + 2, Aと2の比較)	ⓘ10 加法器·比较器: 83·283·85·688 (A + 2, A 与 2 比较)	ⓘ10 Sumadores · comparadores: 83·283·85·688 (A + 2, comparar A con 2)
+ⓘ11 8비트 래치·레지스터: 273·373·374	ⓘ11 8-bit latches · registers: 273·373·374	ⓘ11 8ビットラッチ・レジスタ: 273·373·374	ⓘ11 8位锁存器·寄存器: 273·373·374	ⓘ11 Latches · registros de 8 bits: 273·373·374
+ⓘ12 BCD→7세그 74LS46(애노드)·74LS48(캐소드) + 건전지 표시등	ⓘ12 BCD→7-seg 74LS46 (anode) · 74LS48 (cathode) + battery indicator	ⓘ12 BCD→7セグ 74LS46(アノード)・74LS48(カソード) + 電池表示灯	ⓘ12 BCD→七段 74LS46(共阳)·74LS48(共阴) + 电池指示灯	ⓘ12 BCD→7 seg 74LS46 (ánodo) · 74LS48 (cátodo) + indicador de batería
+Ⓟ8 연산 증폭기·비교기: 가변저항 전압을 2배로 키우기 · 2.5V 넘으면 LED 켜기	Ⓟ8 Op-amps · comparators: double a pot voltage · light an LED above 2.5 V	Ⓟ8 オペアンプ・比較器: 可変抵抗の電圧を2倍に · 2.5Vを超えたらLED点灯	Ⓟ8 运放·比较器: 电位器电压放大2倍 · 超过 2.5V 点亮 LED	Ⓟ8 Amplificadores operacionales · comparadores: duplicar la tensión · LED por encima de 2,5 V
+Ⓟ9 계측기 구조: 튜닝 DAC 스윕 · RF 섹션(YIG 발진기·믹서·변환) · IF·표시 섹션(로그 증폭·CRT)	Ⓟ9 Instrument structure: tuning DAC sweep · RF section (YIG oscillator · mixer · conversion) · IF & display section (log amp · CRT)
+Ⓟ10 계측기 예제 프로젝트: 시트 01~05를 보드 6장에 — RF 입력·YIG 전류 드라이버·IF 검파·MPU·튜닝 DAC·스윕·15V 전원·CRT 구동	Ⓟ10 Instrument example project: sheets 01–05 on 6 boards — RF input · YIG current driver · IF detector · MPU · tuning DAC · sweep · 15 V supply · CRT drive
+ⓐ1 아두이노 호환 보드: 소형 5V·3.3V 보드는 브레드보드에 꽂고, UNO 폼팩터는 밖에 두고 점퍼선으로 — 전원 핀으로 LED 켜기	ⓐ1 Arduino-compatible boards: small 5 V·3.3 V boards plug into the breadboard, UNO form factor sits outside with jumpers — light an LED from power pins
+ⓢ1 자동 가로등: CdS 조도 센서 + 트랜지스터 + LED (코드·보드 없이)	ⓢ1 Automatic street light: CdS light sensor + transistor + LED (no code or board)	ⓢ1 自動街灯: CdS光センサ + トランジスタ + LED (コード・ボードなし)	ⓢ1 自动路灯: CdS 光敏传感器 + 晶体管 + LED (无需代码和开发板)	ⓢ1 Farola automática: sensor de luz CdS + transistor + LED (sin código ni placa)
+ⓢ2 서보 테스터: 함수 발생기 PWM(듀티비 5~10%)으로 마이크로 서보 각도 바꾸기	ⓢ2 Servo tester: change a micro servo angle with function generator PWM (5–10% duty)	ⓢ2 サーボテスタ: ファンクションジェネレータのPWM(デューティ5〜10%)でサーボ角度を変える	ⓢ2 舵机测试: 用函数发生器 PWM(占空比 5~10%)改变微型舵机角度	ⓢ2 Probador de servo: cambia el ángulo con PWM del generador (ciclo 5–10%)
+ⓢ3 온도계: UNO 폼팩터 호환 보드 + 선형 온도 센서 + 16×2 LCD(명암 트리머·백라이트 저항)	ⓢ3 Thermometer: UNO-form-factor compatible board + linear temperature sensor + 16×2 LCD (contrast trimmer · backlight resistor)
+ⓢ4 거리계: Nano 폼팩터 호환 보드 + 초음파 거리 센서 + 0.96" I2C OLED	ⓢ4 Distance meter: Nano-form-factor compatible board + ultrasonic distance sensor + 0.96" I2C OLED
+ⓩ 모든 부품 한자리에: 부품 창의 모든 칸(계측기·아두이노 호환 보드 포함)을 하나씩 놓고 핀마다 전원·접지·저항으로 빠짐없이 이은 회로 하나	ⓩ Every part in one place: every slot of the parts window (incl. instruments and Arduino-compatible boards) placed once, every pin wired to power, ground or a resistor
+Ⓟ11 스펙트럼 분석기: 함수 발생기 구형파(홀수 고조파)와 사인파(선 하나) 비교	Ⓟ11 Spectrum analyzer: function generator square wave (odd harmonics) vs sine wave (single line)	Ⓟ11 スペクトラムアナライザ: 方形波(奇数次高調波)と正弦波(1本線)の比較	Ⓟ11 频谱分析仪: 方波(奇次谐波)与正弦波(单线)比较	Ⓟ11 Analizador de espectro: onda cuadrada (armónicos impares) vs senoidal (una línea)
+배치 모드	Place mode	配置モード	放置模式	Modo colocar
+내 예제	My examples	マイ例	我的示例	Mis ejemplos
+부품	Parts	部品	元件	Piezas
+회전	Rotate	回転	旋转	Girar
+선 색: 기능별	Wire color: by function	線の色: 機能別	线色: 按功能	Color: por función
+번호 정리	Renumber	番号整理	重新编号	Renumerar
+보드로 보내기	Send to board	ボードへ送る	发送到面包板	Enviar a la placa
+보드에서 가져오기	Import from board	ボードから取り込む	从面包板导入	Importar de la placa
+배선	Route	配線	布线	Trazar
+앞면(F)	Front (F)	表面(F)	顶层(F)	Cara superior (F)
+자동 배치	Auto place	自動配置	自动布局	Colocación automática
+자동 설계	Auto design	自動設計	自动设计	Diseño automático
+배치 최적화	Optimize placement	配置最適化	布局优化	Optimizar colocación
+자동 배선	Autoroute	自動配線	自动布线	Autoruteo
+선 지우기	Clear traces	線を消す	清除走线	Borrar pistas
+거버 받기	Get Gerbers	ガーバー出力	导出 Gerber	Obtener Gerber
+조립도	Assembly	組立図	装配图	Montaje
+그림	Image	画像	图片	Imagen
+도구·부품	Tools · parts	ツール・部品	工具·元件	Herramientas · piezas
+계측기·전원	Instruments · power	計測器・電源	仪器·电源	Instrumentos · fuente
+기본 게이트	Basic gates	基本ゲート	基本门	Puertas básicas
+IC 게이트	IC gates	ICゲート	IC 门	Puertas IC
+IC 플립플롭·래치	IC flip-flops · latches	IC フリップフロップ・ラッチ	IC 触发器·锁存器	IC biestables · latches
+IC 시프트 레지스터	IC shift registers	IC シフトレジスタ	IC 移位寄存器	IC registros de desplazamiento
+IC 카운터	IC counters	IC カウンタ	IC 计数器	IC contadores
+IC 디코더·인코더·멀티플렉서	IC decoders · encoders · multiplexers	IC デコーダ・エンコーダ・マルチプレクサ	IC 译码器·编码器·多路复用器	IC decodificadores · codificadores · multiplexores
+IC 연산·비교	IC arithmetic · comparison	IC 演算・比較	IC 运算·比较	IC aritmética · comparación
+IC 버퍼	IC buffers	IC バッファ	IC 缓冲器	IC búferes
+IC 7세그먼트 디코더	IC 7-segment decoders	IC 7セグメントデコーダ	IC 七段译码器	IC decodificadores de 7 segmentos
+IC LED 표시 소자	IC LED display devices	IC LED表示素子	IC LED 显示器件	IC pantallas LED
+IC 타이머	IC timers	IC タイマー	IC 定时器	IC temporizadores
+선택·이동	Select · move	選択・移動	选择·移动	Seleccionar · mover
+구멍에서 끌면 전선, 빈 곳을 끌면 범위 선택	Drag from a hole for a wire, drag empty space to box-select	穴からドラッグで配線, 空き場所をドラッグで範囲選択	从孔拖出导线, 拖动空白处框选	Arrastra desde un orificio para un cable, arrastra el vacío para seleccionar
+구멍 두 개를 잇거나 끌어서 그려요	Connect two holes or drag to draw	2つの穴をつなぐかドラッグで描く	连接两个孔或拖动绘制	Une dos orificios o arrastra para dibujar
+누르거나 문질러서 지워요	Click or scrub to erase	クリックかこすって消す	点击或涂抹来擦除	Haz clic o frota para borrar
+저항	Resistor	抵抗	电阻	Resistencia
++ 쪽부터 누르세요	Click the + side first	+側から押してください	先点 + 端	Pulsa primero el lado +
+푸시 버튼	Push button	押しボタン	按钮	Pulsador
+누르는 동안 연결	Connected while pressed	押している間だけ接続	按住时接通	Conecta mientras se pulsa
+토글 스위치	Toggle switch	トグルスイッチ	拨动开关	Interruptor
+켜고 끄기	On / off	オン・オフ	开 / 关	Encender / apagar
+클럭 발생기	Clock generator	クロック発生器	时钟发生器	Generador de reloj
+0.5 ~ 10Hz 펄스	0.5 – 10 Hz pulses	0.5〜10Hz パルス	0.5 ~ 10Hz 脉冲	Pulsos de 0,5 – 10 Hz
+커패시터	Capacitor	コンデンサ	电容	Condensador
+10nF ~ 470µF (+ 쪽부터)	10nF – 470µF (+ side first)	10nF〜470µF (+側から)	10nF ~ 470µF (先点 + 端)	10nF – 470µF (primero el lado +)
+7세그먼트	7-segment	7セグメント	七段数码管	7 segmentos
+캐소드형 · 애노드형	Common cathode · common anode	カソードコモン・アノードコモン	共阴极 · 共阳极	Cátodo común · ánodo común
+⏸ 일시 정지 중	⏸ Paused	⏸ 一時停止中	⏸ 已暂停	⏸ En pausa
+끌면 보드가 옮겨지고, 누르면 메뉴가 떠요	Drag to move the board, click for a menu	ドラッグでボード移動, クリックでメニュー	拖动移动面包板, 点击弹出菜单	Arrastra para mover la placa, haz clic para el menú
+평면도 · 브레드보드 830	Top view · breadboard 830	平面図 · ブレッドボード 830	俯视图 · 面包板 830	Vista superior · protoboard 830
+부품을 고르거나, 보드로 끌어다 놓으세요	Pick a part, or drag it onto the board	部品を選ぶか、ボードへドラッグしてください	选择元件, 或拖到面包板上	Elige una pieza o arrástrala a la placa
+✓ 연결 체크	✓ Build check	✓ 接続チェック	✓ 连接检查	✓ Comprobar
+순서 카드	Step cards	手順カード	步骤卡片	Tarjetas de pasos
+초기화	Reset	リセット	重置	Reiniciar
+끝내기	Finish	終了	结束	Terminar
+다 했어요 ✓ 다음	Done ✓ Next	できた ✓ 次へ	完成 ✓ 下一步	Hecho ✓ Siguiente
+목록	List	一覧	列表	Lista
+회로도 · 기호	Schematic · symbols	回路図 · 記号	原理图 · 符号	Esquema · símbolos
+PCB · 층·보드·점검	PCB · layers · board · check	PCB · 層・ボード・点検	PCB · 层·板·检查	PCB · capas · placa · revisión
+PCB · 위에서 본 모습 ·	PCB · top view ·	PCB · 上から見た図 ·	PCB · 俯视图 ·	PCB · vista superior ·
+사용법	How to use	使い方	使用方法	Cómo usar
+연결 안 됨	Not connected	未接続	未连接	Sin conectar
+알 수 없음	Unknown	不明	未知	Desconocido
+단락	Short	短絡	短路	Cortocircuito
+회로는 브라우저에 자동 저장돼요. 다른 기기로 옮기려면 [파일로 저장]을 쓰세요.	Your circuit is saved in the browser automatically. Use [Save to file] to move it to another device.	回路はブラウザに自動保存されます。別の機器へ移すには[ファイルに保存]を使ってください。	电路会自动保存在浏览器中。要转到其他设备请使用 [保存到文件]。	El circuito se guarda solo en el navegador. Usa [Guardar en archivo] para llevarlo a otro dispositivo.
+보드가 비어 있어요. [부품 고르기]에서 부품을 골라 꽂아 보세요.	The board is empty. Pick parts from [Pick parts] and plug them in.	ボードが空です。[部品を選ぶ]から部品を選んで挿してみましょう。	面包板是空的。请从 [选择元件] 中选择元件插上。	La placa está vacía. Elige piezas en [Elegir piezas] y colócalas.
+다음 하나 꽂기 ▶	Place next one ▶	次を1つ挿す ▶	插入下一个 ▶	Colocar el siguiente ▶
+모두	All	すべて	全部	Todo
+처음부터	From the start	最初から	从头开始	Desde el inicio
+✓ 체크하면 다음 부품을 하나씩 꽂기 (실제로 꽂고 ✓ → 다음 것이 보드에 나타나요)	Place the next part each time you check ✓ (plug it in for real, ✓ → the next one appears)	✓するたびに次の部品を1つずつ挿す (実際に挿して ✓ → 次がボードに現れます)	每打一个 ✓ 就插入下一个元件 (实际插好后 ✓ → 下一个出现在板上)	Coloca la siguiente pieza cada vez que marcas ✓ (colócala de verdad, ✓ → aparece la siguiente)
+번호를 누르면 그 부품·전선이 꽂히고(다시 누르면 빠짐), 왼쪽 ✓ 칸은 "실제로 꽂았어요" 표시예요. 아직 안 꽂힌 줄의 ✓를 누르면 꽂으면서 체크해요. 보드에서 [연결 체크]로 눌러도 같아요. 전선에 필요한 계측기·보드는 함께 놓여요.	Click a number to plug that part or wire in (click again to remove). The ✓ box on the left means "I plugged it in for real". Clicking ✓ on a row not yet placed places and checks it. [Build check] on the board does the same. Instruments and boards a wire needs are placed with it.
+꽂는 순서	Build order	挿す順序	插入顺序	Orden de montaje
+모두 지우기	Clear all	すべて消す	全部清除	Borrar todo
+✓ 칸을 누르면 했다고 표시돼요(다시 누르면 지워져요). 글자를 누르면 보드에서 그 자리를 보여 줘요.	Click a ✓ box to mark it done (click again to clear). Click the text to show it on the board.	✓欄を押すと完了の印がつきます(もう一度で消えます)。文字を押すとボード上の場所を表示します。	点击 ✓ 框标记完成(再点清除)。点击文字可在板上显示位置。	Pulsa la casilla ✓ para marcarla (otra vez para quitarla). Pulsa el texto para verlo en la placa.
+명령:	Command:	コマンド:	命令:	Comando:
+· 구멍을 누르면 전선이 시작돼요 · 구멍에서 끌고 간 길대로 전선 · 부품을 끌어 옮기기 · 보드 가장자리를 끌면 보드 이동 · 보드 밖을 끌면 범위 선택 · 오른쪽 클릭 메뉴	· Click a hole to start a wire · a wire follows your drag path · drag parts to move · drag the board edge to move the board · drag outside the board to box-select · right-click menu
+구멍 위로 커서를 옮기면 연결 상태가 표시됩니다	Hover over a hole to see its connection	穴にカーソルを合わせると接続状態が表示されます	将光标移到孔上可查看连接状态	Pasa el cursor sobre un orificio para ver su conexión
+● 시뮬레이션 정상	● Simulation OK	● シミュレーション正常	● 仿真正常	● Simulación correcta
+건너뛰기	Skip	スキップ	跳过	Omitir
+이전	Back	前へ	上一步	Anterior
+다음	Next	次へ	下一步	Siguiente
+닫기	Close	閉じる	关闭	Cerrar
+지금 쓰는 브라우저 안에 이름을 붙여 저장해요. 인터넷이 없어도 되고, 같은 기기·같은 브라우저에서 다시 불러올 수 있어요.	Saves it with a name inside this browser. Works offline, and you can load it again on the same device and browser.	このブラウザの中に名前を付けて保存します。ネットがなくても使え、同じ機器・同じブラウザで再び読み込めます。	在当前浏览器中命名保存。无需联网, 可在同一设备和浏览器中再次载入。	Lo guarda con un nombre en este navegador. Funciona sin conexión y puedes cargarlo en el mismo dispositivo y navegador.
+파일로 저장 · 불러오기	Save to / load from file	ファイルに保存 · 読み込み	保存到文件 · 从文件载入	Guardar en archivo · cargar
+회로를 파일(.json)로 내려받아 보관하거나 다른 기기로 옮길 수 있어요. 내려받은 파일을 다시 골라 불러와요.	Download the circuit as a file (.json) to keep it or move it to another device. Pick the file again to load it.	回路をファイル(.json)でダウンロードして保管したり別の機器へ移したりできます。そのファイルを選ぶと読み込めます。	可将电路下载为文件(.json)保存或转移到其他设备。再次选择该文件即可载入。	Descarga el circuito como archivo (.json) para guardarlo o llevarlo a otro dispositivo. Elige el archivo para cargarlo.
+파일로 내려받기	Download file	ファイルをダウンロード	下载文件	Descargar archivo
+파일에서 불러오기	Load from file	ファイルから読み込む	从文件载入	Cargar desde archivo
+지금 회로를 예제에 추가	Add this circuit as an example	この回路を例に追加	将当前电路添加为示例	Añadir este circuito como ejemplo
+예제에 추가	Add example	例に追加	添加示例	Añadir ejemplo
+열 때 배치 모드로(빈 보드에서 번호를 눌러 하나씩 꽂기)	Open in place mode (plug in one at a time on an empty board)	配置モードで開く(空のボードで番号を押して1つずつ挿す)	以放置模式打开(在空板上按编号逐个插入)	Abrir en modo colocar (una a una en placa vacía)
+추가한 예제	Added examples	追加した例	已添加的示例	Ejemplos añadidos
+[예제 불러오기…] 맨 위 '내 예제'에도 나와요. 이 브라우저에 저장돼요(다른 기기로 옮기려면 열어서 [저장] → 파일로).	They also appear under 'My examples' at the top of [Load example…]. Saved in this browser (to move them, open one and use [Save] → file).	[例を読み込む…]の一番上の「マイ例」にも出ます。このブラウザに保存されます(別の機器へは開いて[保存] → ファイル)。	也会显示在 [载入示例…] 顶部的「我的示例」中。保存在此浏览器(转移时打开后用 [保存] → 文件)。	También aparecen en 'Mis ejemplos' arriba de [Cargar ejemplo…]. Se guardan en este navegador (para moverlos, ábrelos y usa [Guardar] → archivo).
+종류를 눌러 들어가고, ‹ 로 한 단계 나와요. 부품을 누르면 창이 닫히고 보드에서 놓을 자리를 누르면 꽂혀요(두 번 누르면 빈자리에 바로).	Click a category to enter, ‹ to go back one level. Click a part to close the window, then click on the board to place it (double-click to place in a free spot).	種類を押して入り、‹ で1段戻ります。部品を押すと窓が閉じ、ボードで置く場所を押すと挿さります(ダブルクリックで空き場所へ)。	点击类别进入, 按 ‹ 返回上一级。点击元件后窗口关闭, 再在板上点击放置位置(双击则自动放到空位)。	Pulsa una categoría para entrar y ‹ para volver. Pulsa una pieza y luego el lugar de la placa (doble clic: hueco libre).
+브레드보드 부품 고르기 안내	Breadboard part picker guide	ブレッドボード部品選びの案内	面包板元件选择说明	Guía para elegir piezas
+AI 회로 · 파일로 부품 배치	AI circuit · place parts from a file	AI回路 · ファイルで部品配置	AI 电路 · 从文件放置元件	Circuito IA · colocar piezas desde archivo
+AI에게 회로 부탁하기	Ask an AI for a circuit	AIに回路を頼む	请 AI 设计电路	Pedir un circuito a una IA
+· 만들고 싶은 회로를 말로 쓰세요	· Describe the circuit you want in words	· 作りたい回路を言葉で書いてください	· 用文字描述想要的电路	· Describe con palabras el circuito que quieres
+AI용 부탁 문장 복사	Copy prompt for AI	AI用の依頼文をコピー	复制给 AI 的请求	Copiar petición para la IA
+파일 만들기 안내서	File format guide	ファイル作成ガイド	文件格式说明	Guía del formato
+안내서 내려받기 (.md)	Download guide (.md)	ガイドをダウンロード (.md)	下载说明 (.md)	Descargar guía (.md)
+부품·연결 목록	Part & connection list	部品・接続リスト	元件·连接列表	Lista de piezas y conexiones
+파일 선택	Choose file	ファイル選択	选择文件	Elegir archivo
+파일을 올리거나 아래 칸에 목록을 직접 쓰세요. 배치하기 전에 읽은 내용을 확인하고 고칠 수 있어요.	Upload a file or type the list below. You can check and fix what was read before placing.	ファイルを上げるか下の欄にリストを直接書いてください。配置の前に読み取った内容を確認・修正できます。	上传文件或在下方直接填写列表。放置前可以检查并修改读取的内容。	Sube un archivo o escribe la lista abajo. Puedes revisar y corregir lo leído antes de colocar.
+목록 쓰는 법	How to write the list	リストの書き方	列表写法	Cómo escribir la lista
+한 줄에 부품 하나 또는 연결 하나를 써요.	One part or one connection per line.	1行に部品1つか接続1つを書きます。	每行写一个元件或一个连接。	Una pieza o una conexión por línea.
+예시 넣기 (동기식 10진 카운터)	Insert sample (synchronous decade counter)	例を入れる (同期式10進カウンタ)	插入示例 (同步十进制计数器)	Insertar ejemplo (contador decimal síncrono)
+보드에 배치하기	Place on board	ボードに配置	放到面包板上	Colocar en la placa
+라이선스 키가 필요해요	A license key is needed	ライセンスキーが必要です	需要许可证密钥	Se necesita una clave de licencia
+라이선스 키	license key	ライセンスキー	许可证密钥	clave de licencia
+키 확인	Check key	キーを確認	验证密钥	Comprobar clave
+파일 저장이 막혔어요	Saving the file was blocked	ファイル保存がブロックされました	文件保存被阻止	Se bloqueó el guardado del archivo
+전체 복사	Copy all	すべてコピー	全部复制	Copiar todo
+거버 파일 받기	Get Gerber files	ガーバーファイル出力	导出 Gerber 文件	Obtener archivos Gerber
+zip 내려받기	Download zip	zipをダウンロード	下载 zip	Descargar zip
+전기 규칙 검사 (ERC)	Electrical rule check (ERC)	電気的ルールチェック (ERC)	电气规则检查 (ERC)	Comprobación de reglas eléctricas (ERC)
+내려받기 (.md)	Download (.md)	ダウンロード (.md)	下载 (.md)	Descargar (.md)
+화면 고르기	Choose view	表示切替	选择视图	Elegir vista
+브레드보드에 꽂아 시험해요	Plug parts into a breadboard and test	ブレッドボードに挿して試します	插到面包板上测试	Coloca piezas en la protoboard y prueba
+기호로 회로를 설계해요	Design a circuit with symbols	記号で回路を設計します	用符号设计电路	Diseña el circuito con símbolos
+회로를 실제 인쇄 회로 기판(PCB)으로 설계해요	Design the circuit as a real printed circuit board (PCB)	回路を実際のプリント基板(PCB)として設計します	将电路设计成真实的印刷电路板(PCB)	Diseña el circuito como placa de circuito impreso (PCB) real
+사용법 둘러보기 (튜토리얼)	Take the tour (tutorial)	使い方ツアー (チュートリアル)	使用导览 (教程)	Recorrido guiado (tutorial)
+튜토리얼	Tutorial	チュートリアル	教程	Tutorial
+밝은 화면 / 어두운 화면	Light / dark mode	ライト / ダーク	浅色 / 深色	Claro / oscuro
+도구 막대	Toolbar	ツールバー	工具栏	Barra de herramientas
+새로 만들기 (모두 지우기)	New (clear everything)	新規作成 (すべて消去)	新建 (全部清除)	Nuevo (borrar todo)
+불러오기: 이 기기에 저장한 회로나 파일을 열어요	Open: open a circuit or file saved on this device	開く: この機器に保存した回路やファイルを開きます	打开: 打开保存在本设备的电路或文件	Abrir: abre un circuito o archivo guardado en este dispositivo
+저장 (Ctrl+S): 이 기기에 저장하거나 파일로 내려받아요	Save (Ctrl+S): save on this device or download as a file	保存 (Ctrl+S): この機器に保存するかファイルでダウンロード	保存 (Ctrl+S): 保存到本设备或下载为文件	Guardar (Ctrl+S): en este dispositivo o como archivo
+실행 취소 (Ctrl+Z)	Undo (Ctrl+Z)	元に戻す (Ctrl+Z)	撤销 (Ctrl+Z)	Deshacer (Ctrl+Z)
+다시 실행 (Ctrl+Y)	Redo (Ctrl+Y)	やり直し (Ctrl+Y)	重做 (Ctrl+Y)	Rehacer (Ctrl+Y)
+선택한 부품 삭제 (Delete)	Delete selected parts (Delete)	選択した部品を削除 (Delete)	删除所选元件 (Delete)	Eliminar piezas seleccionadas (Supr)
+선택·이동 (V)	Select · move (V)	選択・移動 (V)	选择·移动 (V)	Seleccionar · mover (V)
+지우개 (E): 누르거나 문질러서 삭제	Eraser (E): click or scrub to delete	消しゴム (E): クリックかこすって削除	橡皮擦 (E): 点击或涂抹删除	Borrador (E): haz clic o frota para borrar
+전선 (W)	Wire (W)	配線 (W)	导线 (W)	Cable (W)
+전선 정리: 정해 둔 규칙대로 전선 길과 색을 다시 놓아요(가로·세로로만, 다른 전선과 한 길을 함께 쓰지 않음, 부품 몸통·남의 구멍 위로 안 감, 색은 기능별). 전선을 골라 두면 고른 것만	Tidy wires: re-lay wire paths and colors by fixed rules (only horizontal/vertical, no shared paths, not over part bodies or other holes, colors by function). If wires are selected, only those
+보드 이동 (M): 브레드보드를 끌어서 옮겨요	Move board (M): drag the breadboard	ボード移動 (M): ブレッドボードをドラッグして移動	移动面包板 (M): 拖动面包板	Mover placa (M): arrastra la protoboard
+종류별로 부품을 고르는 창을 열어요	Open the window to pick parts by category	種類別に部品を選ぶ窓を開きます	打开按类别选择元件的窗口	Abre la ventana para elegir piezas por categoría
+AI 회로: 안내서(MD)와 부탁 문장을 AI에 넣어 회로를 짜게 하고, AI가 준 답을 넣으면 보드에 놓아요	AI circuit: give the guide (MD) and a prompt to an AI to design a circuit, then paste the AI's answer to place it on the board
+회로도 사진, 부품·연결 목록 파일을 올리면 자동으로 배치해요	Upload a schematic photo or a part/connection list file to place it automatically	回路図の写真や部品・接続リストのファイルを上げると自動配置します	上传原理图照片或元件/连接列表文件即可自动放置	Sube una foto del esquema o una lista de piezas/conexiones para colocarla sola
+도구: 계측기·전원 장비	Tools: instruments · power equipment	ツール: 計測器・電源機器	工具: 仪器·电源设备	Herramientas: instrumentos · fuentes
+파워 서플라이 (채널 3개, 채널마다 전압·켜기): 누른 뒤 놓을 곳을 누르거나, 두 번 누르면 빈자리에 놓여요	Power supply (3 channels, voltage and on/off per channel): click then click where to put it, or double-click to place in a free spot
+건전지 (1.5 ~ 9V)	Battery (1.5 – 9 V)	電池 (1.5〜9V)	电池 (1.5 ~ 9V)	Batería (1,5 – 9 V)
+함수 발생기 (채널 3개, 채널마다 파형·주파수·크기·위상)	Function generator (3 channels, waveform · frequency · amplitude · phase per channel)	ファンクションジェネレータ (3チャンネル, 波形・周波数・振幅・位相)	函数发生器 (3通道, 每通道波形·频率·幅度·相位)	Generador de funciones (3 canales, forma · frecuencia · amplitud · fase)
+오실로스코프 (채널 4개, 4분할 그래프·채널별 위상 이동·위상차 측정)	Oscilloscope (4 channels, 4-way split graph · per-channel phase shift · phase measurement)	オシロスコープ (4チャンネル, 4分割グラフ・位相シフト・位相差測定)	示波器 (4通道, 四分屏·通道相移·相位差测量)	Osciloscopio (4 canales, gráfica en 4 · desfase por canal · medida de fase)
+멀티미터: 전압(VΩ·COM)·전류(A·COM 직렬)·저항(VΩ·COM)을 재요	Multimeter: measures voltage (VΩ·COM), current (A·COM in series), resistance (VΩ·COM)	マルチメータ: 電圧(VΩ·COM)・電流(A·COM 直列)・抵抗(VΩ·COM)を測ります	万用表: 测电压(VΩ·COM)·电流(A·COM 串联)·电阻(VΩ·COM)	Multímetro: tensión (VΩ·COM), corriente (A·COM en serie), resistencia (VΩ·COM)
+스펙트럼 분석기 (주파수별 신호 세기)	Spectrum analyzer (signal strength by frequency)	スペクトラムアナライザ (周波数ごとの信号強度)	频谱分析仪 (各频率的信号强度)	Analizador de espectro (intensidad por frecuencia)
+축소 (−)	Zoom out (−)	縮小 (−)	缩小 (−)	Alejar (−)
+확대 (+)	Zoom in (+)	拡大 (+)	放大 (+)	Acercar (+)
+화면에 맞춤 (F)	Fit to screen (F)	画面に合わせる (F)	适应屏幕 (F)	Ajustar a la pantalla (F)
+신호 색 보기: HIGH 빨강 · LOW 파랑	Signal colors: HIGH red · LOW blue	信号色表示: HIGH 赤 · LOW 青	信号颜色: HIGH 红 · LOW 蓝	Colores de señal: HIGH rojo · LOW azul
+실제로 만들 때: 꽂은 부품·이은 전선을 누르면 ✓ 표시가 붙어요(다시 누르면 지워져요). 빈 곳을 끌면 화면이 움직여요	When building for real: click a placed part or wire to add a ✓ (click again to clear). Drag empty space to pan	実際に作るとき: 挿した部品・つないだ配線を押すと ✓ が付きます(もう一度で消えます)。空き場所のドラッグで画面移動	实际搭建时: 点击已插元件或已接导线添加 ✓ (再点清除)。拖动空白处平移	Al montar de verdad: pulsa una pieza o cable colocado para marcar ✓ (otra vez para quitar). Arrastra el vacío para mover la vista
+속성 창: 고른 부품의 설명·핀 상태·설정	Properties: description, pin states and settings of the selected part	プロパティ: 選んだ部品の説明・ピン状態・設定	属性: 所选元件的说明·引脚状态·设置	Propiedades: descripción, estado de pines y ajustes de la pieza
+점검 창: 회로에서 찾은 문제	Check: problems found in the circuit	点検: 回路で見つかった問題	检查: 电路中发现的问题	Revisión: problemas encontrados en el circuito
+꽂는 순서: 모든 부품·전선에 꽂을 차례 번호를 붙여 보여 줘요(순서 카드와 같은 차례). 끝낸 것(✓)은 흐리게	Build order: numbers every part and wire in plugging order (same as step cards). Finished ones (✓) are dimmed	挿す順序: すべての部品・配線に順番号を付けます(手順カードと同じ)。済み(✓)は薄く	插入顺序: 为所有元件和导线标上顺序号(与步骤卡相同)。已完成(✓)变淡	Orden de montaje: numera piezas y cables en orden (igual que las tarjetas). Lo hecho (✓) se atenúa
+객체 창: 보드에 있는 부품 목록	Objects: list of parts on the board	オブジェクト: ボード上の部品一覧	对象: 板上的元件列表	Objetos: lista de piezas en la placa
+전원 켜기/끄기	Power on/off	電源オン/オフ	电源开/关	Encender/apagar
+일시 정지 / 계속 (P): 클럭·함수 발생기·커패시터·오실로스코프의 시간을 멈춰요	Pause / resume (P): stops time for clocks, function generators, capacitors and oscilloscopes	一時停止 / 再開 (P): クロック・ファンクションジェネレータ・コンデンサ・オシロの時間を止めます	暂停 / 继续 (P): 停止时钟·函数发生器·电容·示波器的时间	Pausa / seguir (P): detiene el tiempo de relojes, generadores, condensadores y osciloscopios
+슬로우 모드 (O): 슬로우 비디오처럼 느리게 돌리면서, 신호가 전선을 따라 칩을 하나씩 건너가는 길을 보여 줘요	Slow mode (O): runs slowly like slow-motion video and shows the signal path hopping from chip to chip along the wires	スローモード (O): スロー再生のように遅く動かし, 信号が配線を通ってチップを渡る道を見せます	慢速模式 (O): 像慢动作一样运行, 显示信号沿导线逐个芯片传递的路径	Modo lento (O): va despacio como cámara lenta y muestra la señal pasando de chip en chip
+브레드보드를 하나 더 놓아요	Add another breadboard	ブレッドボードをもう1枚置きます	再放一块面包板	Añadir otra protoboard
+예제 회로	Example circuits	例の回路	示例电路	Circuitos de ejemplo
+배치 모드: 예제를 열 때 빈 보드에서 시작해, 목록의 번호를 눌러 부품·전선을 하나씩 꽂아요	Place mode: examples open on an empty board, and you plug parts and wires in one by one by number	配置モード: 例を空のボードで開き, 番号を押して部品・配線を1つずつ挿します	放置模式: 示例在空板上打开, 按编号逐个插入元件和导线	Modo colocar: los ejemplos abren en placa vacía y colocas piezas y cables uno a uno
+내 예제: 지금 회로를 예제로 추가하고, 추가한 예제를 열기·이름 바꾸기·지우기	My examples: add this circuit as an example, open · rename · delete added ones	マイ例: 今の回路を例に追加し, 開く・名前変更・削除	我的示例: 将当前电路添加为示例, 可打开·重命名·删除	Mis ejemplos: añade este circuito, abre · renombra · borra
+회로도 도구	Schematic tools	回路図ツール	原理图工具	Herramientas de esquema
+회로도 비우기 (두 번 눌러요)	Clear schematic (click twice)	回路図を空にする (2回押す)	清空原理图 (点两次)	Vaciar esquema (pulsa dos veces)
+기호 고르기: 게이트·IC·저항·LED·스위치·전원 기호	Pick symbols: gates · ICs · resistors · LEDs · switches · power	記号を選ぶ: ゲート・IC・抵抗・LED・スイッチ・電源	选择符号: 门·IC·电阻·LED·开关·电源	Elegir símbolos: puertas · IC · resistencias · LED · interruptores · fuente
+고른 기호를 90° 돌리기 (R)	Rotate selected symbol 90° (R)	選んだ記号を90°回転 (R)	将所选符号旋转 90° (R)	Girar el símbolo 90° (R)
+고른 것 지우기 (Delete)	Delete selection (Delete)	選んだものを削除 (Delete)	删除所选 (Delete)	Eliminar selección (Supr)
+회로도 전원 켜기/끄기	Schematic power on/off	回路図の電源オン/オフ	原理图电源开/关	Encender/apagar el esquema
+실제로 만들 때: 이은 선을 누르면 ✓ 표시가 붙어요(다시 누르면 지워져요)	When building for real: click a connected line to add a ✓ (click again to clear)	実際に作るとき: つないだ線を押すと ✓ が付きます(もう一度で消えます)	实际搭建时: 点击已连接的线添加 ✓ (再点清除)	Al montar de verdad: pulsa una línea para marcar ✓ (otra vez para quitar)
+선 색 보기 바꾸기: 기능별(전원·접지·클럭·입력·출력·신호) ↔ 신호(HIGH 빨강·LOW 파랑)	Switch line colors: by function (power · ground · clock · input · output · signal) ↔ signal (HIGH red · LOW blue)
+전기 규칙 검사(ERC): 빈 입력 핀, 출력끼리 묶임, 전원 단락, 저항 없는 LED·베이스, 한 곳뿐인 넷 이름표 등	Electrical rule check (ERC): floating inputs, outputs tied together, power shorts, LEDs/bases without resistors, net labels used only once, etc.
+부품 번호 다시 매기기: 위→아래, 왼쪽→오른쪽 순서로 R1, R2… U1, U2…	Renumber parts: top→bottom, left→right as R1, R2… U1, U2…	部品番号の振り直し: 上→下・左→右の順に R1, R2… U1, U2…	重新编号: 从上到下、从左到右为 R1, R2… U1, U2…	Renumerar: de arriba abajo e izquierda a derecha R1, R2… U1, U2…
+이 회로도를 브레드보드에 자동으로 꽂아요 (지금 브레드보드는 실행 취소로 되돌릴 수 있어요)	Plug this schematic into the breadboard automatically (the current breadboard can be restored with undo)	この回路図をブレッドボードに自動で挿します (今のボードは元に戻せます)	将原理图自动插到面包板上 (当前面包板可撤销恢复)	Coloca este esquema en la protoboard automáticamente (se puede deshacer)
+브레드보드에 꽂힌 회로를 읽어 회로도를 그려요 (지금 회로도는 실행 취소로 되돌릴 수 있어요)	Read the circuit on the breadboard and draw a schematic (the current schematic can be restored with undo)	ブレッドボードの回路を読んで回路図を描きます (今の回路図は元に戻せます)	读取面包板上的电路并绘制原理图 (当前原理图可撤销恢复)	Lee el circuito de la protoboard y dibuja el esquema (se puede deshacer)
+PCB 도구	PCB tools	PCBツール	PCB 工具	Herramientas PCB
+부품 놓기: 부품을 골라 PCB에 바로 놓아요(회로 부품은 회로도에도 들어가요) · 장착 구멍 (A)	Place parts: put a part straight onto the PCB (circuit parts also go into the schematic) · mounting hole (A)
+선택: 부품·선·비아를 끌어 옮기기, 빈 곳을 끌면 범위 선택 (S)	Select: drag parts · traces · vias, drag empty space to box-select (S)	選択: 部品・線・ビアをドラッグで移動, 空き場所で範囲選択 (S)	选择: 拖动元件·走线·过孔, 拖动空白处框选 (S)	Seleccionar: arrastra piezas · pistas · vías, arrastra el vacío para seleccionar (S)
+배선: 패드를 눌러 시작, 꺾을 곳마다 누르고 다른 패드를 누르면 끝 (T)	Route: click a pad to start, click at each bend, click another pad to finish (T)	配線: パッドを押して開始, 曲がる所ごとに押し, 別のパッドで終了 (T)	布线: 点焊盘开始, 每个拐点点一下, 点另一个焊盘结束 (T)	Trazar: pulsa un pad para empezar, en cada giro, y otro pad para terminar (T)
+지우개: 선·비아를 누르거나 문질러서 지우기 (E)	Eraser: click or scrub traces · vias to erase (E)	消しゴム: 線・ビアを押すかこすって消す (E)	橡皮擦: 点击或涂抹走线·过孔 (E)	Borrador: pulsa o frota pistas · vías (E)
+그릴 층 바꾸기: 앞면 → 안쪽 층 → 뒷면 차례로. 배선 중에 누르면 그 자리에 비아를 놓아요 (V) · 층 수는 [점검] 창의 '층 쌓기'에서	Change drawing layer: front → inner layers → back. While routing, places a via there (V) · set layer count in 'Layer stack' of the [Check] panel
+고른 부품 90° 돌리기 (R)	Rotate selected part 90° (R)	選んだ部品を90°回転 (R)	将所选元件旋转 90° (R)	Girar la pieza 90° (R)
+고른 선·비아 지우기 (Delete)	Delete selected traces · vias (Delete)	選んだ線・ビアを削除 (Delete)	删除所选走线·过孔 (Delete)	Eliminar pistas · vías (Supr)
+회로도 배치를 바탕으로 부품을 다시 놓고 보드 크기를 맞춰요(선은 지워져요)	Re-place parts based on the schematic layout and fit the board size (traces are cleared)
+자동 설계: 배치 최적화 → 자동 배선(다 못 이으면 층을 2장씩 자동으로 늘림)을 한 번에	Auto design: placement optimization → autorouting (adds 2 layers at a time if not everything connects) in one go
+배치 최적화: 이어진 부품끼리 가깝게, 겹치지 않게, 배선 길이가 짧아지도록 부품을 옮기고 돌려요(선은 지워요)	Optimize placement: moves and rotates parts so connected ones are close, not overlapping, with short traces (clears traces)
+아직 안 이은 연결(노란 점선)을 신호 층(앞면·안쪽 신호 층·뒷면) 구리 선으로 자동으로 이어요	Automatically connect unrouted links (yellow dashes) with copper traces on signal layers (front · inner signal · back)
+선과 비아를 모두 지워요 (두 번 눌러요)	Clear all traces and vias (click twice)	線とビアをすべて消す (2回押す)	清除所有走线和过孔 (点两次)	Borrar todas las pistas y vías (pulsa dos veces)
+층 쌓기: 1·2·4·6층, 안쪽 층(신호·GND 판·VCC 판), 보드 두께, 층 보이기·감추기	Layer stack: 1·2·4·6 layers, inner layers (signal · GND plane · VCC plane), board thickness, show/hide layers
+보드 크기·선 굵기·점검(DRC) 창 열기/닫기	Open/close board size · trace width · check (DRC) panel	ボードサイズ・線幅・点検(DRC)パネルの開閉	打开/关闭 板尺寸·线宽·检查(DRC) 面板	Abrir/cerrar panel de tamaño · ancho de pista · revisión (DRC)
+거버 받기: PCB 제작 파일(층마다 구리 거버·마스크·실크·외곽·드릴·부품표·조립도)을 zip 하나로 내려받아요. PCB 업체에 이 zip을 그대로 올리면 돼요	Get Gerbers: download PCB manufacturing files (copper Gerbers per layer · mask · silk · outline · drill · BOM · assembly) as one zip. Upload that zip to a PCB maker as is
+부품표(BOM)를 CSV로: 같은 값·발자국끼리 묶어 수량·참조 번호	BOM as CSV: grouped by value and footprint with quantity and references	部品表(BOM)をCSVで: 同じ値・フットプリントごとに数量・参照番号	BOM 导出为 CSV: 按相同值·封装分组, 含数量·位号	Lista de materiales (BOM) en CSV: por valor y huella con cantidad y referencias
+조립 도면(위에서 본 모습, 1번 핀·극성 표시, 부품표)을 SVG로 — 브라우저에서 열어 PDF로 인쇄할 수 있어요	Assembly drawing (top view, pin 1 · polarity marks, BOM) as SVG — open in a browser and print to PDF
+PCB 그림을 SVG로 내려받아요	Download the PCB picture as SVG	PCBの絵をSVGでダウンロード	下载 PCB 图片 (SVG)	Descargar la imagen del PCB en SVG
+부품 검색 (예: 74LS47, AND, LED)	Search parts (e.g. 74LS47, AND, LED)	部品検索 (例: 74LS47, AND, LED)	搜索元件 (例: 74LS47, AND, LED)	Buscar piezas (p. ej. 74LS47, AND, LED)
+누르거나 보드로 끌어다 놓으세요	Click, or drag onto the board	クリックするかボードへドラッグ	点击或拖到面包板上	Pulsa o arrastra a la placa
+누른 뒤 보드를 누르거나, 보드로 끌어다 놓으세요 · 두 번 누르면 빈자리에 자동으로 놓여요	Click then click the board, or drag onto the board · double-click places it in a free spot	押してからボードを押すか, ボードへドラッグ · ダブルクリックで空き場所へ自動配置	点击后再点面包板, 或拖到面包板上 · 双击自动放到空位	Pulsa y luego la placa, o arrastra · doble clic para colocar en un hueco libre
+2배 느리게	2× slower	2倍遅く	慢 2 倍	2× más lento
+4배 느리게	4× slower	4倍遅く	慢 4 倍	4× más lento
+10배 느리게	10× slower	10倍遅く	慢 10 倍	10× más lento
+슬로우 끄기	Turn off slow mode	スロー解除	关闭慢速	Desactivar lento
+꽂을 부품과 핀에서 이어지는 전선을 카드로 하나씩 보여 줘요	Shows cards one by one: a part to plug in and the wires leading from its pins	挿す部品とピンからつながる配線をカードで1枚ずつ見せます	逐张卡片显示要插的元件及其引脚引出的导线	Muestra tarjetas una a una: la pieza a colocar y los cables de sus pines
+✓ 표시를 모두 지워요(두 번 눌러요, 실행 취소 가능)	Clear all ✓ marks (click twice, can undo)	✓印をすべて消します(2回押す, 元に戻せます)	清除所有 ✓ 标记(点两次, 可撤销)	Borrar todas las marcas ✓ (pulsa dos veces, se puede deshacer)
+연결 체크 끝내기(✓ 표시는 남아요)	End build check (✓ marks stay)	接続チェック終了(✓印は残ります)	结束连接检查(✓ 标记保留)	Terminar comprobación (las ✓ se quedan)
+순서대로 만들기 카드	Step-by-step build cards	順番に作る手順カード	逐步搭建卡片	Tarjetas de montaje paso a paso
+카드 닫기	Close card	カードを閉じる	关闭卡片	Cerrar tarjeta
+이전 카드	Previous card	前のカード	上一张	Tarjeta anterior
+다음 카드(✓ 없이)	Next card (without ✓)	次のカード(✓なし)	下一张(不打 ✓)	Siguiente tarjeta (sin ✓)
+다음 카드	Next card	次のカード	下一张	Siguiente tarjeta
+모든 카드 목록	All cards	全カード一覧	所有卡片	Todas las tarjetas
+연결 체크: 실제로 꽂은 부품·이은 전선에 ✓ 표시	Build check: ✓ parts and wires you actually placed	接続チェック: 実際に挿した部品・配線に ✓	连接检查: 给实际插好的元件和导线打 ✓	Comprobar: marca ✓ piezas y cables colocados de verdad
+화면에 맞춤	Fit to screen	画面に合わせる	适应屏幕	Ajustar a la pantalla
+연결 체크: 실제로 이은 선에 ✓ 표시	Build check: ✓ lines you actually connected	接続チェック: 実際につないだ線に ✓	连接检查: 给实际接好的线打 ✓	Comprobar: marca ✓ líneas conectadas de verdad
+층별로 보기	View by layer	層ごとに表示	按层查看	Ver por capa
+PCB 층·보드 설정과 점검	PCB layer · board settings and check	PCB 層・ボード設定と点検	PCB 层·板设置与检查	Ajustes de capas · placa PCB y revisión
+속성 · 점검 · 객체	Properties · check · objects	プロパティ・点検・オブジェクト	属性·检查·对象	Propiedades · revisión · objetos
+배치 모드 끝내기(지금까지 꽂은 회로는 그대로)	End place mode (the circuit placed so far stays)	配置モード終了(ここまで挿した回路はそのまま)	结束放置模式(已插的电路保留)	Terminar modo colocar (lo colocado se queda)
+배치 모드 끝내기	End place mode	配置モード終了	结束放置模式	Terminar modo colocar
+꽂는 순서 목록	Build order list	挿す順序の一覧	插入顺序列表	Lista de orden de montaje
+회로 이름	Circuit name	回路名	电路名称	Nombre del circuito
+예제 이름	Example name	例の名前	示例名称	Nombre del ejemplo
+지금 위치	Current position	現在位置	当前位置	Posición actual
+BBCAD1. 으로 시작하는 라이선스 키를 붙여 넣으세요	Paste a license key starting with BBCAD1.	BBCAD1. で始まるライセンスキーを貼り付けてください	请粘贴以 BBCAD1. 开头的许可证密钥	Pega una clave de licencia que empiece por BBCAD1.
+문제가 보이지 않아요. 회로가 정상적으로 동작 중이에요.	No problems found. The circuit is working normally.	問題は見つかりません。回路は正常に動いています。	未发现问题。电路工作正常。	No hay problemas. El circuito funciona con normalidad.
+기본 부품	Basic parts	基本部品	基本元件	Piezas básicas
+저항 · LED · 스위치 · 버튼 · 클럭 · 커패시터 · 7세그먼트	Resistor · LED · switch · button · clock · capacitor · 7-segment	抵抗・LED・スイッチ・ボタン・クロック・コンデンサ・7セグメント	电阻·LED·开关·按钮·时钟·电容·七段	Resistencia · LED · interruptor · botón · reloj · condensador · 7 segmentos
+계측기 · 전원	Instruments · power	計測器・電源	仪器·电源	Instrumentos · fuente
+파워 서플라이 · 건전지 · 함수 발생기 · 오실로스코프 · 스펙트럼 분석기	Power supply · battery · function generator · oscilloscope · spectrum analyzer	電源・電池・ファンクションジェネレータ・オシロスコープ・スペクトラムアナライザ	电源·电池·函数发生器·示波器·频谱分析仪	Fuente · batería · generador de funciones · osciloscopio · analizador de espectro
+전원 연결 없이 쓰는 연습용 AND · OR · NOT …	Practice AND · OR · NOT without power wiring …	電源接続なしで使う練習用 AND · OR · NOT …	无需接电源的练习用 AND · OR · NOT …	AND · OR · NOT de práctica sin conexión de alimentación …
+74HC · 74LS 시리즈, CD4511, NE555 — 종류별로 골라요	74HC · 74LS series, CD4511, NE555 — pick by type	74HC · 74LS シリーズ, CD4511, NE555 — 種類別に選びます	74HC · 74LS 系列, CD4511, NE555 — 按类别选择	Series 74HC · 74LS, CD4511, NE555 — elige por tipo
+수동 소자 · 스위치	Passive parts · switches	受動素子・スイッチ	无源元件·开关	Pasivos · interruptores
+저항(전력·재질) · 가변저항 · 커패시터(유전체) · 스위치·인코더	Resistors (power · material) · potentiometers · capacitors (dielectric) · switches · encoders	抵抗(電力・材質)・可変抵抗・コンデンサ(誘電体)・スイッチ・エンコーダ	电阻(功率·材质)·电位器·电容(介质)·开关·编码器	Resistencias (potencia · material) · potenciómetros · condensadores (dieléctrico) · interruptores · codificadores
+LED · 표시 소자	LEDs · displays	LED・表示素子	LED·显示器件	LED · pantallas
+아날로그 · 혼합신호 IC · 모듈	Analog · mixed-signal ICs · modules	アナログ・ミックスドシグナルIC・モジュール	模拟·混合信号 IC·模块	IC analógicos · de señal mixta · módulos
+연산 증폭기 · 비교기 · 레귤레이터 · D/A 변환기 · CPU · RF/IF/CRT 블록	Op-amps · comparators · regulators · D/A converters · CPU · RF/IF/CRT blocks	オペアンプ・比較器・レギュレータ・D/A変換器・CPU・RF/IF/CRTブロック	运放·比较器·稳压器·D/A 转换器·CPU·RF/IF/CRT 模块	Amplificadores · comparadores · reguladores · convertidores D/A · CPU · bloques RF/IF/CRT
+전원 없음	No power	電源なし	无电源	Sin alimentación
+Nano·MKR 폼팩터는 브레드보드에 꽂고, UNO·Mega 폼팩터는 밖에 두고 점퍼선으로	Nano·MKR form factors plug into the breadboard, UNO·Mega form factors sit outside with jumper wires	Nano·MKRはブレッドボードに挿し, UNO·Megaは外に置いてジャンパ線で	Nano·MKR 插在面包板上, UNO·Mega 放在外面用跳线连接	Nano·MKR se colocan en la protoboard, UNO·Mega van fuera con cables
+센서 · 출력 장치	Sensors · output devices	センサ・出力装置	传感器·输出设备	Sensores · salidas
+조도·온도·거리·움직임 센서 · OLED·LCD·TFT · 부저 · 서보 · 모터	Light · temperature · distance · motion sensors · OLED·LCD·TFT · buzzer · servo · motor	光・温度・距離・動きセンサ・OLED·LCD·TFT・ブザー・サーボ・モータ	光照·温度·距离·运动传感器·OLED·LCD·TFT·蜂鸣器·舵机·电机	Sensores de luz · temperatura · distancia · movimiento · OLED·LCD·TFT · zumbador · servo · motor
+아직 이 기기에 저장한 회로가 없어요.	No circuits saved on this device yet.	この機器に保存した回路はまだありません。	本设备上还没有保存的电路。	Aún no hay circuitos guardados en este dispositivo.
+아직 추가한 예제가 없어요.	No examples added yet.	追加した例はまだありません。	还没有添加的示例。	Aún no has añadido ejemplos.
+회로도 · 브레드보드와 함께 바뀜	Schematic · changes with the breadboard	回路図 · ブレッドボードと連動	原理图 · 与面包板同步	Esquema · cambia con la protoboard
+접지	Ground	接地	接地	Tierra
+입력	Input	入力	输入	Entrada
+출력 표시	Output indicator	出力表示	输出指示	Indicador de salida
+핀 위로 커서를 옮기면 파랗게 표시돼요 · 핀을 누르고 다른 핀을 누르면 선이 이어져요	Hover a pin to highlight it in blue · click a pin then another pin to connect	ピンにカーソルを合わせると青く表示 · ピンを押して別のピンを押すと線がつながります	光标移到引脚上会变蓝 · 点一个引脚再点另一个即可连线	Pasa sobre un pin para resaltarlo · pulsa un pin y luego otro para unir
+● 회로도 계산 중	● Calculating schematic	● 回路図計算中	● 原理图计算中	● Calculando esquema
+모든 층	All layers	全層	所有层	Todas las capas
+앞면	Front	表面	顶层	Superior
+뒷면	Back	裏面	底层	Inferior
+실크	Silk	シルク	丝印	Serigrafía
+구멍	Holes	穴	孔	Orificios
+층 쌓기	Layer stack	層構成	层叠	Capas
+층 수	Layer count	層数	层数	Número de capas
+1층 (한 면)	1 layer (single side)	1層 (片面)	1层 (单面)	1 capa (una cara)
+2층 (양면)	2 layers (double side)	2層 (両面)	2层 (双面)	2 capas (doble cara)
+보드 두께	Board thickness	基板厚	板厚	Grosor de placa
+자동 배선 때 다 못 이으면 층을 2장씩 자동으로 늘리기	Add 2 layers automatically if autorouting can't connect everything	自動配線で全部つながらなければ層を2枚ずつ自動で増やす	自动布线未全部连通时自动每次增加 2 层	Añadir 2 capas si el autoruteo no lo conecta todo
+솔더 마스크 · 실크(위)	Solder mask · silk (top)	ソルダーマスク・シルク(上)	阻焊·丝印(顶)	Máscara · serigrafía (arriba)
+신호(선)	Signal (traces)	信号(線)	信号(走线)	Señal (pistas)
+채움 없음	No fill	塗りなし	无填充	Sin relleno
+GND 채움	GND fill	GNDベタ	GND 铺铜	Relleno GND
+VCC 채움	VCC fill	VCCベタ	VCC 铺铜	Relleno VCC
+뒷면(B)	Back (B)	裏面(B)	底层(B)	Inferior (B)
+솔더 마스크(아래)	Solder mask (bottom)	ソルダーマスク(下)	阻焊(底)	Máscara (abajo)
+보드	Board	ボード	板	Placa
+가로	Width	横	宽	Ancho
+세로	Height	縦	高	Alto
+선 굵기	Trace width	線幅	线宽	Ancho de pista
+모서리 둥글게	Round corners	角を丸く	圆角	Esquinas redondeadas
+각지게	Square	角ばらせる	直角	Cuadradas
+최소 간격	Min clearance	最小間隔	最小间距	Separación mínima
+보드 크기를 부품에 맞추기	Fit board size to parts	ボードサイズを部品に合わせる	板尺寸适应元件	Ajustar la placa a las piezas
+귀퉁이 장착 구멍 4개	4 corner mounting holes	四隅の取付穴4つ	四角安装孔 4 个	4 orificios de montaje en las esquinas
+점검 (DRC)	Check (DRC)	点検 (DRC)	检查 (DRC)	Revisión (DRC)
+패드에 커서를 올리면 연결 이름이 보여요 · 노란 점선은 아직 안 이은 연결	Hover a pad to see its net name · yellow dashes are unrouted links	パッドにカーソルを合わせると接続名を表示 · 黄色の点線は未配線	光标移到焊盘上显示网络名 · 黄色虚线为未布线连接	Pasa sobre un pad para ver su red · las líneas amarillas no están trazadas
+모든 층을 겹쳐 보기 (0)	Show all layers overlaid (0)	全層を重ねて表示 (0)	叠加显示所有层 (0)	Ver todas las capas (0)
+앞면(F) · 신호(선)만 보기 (1)	Front (F) · signal (traces) only (1)	表面(F) · 信号(線)のみ (1)	顶层(F) · 仅信号(走线) (1)	Superior (F) · solo señal (1)
+뒷면(B) · 신호(선)만 보기 (2)	Back (B) · signal (traces) only (2)	裏面(B) · 信号(線)のみ (2)	底层(B) · 仅信号(走线) (2)	Inferior (B) · solo señal (2)
+실크(부품 모양·이름)만 보기	Silk (part outlines · names) only	シルク(部品形状・名前)のみ	仅丝印(元件外形·名称)	Solo serigrafía (contornos · nombres)
+구멍(드릴)만 보기 — 지름마다 색	Holes (drill) only — colored by diameter	穴(ドリル)のみ — 径ごとに色	仅孔(钻孔) — 按直径着色	Solo orificios (taladro) — color por diámetro
+직접 입력(2장씩 · 128층까지)	Custom (2 at a time · up to 128 layers)	直接入力(2枚ずつ · 128層まで)	自定义(每次 2 层 · 最多 128 层)	Personalizado (de 2 en 2 · hasta 128 capas)
+눌러서 이 층에 그리기	Click to draw on this layer	押してこの層に描く	点击在此层绘制	Pulsa para dibujar en esta capa
+동박 채우기: 빈 곳을 이 연결의 구리로 채워요	Copper fill: fills empty space with this net's copper	ベタ塗り: 空き場所をこの接続の銅で埋めます	铺铜: 用此网络的铜填充空白处	Relleno de cobre: llena el vacío con el cobre de esta red
+보이기·감추기	Show · hide	表示・非表示	显示·隐藏	Mostrar · ocultar
+보드 네 귀퉁이(가장자리에서 3.5mm)에 M3 장착 구멍	M3 mounting holes in the four board corners (3.5 mm from the edge)	ボード四隅(端から3.5mm)にM3取付穴	板四角(距边 3.5mm)的 M3 安装孔	Orificios M3 en las cuatro esquinas (a 3,5 mm del borde)
+브레드보드 CAD에 오신 걸 환영해요	Welcome to Breadboard CAD	ブレッドボードCADへようこそ	欢迎使用面包板 CAD	Bienvenido a CAD de protoboard
+브레드보드에 IC·저항·LED·스위치를 꽂고 전선으로 이어서, 회로가 실제로 어떻게 움직이는지 바로 볼 수 있어요. 처음 쓰는 법을 1분 안에 짚어 드릴게요.	Plug ICs, resistors, LEDs and switches into a breadboard, connect them with wires, and see right away how the circuit really behaves. Let's walk through the basics in under a minute.	ブレッドボードにIC・抵抗・LED・スイッチを挿して配線でつなぎ, 回路が実際にどう動くかすぐに見られます。基本を1分で案内します。	在面包板上插入 IC·电阻·LED·开关并用导线连接, 立即看到电路如何实际工作。一分钟带你了解基本用法。	Coloca IC, resistencias, LED e interruptores en la protoboard, únelos con cables y mira enseguida cómo funciona el circuito. Te enseñamos lo básico en un minuto.
+1. 부품 고르기	1. Pick parts	1. 部品を選ぶ	1. 选择元件	1. Elegir piezas
+여기를 누르면 부품 창이 떠요. 기본 부품 → IC → IC 종류 → 칩 순서로 들어가서 고르고, 보드에서 놓을 자리를 누르면 꽂혀요.	Click here to open the parts window. Go into basic parts → IC → IC type → chip, then click where to put it on the board.	ここを押すと部品の窓が開きます。基本部品 → IC → ICの種類 → チップの順に選び, ボードで置く場所を押すと挿さります。	点击这里打开元件窗口。依次进入 基本元件 → IC → IC 类别 → 芯片, 再在板上点击放置位置即可插入。	Pulsa aquí para abrir la ventana de piezas. Entra en piezas básicas → IC → tipo de IC → chip y pulsa el lugar de la placa.
+2. 구멍을 눌러 전선 잇기	2. Click holes to connect wires	2. 穴を押して配線	2. 点击孔连接导线	2. Pulsa orificios para unir cables
+보드의 구멍을 한 번 누르면 전선이 시작되고, 이을 구멍을 누르면 전선이 놓여요. 세로 5칸 묶음과 위·아래 레일(+ −)은 안에서 이미 이어져 있어요.	Click a hole once to start a wire, then click the hole to connect to. Each vertical group of 5 holes and the top/bottom rails (+ −) are already connected inside.	ボードの穴を1回押すと配線が始まり, つなぐ穴を押すと配線が置かれます。縦5穴の組と上下のレール(+ −)は中でつながっています。	点击一次孔开始导线, 再点击要连接的孔即可放置。每列 5 孔一组以及上下电源轨(+ −)内部已相连。	Pulsa un orificio para empezar un cable y luego el orificio de destino. Cada grupo vertical de 5 y los rieles (+ −) ya están conectados por dentro.
+3. 전원	3. Power	3. 電源	3. 电源	3. Alimentación
+전원을 켜면 레일에 5V와 GND가 들어가고 회로가 움직이기 시작해요. LED가 켜지는지 바로 확인해 보세요.	Turn the power on to put 5 V and GND on the rails and start the circuit. Check right away whether the LED lights.	電源を入れるとレールに5VとGNDが入り, 回路が動き始めます。LEDが点くかすぐ確かめてみましょう。	打开电源后电源轨通入 5V 和 GND, 电路开始工作。马上看看 LED 是否点亮。	Al encender, los rieles reciben 5 V y GND y el circuito arranca. Comprueba si el LED se enciende.
+4. 예제로 시작하기	4. Start with an example	4. 例から始める	4. 从示例开始	4. Empezar con un ejemplo
+처음이라면 예제 회로를 불러와 보세요. NAND 게이트, 가산기, 카운터처럼 완성된 회로가 보드에 꽂혀요.	New here? Load an example circuit. Finished circuits like a NAND gate, an adder or a counter get plugged into the board.	初めてなら例の回路を読み込んでみましょう。NANDゲート・加算器・カウンタのような完成した回路がボードに挿さります。	第一次使用可以载入示例电路。与非门、加法器、计数器等完整电路会插到板上。	¿Eres nuevo? Carga un ejemplo. Circuitos completos como una puerta NAND, un sumador o un contador se colocan en la placa.
+5. 점검	5. Check	5. 点検	5. 检查	5. Revisión
+전원이 안 들어간 IC, 저항 없이 꽂은 LED, 단락 같은 문제를 찾아 쉬운 말로 알려 줘요. 숫자가 뜨면 눌러 보세요.	Finds problems like unpowered ICs, LEDs without resistors and shorts, and explains them simply. Click it when a number shows up.	電源が入っていないIC, 抵抗なしのLED, 短絡などの問題を見つけてやさしく教えます。数字が出たら押してみましょう。	找出未通电的 IC、未串电阻的 LED、短路等问题并用简单的话说明。出现数字时点一下看看。	Encuentra problemas como IC sin alimentación, LED sin resistencia o cortocircuitos y los explica. Púlsalo cuando aparezca un número.
+6. 회로도	6. Schematic	6. 回路図	6. 原理图	6. Esquema
+회로도로 바꾸면 기호를 놓고 선으로 이어 회로를 설계할 수 있어요. [보드로 보내기]를 누르면 브레드보드에 자동으로 꽂혀요.	Switch to the schematic to design a circuit by placing symbols and connecting lines. [Send to board] plugs it into the breadboard automatically.	回路図に切り替えると記号を置いて線でつなぎ回路を設計できます。[ボードへ送る]でブレッドボードに自動で挿さります。	切换到原理图可放置符号并连线设计电路。点 [发送到面包板] 会自动插到面包板上。	En el esquema diseñas colocando símbolos y uniendo líneas. [Enviar a la placa] lo coloca solo en la protoboard.
+7. PCB	7. PCB	7. PCB	7. PCB	7. PCB
+PCB로 바꾸면 회로가 실제 크기 부품 발자국으로 보드에 놓여요. [자동 배선]으로 구리 선을 잇고, [내보내기]로 PCB 제작 파일(거버)을 받을 수 있어요.	Switch to PCB to put the circuit on a board with real-size footprints. Connect copper traces with [Autoroute] and get manufacturing files (Gerbers) with [Export].	PCBに切り替えると回路が実寸の部品フットプリントでボードに置かれます。[自動配線]で銅線をつなぎ, 製造ファイル(ガーバー)を出力できます。	切换到 PCB, 电路以真实尺寸封装放到板上。用 [自动布线] 连接铜线, 并导出制造文件(Gerber)。	En PCB el circuito se coloca con huellas a tamaño real. Une pistas con [Autoruteo] y obtén los archivos de fabricación (Gerber).
+8. 저장	8. Save	8. 保存	8. 保存	8. Guardar
+만든 회로는 이 기기에 이름을 붙여 저장하거나 파일로 내려받을 수 있어요. 다음에 [열기]로 이어서 하세요.	Save your circuit on this device with a name or download it as a file. Continue later with [Open].	作った回路はこの機器に名前を付けて保存するかファイルでダウンロードできます。次は[開く]で続きを。	可在本设备上命名保存电路或下载为文件。下次用 [打开] 继续。	Guarda el circuito con un nombre en este dispositivo o descárgalo. Sigue luego con [Abrir].
+다 됐어요!	All set!	完了です!	完成了!	¡Listo!
+이 사용법은 언제든 제목 줄의 [?] 버튼으로 다시 볼 수 있어요. 즐겁게 실험해 보세요.	You can see this guide again any time with the [?] button in the title bar. Have fun experimenting!	この使い方はタイトルバーの[?]ボタンでいつでも見られます。楽しく実験してください。	随时可以点击标题栏的 [?] 按钮再次查看。祝你实验愉快!	Puedes volver a ver esta guía con el botón [?] de la barra de título. ¡Diviértete experimentando!
+3D	3D	3D	3D	3D
+3D 보기	3D view	3D表示	3D 视图	Vista 3D
+3D 보기: 지금 브레드보드의 부품·전선 배치를 입체로 돌려 봐요	3D view: rotate and inspect the parts and wire layout of this breadboard	3D表示: ブレッドボードの部品・配線配置を立体で回して見ます	3D 视图: 立体旋转查看当前面包板的元件和导线布局	Vista 3D: gira y mira en 3D la disposición de piezas y cables
+위에서	Top	上から	俯视	Arriba
+비스듬히	Angled	斜めから	斜视	En ángulo
+옆에서	Side	横から	侧视	Lateral
+부품 입체	3D parts	部品を立体に	立体元件	Piezas 3D
+전선 띄우기	Raise wires	配線を浮かせる	抬高导线	Elevar cables
+새로 그리기	Redraw	再描画	重新绘制	Redibujar
+그림 저장	Save image	画像保存	保存图片	Guardar imagen
+끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소	Drag: rotate · right-drag/Shift+drag: pan · wheel/two fingers: zoom	ドラッグ: 回転 · 右ドラッグ/Shift+ドラッグ: 移動 · ホイール/2本指: 拡大縮小	拖动: 旋转 · 右键拖动/Shift+拖动: 平移 · 滚轮/双指: 缩放	Arrastrar: girar · clic derecho/Shift+arrastrar: mover · rueda/dos dedos: zoom
+3D 그림을 만드는 중…	Building 3D view…	3D表示を作成中…	正在生成 3D 视图…	Creando vista 3D…
+3D 그림 도구(three.js)를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.	Couldn't load the 3D library (three.js). Please check your internet connection.	3Dライブラリ(three.js)を読み込めませんでした。インターネット接続を確認してください。	无法加载 3D 库(three.js)。请检查网络连接。	No se pudo cargar la biblioteca 3D (three.js). Comprueba tu conexión a internet.
+보드가 비어 있어요	The board is empty	ボードが空です	面包板是空的	La placa está vacía
+언어	Language	言語	语言	Idioma
+자세한 사용법은 아직 한국어로만 있어요.	The detailed guide below is in Korean only for now.	詳しい使い方は今のところ韓国語のみです。	详细使用说明目前只有韩文。	Por ahora la guía detallada solo está en coreano.
+전원 OFF	Power OFF	電源 OFF	电源 OFF	Apagado
+어두운 화면	Dark mode	ダークモード	深色模式	Modo oscuro
+수동 소자·스위치	Passive parts · switches	受動素子・スイッチ	无源元件·开关	Pasivos · interruptores
+2색 LED (3핀)	Bicolor LED (3-pin)	2色LED (3ピン)	双色 LED (3脚)	LED bicolor (3 patas)
+7세그먼트 표시기	7-segment display	7セグメント表示器	七段数码管	Display de 7 segmentos
+파워 서플라이	Power supply	電源装置	电源	Fuente de alimentación
+스펙트럼 분석기	Spectrum analyzer	スペクトラムアナライザ	频谱分析仪	Analizador de espectro
+LED	LED	LED	LED	LED
+게이트	gate	ゲート	门	puerta
+설명	Description	説明	说明	Descripción
+핀	Pins	ピン	引脚	Pines
+옵션	Options	オプション	选项	Opciones
+진리표	Truth table	真理値表	真值表	Tabla de verdad
+메뉴	Menu	メニュー	菜单	Menú
+복사	Copy	コピー	复制	Copiar
+붙여넣기	Paste	貼り付け	粘贴	Pegar
+복제	Duplicate	複製	复制一份	Duplicar
+90° 돌리기	Rotate 90°	90°回転	旋转 90°	Girar 90°
+이름 바꾸기	Rename	名前変更	重命名	Renombrar
+지우기	Delete	削除	删除	Borrar
+열기 (배치 모드)	Open (place mode)	開く (配置モード)	打开 (放置模式)	Abrir (modo colocar)
+바로 열기	Open now	すぐ開く	直接打开	Abrir ya
+불러오기	Load	読み込む	载入	Cargar
+이 기기에 저장	Save on this device	この機器に保存	保存到本设备	Guardar en este dispositivo
+저장하기	Save	保存する	保存	Guardar
+아두이노 호환 보드	Arduino-compatible boards	Arduino互換ボード	Arduino 兼容板	Placas compatibles con Arduino
+IC	IC	IC	IC	IC
+낱개 LED · 다색 · 기판 표시등(CBI) · 세그먼트 표시기 · 도트 매트릭스 · 막대 그래프 · 지능형 표시기 (논리 내장) · 표시 드라이버 IC	Single LEDs · multicolor · board indicators (CBI) · segment displays · dot matrix · bar graph · intelligent displays (built-in logic) · display driver ICs	単体LED・多色・基板表示灯(CBI)・セグメント表示器・ドットマトリクス・バーグラフ・インテリジェント表示器(論理内蔵)・表示ドライバIC	单颗 LED·多色·板载指示灯(CBI)·段码显示器·点阵·条形图·智能显示器(内置逻辑)·显示驱动 IC	LED sueltos · multicolor · indicadores de placa (CBI) · displays de segmentos · matriz de puntos · barras · displays inteligentes (lógica integrada) · controladores
+표준 50열	Standard 50 columns	標準 50列	标准 50列	Estándar 50 columnas
+풀 사이즈 830홀	Full size 830 holes	フルサイズ 830穴	全尺寸 830孔	Tamaño completo 830
+하프 400홀	Half 400 holes	ハーフ 400穴	半尺寸 400孔	Media 400
+미니 170홀	Mini 170 holes	ミニ 170穴	迷你 170孔	Mini 170
+묶음	grouped	グループ	组合	agrupada
+예제를 불러왔어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요	Example loaded · undo brings back the previous circuit	例を読み込みました · 元に戻すで前の回路に戻せます	已载入示例 · 撤销可恢复之前的电路	Ejemplo cargado · deshacer recupera el circuito anterior
+파일에서 회로를 불러왔어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요	Circuit loaded from file · undo brings back the previous circuit	ファイルから回路を読み込みました · 元に戻すで前の回路に戻せます	已从文件载入电路 · 撤销可恢复之前的电路	Circuito cargado del archivo · deshacer recupera el anterior
+지난번 하던 회로를 불러왔어요 · 실행 취소로 빈 보드로 되돌릴 수 있어요	Loaded the circuit you were working on · undo returns to an empty board	前回の回路を読み込みました · 元に戻すで空のボードに戻せます	已载入上次的电路 · 撤销可回到空板	Se cargó tu último circuito · deshacer vuelve a una placa vacía
+튜토리얼을 건너뛰었어요 · 제목 줄의 [?]로 언제든 다시 볼 수 있어요	Tutorial skipped · see it again any time with [?] in the title bar	チュートリアルをスキップしました · タイトルバーの[?]でいつでも見られます	已跳过教程 · 随时可用标题栏的 [?] 再次查看	Tutorial omitido · vuelve a verlo con [?] en la barra de título
+전선을 시작했어요 · 이을 구멍을 누르세요 (같은 구멍을 다시 누르면 취소)	Wire started · click the hole to connect (click the same hole again to cancel)	配線を開始しました · つなぐ穴を押してください(同じ穴をもう一度押すと取消)	已开始导线 · 请点击要连接的孔(再点同一孔取消)	Cable iniciado · pulsa el orificio de destino (el mismo otra vez para cancelar)
+겹치지 않게 가장 가까운 빈자리에 놓았어요	Placed in the nearest free spot so it doesn't overlap	重ならないよう一番近い空き場所に置きました	已放到最近的空位以免重叠	Colocado en el hueco libre más cercano para no solapar
+찾는 부품이 없어요	No matching parts	該当する部品がありません	没有找到元件	No hay piezas que coincidan
+정리할 전선이 없어요	No wires to tidy	整理する配線がありません	没有可整理的导线	No hay cables que ordenar
+부품이 없어요	No parts	部品がありません	没有元件	No hay piezas
+자동 배선 중…	Autorouting…	自動配線中…	自动布线中…	Autoruteando…
+지울 ✓ 표시가 없어요	No ✓ marks to clear	消す✓印がありません	没有可清除的 ✓ 标记	No hay marcas ✓ que borrar
+`;
+const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
+const I18N_RX=[[/^부품 (\d+)$/,['Parts $1','部品 $1','元件 $1','Piezas $1']],[/^(\d+)층$/,['$1 layers','$1層','$1层','$1 capas']],
+  [/^(\d+)층 · 두께 ([\d.]+)mm$/,['$1 layers · $2 mm thick','$1層 · 厚さ $2mm','$1层 · 厚 $2mm','$1 capas · $2 mm']],[/^코어 ([\d.]+)mm$/,['Core $1 mm','コア $1mm','芯板 $1mm','Núcleo $1 mm']],
+  [/^(\d+)층 \((.+)\)$/,['$1 layers','$1層','$1层','$1 capas']]];
+let LANG=store.get('lang','ko');if(!LANGS.some(x=>x[0]===LANG))LANG='ko';window.LANGNOW=LANG;
+const HAS_KO=/[가-힣]/;
+function trK(ko){if(LANG==='ko')return null;const k=ko.replace(/\s+/g,' ').trim(),i=LIDX[LANG],a=I18N.get(k);if(a)return a[i]||a[0];
+  for(const [rx,arr] of I18N_RX)if(rx.test(k))return k.replace(rx,arr[i]||arr[0]);
+  // ' · '로 나뉜 글은 조각마다 바꿔 본다(모든 조각이 바뀔 때만)
+  if(k.includes(' · ')){const ps=k.split(' · ').map(x=>HAS_KO.test(x)?trK(x):x);if(ps.every(x=>x!=null))return ps.join(' · ');}
+  const m=/^보드 (\d+)$/.exec(k);if(m)return(I18N.get('보드')[i]||'Board')+' '+m[1];return null;}
+function t_(s){const r=trK(s);return r==null?s:r;}
+const I18N_SKIP='script,style,textarea,#bb,.help,[data-noi18n],#guideMd,#partsMd',I18N_T=new WeakMap(),I18N_A=new WeakMap(),I18N_ATTR=['title','aria-label','placeholder'];
+function trText(n){const cur=n.nodeValue,o=I18N_T.get(n),ko=o&&cur===o[1]?o[0]:cur;if(!HAS_KO.test(ko)){if(o)I18N_T.delete(n);return;}
+  const core=ko.trim(),r=trK(core),shown=r==null?ko:ko.replace(core,r);if(shown!==cur)n.nodeValue=shown;I18N_T.set(n,[ko,shown]);}
+function trAttr(e){let m=I18N_A.get(e);for(const a of I18N_ATTR){const cur=e.getAttribute(a);if(cur==null)continue;const o=m&&m[a],ko=o&&cur===o[1]?o[0]:cur;if(!HAS_KO.test(ko)){if(o)delete m[a];continue;}
+    const r=trK(ko),shown=r==null?ko:r;if(shown!==cur)e.setAttribute(a,shown);if(!m)I18N_A.set(e,m={});m[a]=[ko,shown];}}
+function trTree(root){if(!root)return;if(root.nodeType===3){const p=root.parentElement;if(p&&!p.closest(I18N_SKIP))trText(root);return;}
+  if(root.nodeType!==1||root.closest(I18N_SKIP))return;trAttr(root);
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeType===1&&n.matches(I18N_SKIP)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  let n;while(n=w.nextNode()){if(n.nodeType===3)trText(n);else trAttr(n);}}
+const I18N_OBS=new MutationObserver(rs=>{for(const r of rs){if(r.type==='characterData')trTree(r.target);else if(r.type==='attributes'){const e=r.target;if(!e.closest(I18N_SKIP))trAttr(e);}else r.addedNodes.forEach(trTree);}});
+let I18N_TITLE=document.title;
+function setLang(l){if(!LANGS.some(x=>x[0]===l))l='ko';LANG=l;window.LANGNOW=l;store.set('lang',l);document.documentElement.lang=l==='zh'?'zh-Hans':l;
+  I18N_OBS.disconnect();trTree(document.body);document.title=t_(I18N_TITLE);
+  if(l!=='ko')I18N_OBS.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:I18N_ATTR});
+  const sel=$('langSel');if(sel)sel.value=l;try{renderInfo();}catch(e){}try{renderBoards();}catch(e){}}
+$('langSel').innerHTML=LANGS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('langSel').onchange=e=>setLang(e.target.value);
+setLang(LANG);
+</script>
+<script>
+'use strict';
+/* ═════════ 3D 보기: 지금 브레드보드를 입체로 돌려 본다 ═════════
+   보드·부품 그림(전선 빼고)을 한 장의 텍스처로 그려 보드 위에 깔고, IC·계측기 같은 몸통은 상자로 세우고(윗면은 같은 그림),
+   다리 둘인 부품은 원통 몸통 + 다리, 전선은 구멍에서 위로 올라와 길을 따라가다 다시 구멍으로 들어가는 튜브로 그린다.
+   three.js(MIT, cdnjs)는 [3D] 단추를 처음 누를 때만 불러온다(COPYRIGHT.md 7절) */
+const V3={on:false,R:null,scene:null,cam:null,root:null,raf:0,th:-0.6,ph:0.95,dist:1000,tg:{x:0,y:0,z:0},parts:true,lift:true,box:null,drag:null,pts:new Map()};
+const V3URL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+function v3Load(){if(window.THREE)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement('script');s.src=V3URL;s.onload=()=>ok();s.onerror=()=>no(new Error('load'));document.head.appendChild(s);});}
+/* 보드·부품 그림(SVG)을 캔버스로 */
+function v3Box(){const b=boardsBox();b.y0+=30;const add=r=>{if(!r)return;b.x0=Math.min(b.x0,r.x0);b.y0=Math.min(b.y0,r.y0);b.x1=Math.max(b.x1,r.x1);b.y1=Math.max(b.y1,r.y1);};
+  for(const c of S.comps){if(c.t==='wire'){for(const q of wirePts(c))if(q)add({x0:q.x-8,y0:q.y-8,x1:q.x+8,y1:q.y+8});}else add(INST.has(c.t)?instRect(c):bodyRect(c));}
+  b.x0-=20;b.y0-=20;b.x1+=20;b.y1+=20;return b;}
+function v3Texture(B,withParts){const W=B.x1-B.x0,H=B.y1-B.y0,max=Math.min(8192,(V3.R&&V3.R.capabilities.maxTextureSize)||4096),k=Math.max(.5,Math.min(3,max/Math.max(W,H)));
+  const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');const now=simNow();
+  const boards=S.boards.map(Bd=>{const C=bCtr(Bd);return`<g transform="${Bd.rot?`rotate(${Bd.rot} ${C.x} ${C.y}) `:''}translate(${Bd.x} ${Bd.y})">${oneBoardSVG(Bd)}</g>`;}).join('');
+  let parts='';if(withParts)for(const c of S.comps)if(c.t!=='wire'){try{parts+=compSVGr(c,now);}catch(e){}}
+  const th=document.documentElement.dataset.theme||'dark',cls=(svg.getAttribute('class')||'').replace(/\bbchk\b/,'');
+  const src=`<svg xmlns="http://www.w3.org/2000/svg" id="bb" class="${cls}" data-theme="${th}" viewBox="${B.x0} ${B.y0} ${W} ${H}" width="${Math.round(W*k)}" height="${Math.round(H*k)}"><style>${css}</style>${DEFS.replace(/<rect x="-20000"[^>]*\/>/,'')}<g id="gB">${boards}</g><g id="gC">${parts}</g></svg>`;
+  return new Promise((ok,no)=>{const url=URL.createObjectURL(new Blob([src],{type:'image/svg+xml'})),im=new Image();
+    im.onload=()=>{const cv=document.createElement('canvas');cv.width=Math.round(W*k);cv.height=Math.round(H*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);ok(cv);};
+    im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('svg'));};im.src=url;});}
+/* 부품 높이(보드 단위, 20 = 2.54mm) */
+function v3H(c){if(INST.has(c.t))return 70;if(c.t==='seg7')return 34;if(c.t==='ic')return CHIPS[c.chip]&&CHIPS[c.chip].disp?30:20;if(c.t==='clk')return 28;if(c.t==='gate')return 20;
+  if(c.t==='px'){const d=PX[c.kind]||{};return d.ard?24:d.pot?26:18;}return 16;}
+function v3PartCol(c){if(c.t==='res')return'#D8BE86';if(c.t==='led')return(LEDC[c.color]||LEDC.red)[0];if(c.t==='cap')return'#2E5A9E';if(c.t==='diode'||c.t==='dio')return'#2A2A2A';return'#6B6F76';}
+async function v3Build(){const T=THREE,B=V3.box=v3Box(),cx=(B.x0+B.x1)/2,cy=(B.y0+B.y1)/2,W=B.x1-B.x0,H=B.y1-B.y0;
+  if(V3.root){V3.scene.remove(V3.root);V3.root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});}
+  const root=V3.root=new T.Group();V3.scene.add(root);const X=x=>x-cx,Z=y=>y-cy,TH=60;
+  let cv;try{cv=await v3Texture(B,V3.parts);}catch(e){cv=null;}
+  const tex=cv?new T.CanvasTexture(cv):null;if(tex){tex.anisotropy=Math.min(8,V3.R.capabilities.getMaxAnisotropy());if('encoding' in tex)tex.encoding=T.sRGBEncoding;}
+  // 바닥
+  const fl=new T.Mesh(new T.PlaneGeometry(W*3,H*3),new T.MeshStandardMaterial({color:0x0C0E11,roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.y=-TH-1;fl.receiveShadow=true;root.add(fl);
+  // 보드 판(옆면) + 그림 판
+  const side=new T.MeshStandardMaterial({color:0xE9E3D3,roughness:.85});
+  for(const Bd of S.boards){const b=boardBox(Bd),m=new T.Mesh(new T.BoxGeometry(b.x1-b.x0,TH,b.y1-b.y0),side);m.position.set(X((b.x0+b.x1)/2),-TH/2-.6,Z((b.y0+b.y1)/2));m.castShadow=m.receiveShadow=true;root.add(m);}
+  if(tex){const pl=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.05,roughness:.8}));pl.rotation.x=-Math.PI/2;pl.position.set(X(B.x0+W/2),0,Z(B.y0+H/2));pl.receiveShadow=true;root.add(pl);}
+  const topMat=tex?new T.MeshStandardMaterial({map:tex,roughness:.6}):new T.MeshStandardMaterial({color:0x333333});
+  const uvTop=(g,x0,y0)=>{const p=g.attributes.position,uv=g.attributes.uv;for(let i=8;i<12;i++){const x=p.getX(i)+x0,y=p.getZ(i)+y0;uv.setXY(i,(x-B.x0)/W,1-(y-B.y0)/H);}uv.needsUpdate=true;};
+  if(V3.parts)for(const c of S.comps){if(c.t==='wire')continue;const inst=INST.has(c.t),r=inst?instRect(c):bodyRect(c);if(!r)continue;
+    if(!inst&&r.seg&&r.seg.length===2&&r.seg[0]&&r.seg[1]){// 다리 둘: 원통 몸통 + 다리
+      const [a,b]=r.seg,L=Math.hypot(b.x-a.x,b.y-a.y),h=c.t==='led'?14:9,st=SIM.led&&SIM.led.get(c.id),lit=c.t==='led'&&st&&st.lit;
+      const col=v3PartCol(c),mat=new T.MeshStandardMaterial({color:col,roughness:.45,emissive:lit?col:'#000',emissiveIntensity:lit?1.4:0,transparent:c.t==='led',opacity:c.t==='led'?.92:1});
+      const len=Math.max(10,Math.min(L*.5,60)),cyl=new T.Mesh(new T.CylinderGeometry(c.t==='led'?6:5,c.t==='led'?6:5,len,20),mat);
+      const ang=Math.atan2(b.y-a.y,b.x-a.x);cyl.rotation.z=Math.PI/2;cyl.rotation.y=-ang;cyl.position.set(X((a.x+b.x)/2),h,Z((a.y+b.y)/2));cyl.castShadow=true;root.add(cyl);
+      if(lit){const lt=new T.PointLight(col,1.2,120);lt.position.copy(cyl.position);lt.position.y+=10;root.add(lt);}
+      const leg=new T.MeshStandardMaterial({color:0xB8BCC2,metalness:.8,roughness:.3}),ux=(b.x-a.x)/(L||1),uy=(b.y-a.y)/(L||1);
+      for(const [p,s] of [[a,1],[b,-1]]){const e={x:(a.x+b.x)/2-s*ux*len/2,y:(a.y+b.y)/2-s*uy*len/2},cp=new T.CurvePath();
+        cp.add(new T.LineCurve3(new T.Vector3(X(p.x),-6,Z(p.y)),new T.Vector3(X(p.x),h-3,Z(p.y))));cp.add(new T.QuadraticBezierCurve3(new T.Vector3(X(p.x),h-3,Z(p.y)),new T.Vector3(X(p.x),h,Z(p.y)),new T.Vector3(X(e.x),h,Z(e.y))));
+        const tg=new T.Mesh(new T.TubeGeometry(cp,16,1.1,6,false),leg);root.add(tg);}
+      continue;}
+    const w=Math.max(4,r.x1-r.x0),d=Math.max(4,r.y1-r.y0),h=v3H(c),g=new T.BoxGeometry(w,h,d);const x0=(r.x0+r.x1)/2,y0=(r.y0+r.y1)/2;uvTop(g,x0,y0);
+    const sc=inst?0x3A3F46:c.t==='ic'||c.t==='seg7'?0x26282B:0x50555C,sm=new T.MeshStandardMaterial({color:sc,roughness:.7});
+    const m=new T.Mesh(g,[sm,sm,topMat,sm,sm,sm]);m.position.set(X(x0),h/2+.4,Z(y0));m.castShadow=m.receiveShadow=true;m.userData.id=c.id;root.add(m);}
+  // 전선: 구멍 → 위로 → 길을 따라 → 아래 구멍
+  const wires=S.comps.filter(c=>c.t==='wire');wires.forEach((c,i)=>{const P=wirePts(c);if(P.some(q=>!q)||P.length<2)return;
+    const h=V3.lift?8+(i%4)*3:3.2,cp=new T.CurvePath(),V=(x,y,z)=>new T.Vector3(X(x),y,Z(z));
+    const pts=[V(P[0].x,-6,P[0].y),V(P[0].x,h,P[0].y),...P.slice(1,-1).map(q=>V(q.x,h,q.y)),V(P[P.length-1].x,h,P[P.length-1].y),V(P[P.length-1].x,-6,P[P.length-1].y)];
+    // 모서리를 둥글게
+    let cur=pts[0];for(let k=1;k<pts.length-1;k++){const p=pts[k],n=pts[k+1],l1=cur.distanceTo(p),l2=p.distanceTo(n),rr=Math.min(7,l1/2,l2/2);
+      if(rr<.5){cp.add(new T.LineCurve3(cur,p));cur=p;continue;}const a=p.clone().add(cur.clone().sub(p).setLength(rr)),b=p.clone().add(n.clone().sub(p).setLength(rr));
+      if(cur.distanceTo(a)>.01)cp.add(new T.LineCurve3(cur,a));cp.add(new T.QuadraticBezierCurve3(a,p,b));cur=b;}
+    cp.add(new T.LineCurve3(cur,pts[pts.length-1]));
+    const segs=Math.min(400,Math.max(24,Math.round(cp.getLength()/4))),col=c.color||opt.wire;
+    const m=new T.Mesh(new T.TubeGeometry(cp,segs,2.8,8,false),new T.MeshStandardMaterial({color:col,roughness:.5}));m.castShadow=true;m.userData.id=c.id;root.add(m);});
+  if(!wires.length&&!S.comps.length)toast(t_('보드가 비어 있어요'));
+  V3.dist=Math.max(W,H)*1.05+200;V3.tg={x:0,y:0,z:0};v3Cam();}
+function v3Cam(){const C=V3.cam,d=V3.dist,ph=Math.max(.05,Math.min(Math.PI/2-.02,V3.ph)),t=V3.tg;
+  C.position.set(t.x+d*Math.sin(ph)*Math.sin(V3.th),t.y+d*Math.cos(ph),t.z+d*Math.sin(ph)*Math.cos(V3.th));C.lookAt(t.x,t.y,t.z);C.near=Math.max(1,d/200);C.far=d*20;C.updateProjectionMatrix();}
+function v3Size(){const w=$('v3Wrap'),r=w.getBoundingClientRect();if(!r.width)return;V3.R.setSize(r.width,r.height,false);V3.cam.aspect=r.width/r.height;V3.cam.updateProjectionMatrix();}
+function v3Loop(){if(!V3.on)return;V3.R.render(V3.scene,V3.cam);V3.raf=requestAnimationFrame(v3Loop);}
+async function v3Open(){if(!S.boards.length&&!S.comps.length){toast(t_('보드가 비어 있어요'));return;}
+  $('v3Dlg').hidden=false;$('v3Msg').textContent=t_('3D 그림을 만드는 중…');$('v3Msg').hidden=false;
+  try{await v3Load();}catch(e){$('v3Msg').textContent=t_('3D 그림 도구(three.js)를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return;}
+  const T=THREE;if(!V3.R){const cv=$('v3Cv');V3.R=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});V3.R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));V3.R.shadowMap.enabled=true;
+    if('outputEncoding' in V3.R)V3.R.outputEncoding=T.sRGBEncoding;
+    V3.scene=new T.Scene();V3.scene.background=new T.Color(0x14171B);V3.cam=new T.PerspectiveCamera(40,1,1,100000);
+    V3.scene.add(new T.HemisphereLight(0xffffff,0x404650,.75));const dl=new T.DirectionalLight(0xffffff,.75);dl.position.set(-.5,1,.35).multiplyScalar(3000);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);V3.dl=dl;V3.scene.add(dl);V3.scene.add(dl.target);
+    v3Events(cv);window.addEventListener('resize',()=>{if(V3.on)v3Size();});}
+  V3.on=true;v3Size();await v3Build();{const s=Math.max(V3.box.x1-V3.box.x0,V3.box.y1-V3.box.y0)*.7,sc=V3.dl.shadow.camera;sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.near=10;sc.far=8000;sc.updateProjectionMatrix();}
+  $('v3Msg').hidden=true;cancelAnimationFrame(V3.raf);v3Loop();}
+function v3Close(){V3.on=false;cancelAnimationFrame(V3.raf);$('v3Dlg').hidden=true;}
+function v3View(k){if(k==='top'){V3.th=0;V3.ph=.05;}else if(k==='side'){V3.th=0;V3.ph=1.42;}else{V3.th=-.6;V3.ph=.95;}V3.tg={x:0,y:0,z:0};if(V3.box)V3.dist=Math.max(V3.box.x1-V3.box.x0,V3.box.y1-V3.box.y0)*1.05+200;v3Cam();}
+/* 끌기: 왼쪽 = 돌리기, 오른쪽·Shift·두 손가락 = 이동, 휠·두 손가락 벌리기 = 확대 */
+function v3Events(cv){const P=V3.pts;
+  const pan=(dx,dy)=>{const C=V3.cam,s=V3.dist*.0012,r=new THREE.Vector3(),u=new THREE.Vector3();C.matrix.extractBasis(r,u,new THREE.Vector3());
+    const f=new THREE.Vector3(-Math.sin(V3.th),0,-Math.cos(V3.th));V3.tg.x+=(-r.x*dx+f.x*dy)*s;V3.tg.z+=(-r.z*dx+f.z*dy)*s;v3Cam();};
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});V3.drag={btn:e.button,shift:e.shiftKey};});
+  cv.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o.x,dy=e.clientY-o.y;
+    if(P.size>=2){const [a,b]=[...P.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);o.x=e.clientX;o.y=e.clientY;const [a2,b2]=[...P.values()],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);
+      if(d0>0&&d1>0){V3.dist=Math.max(60,Math.min(40000,V3.dist*d0/d1));}pan(dx/2,dy/2);return;}
+    o.x=e.clientX;o.y=e.clientY;if(V3.drag&&(V3.drag.btn===2||V3.drag.btn===1||V3.drag.shift))pan(dx,dy);else{V3.th-=dx*.006;V3.ph=Math.max(.05,Math.min(1.55,V3.ph-dy*.006));v3Cam();}});
+  const up=e=>{P.delete(e.pointerId);if(!P.size)V3.drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{e.preventDefault();V3.dist=Math.max(60,Math.min(40000,V3.dist*Math.exp(e.deltaY*.0012)));v3Cam();},{passive:false});}
+$('v3B').onclick=v3Open;$('v3X').onclick=v3Close;$('v3Top').onclick=()=>v3View('top');$('v3Iso').onclick=()=>v3View('iso');$('v3Side').onclick=()=>v3View('side');
+$('v3Re').onclick=()=>{if(V3.on)v3Build();};
+$('v3Parts').onchange=e=>{V3.parts=e.target.checked;if(V3.on)v3Build();};$('v3Lift').onchange=e=>{V3.lift=e.target.checked;if(V3.on)v3Build();};
+$('v3Png').onclick=()=>{if(!V3.R)return;V3.R.render(V3.scene,V3.cam);const a=document.createElement('a');a.href=V3.R.domElement.toDataURL('image/png');a.download=(curName||'breadboard')+'-3d.png';a.click();};
+document.addEventListener('keydown',e=>{if(V3.on&&e.key==='Escape'){v3Close();e.stopPropagation();}},true);
 </script>
 </body>
 </html>

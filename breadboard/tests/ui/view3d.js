@@ -1,0 +1,24 @@
+// 3D 보기: [3D] 단추 → three.js를 불러와 보드·부품·전선을 입체로 그림, 시점 단추·끌기·휠, 부품 입체 끄기, 닫기(Esc)
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1300,height:850}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').join(__dirname,'../../index.html'));await p.waitForTimeout(900);
+await p.evaluate(()=>{const t=document.getElementById('tut');if(t&&!t.hidden&&typeof endTut==='function')endTut(true);const o=[...$('ex').options].find(o=>o.textContent.startsWith('③'));$('ex').value=o.value;$('ex').onchange();});await p.waitForTimeout(500);
+const out=[],T=(k,ok,m)=>out.push([k,!!ok,m||'']);
+T('도구 막대에 [3D] 단추',await p.evaluate(()=>!!$('v3B')&&$('v3B').previousElementSibling.id==='fit'));
+await p.click('#v3B');await p.waitForFunction(()=>V3.on&&$('v3Msg').hidden,null,{timeout:40000}).catch(()=>{});
+const r=await p.evaluate(()=>{const ms=[];V3.root.traverse(o=>{if(o.isMesh)ms.push(o);});const wires=S.comps.filter(c=>c.t==='wire').length,parts=S.comps.filter(c=>c.t!=='wire').length;
+  const tube=ms.filter(m=>m.geometry.type==='TubeGeometry'&&m.userData.id!=null).length,boxes=ms.filter(m=>m.geometry.type==='BoxGeometry'&&m.userData.id!=null).length;
+  const px=new Uint8Array(4);const gl=V3.R.getContext();V3.R.render(V3.scene,V3.cam);gl.readPixels(gl.drawingBufferWidth>>1,gl.drawingBufferHeight>>1,1,1,gl.RATE||gl.RGBA,gl.UNSIGNED_BYTE,px);
+  return{on:V3.on,open:!$('v3Dlg').hidden,wires,tube,parts,boxes,tex:!!ms.find(m=>m.material&&m.material.map),px:[...px]};});
+T('창이 열리고 그려짐',r.on&&r.open,JSON.stringify(r));T('전선마다 튜브',r.tube===r.wires&&r.wires>0);T('부품 몸통 상자',r.boxes>=3);T('보드 그림 텍스처',r.tex);
+T('화면 가운데에 무언가 그려짐(배경색 아님)',!(r.px[0]===20&&r.px[1]===23&&r.px[2]===27),r.px.join(','));
+const c0=await p.evaluate(()=>V3.cam.position.toArray().map(v=>Math.round(v)));await p.click('#v3Top');const c1=await p.evaluate(()=>[V3.ph,V3.cam.position.y>Math.abs(V3.cam.position.z)*5]);
+T('[위에서] 시점',c1[0]<.1&&c1[1],JSON.stringify(c1));
+await p.mouse.move(650,450);await p.mouse.down();await p.mouse.move(520,400,{steps:4});await p.mouse.up();const th=await p.evaluate(()=>V3.th);T('끌면 돌아감',Math.abs(th)>.3,String(th));
+const d0=await p.evaluate(()=>V3.dist);await p.mouse.wheel(0,-500);await p.waitForTimeout(100);T('휠로 확대',await p.evaluate(d=>V3.dist<d,d0));
+await p.click('#v3Parts');await p.waitForFunction(()=>{let n=0;V3.root.traverse(o=>{if(o.isMesh&&o.geometry.type==='BoxGeometry'&&o.userData.id!=null)n++;});return n===0;},null,{timeout:20000}).catch(()=>{});
+T('[부품 입체] 끄면 상자 없음, 전선은 그대로',await p.evaluate(()=>{let b=0,t=0;V3.root.traverse(o=>{if(o.isMesh&&o.userData.id!=null){if(o.geometry.type==='BoxGeometry')b++;if(o.geometry.type==='TubeGeometry')t++;}});return b===0&&t===S.comps.filter(c=>c.t==='wire').length;}));
+await p.keyboard.press('Escape');T('Esc로 닫힘',await p.evaluate(()=>!V3.on&&$('v3Dlg').hidden));
+await p.evaluate(()=>{$('clr').click();});await p.evaluate(()=>{S.comps.length=0;});
+for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
+console.log(out.every(x=>x[1])&&!errs.length?'view3d PASS':'view3d FAIL');await b.close();})();
