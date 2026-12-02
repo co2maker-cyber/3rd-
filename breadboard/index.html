@@ -578,9 +578,9 @@ body.planon .cbar{display:none}
 .amt{border:1px solid #262B32;border-radius:10px;padding:8px 12px;min-width:200px;background:#11141A}.amn{display:flex;align-items:center;gap:6px;font-size:12px;color:#AAB2BC}.amn i{width:9px;height:9px;border-radius:50%}
 .amv{font:700 26px var(--mono);margin:2px 0}.ams{font:11.5px var(--mono);color:#8D97A3}
 /* 3D 보기 · 언어 */
-.v3box{width:min(1280px,100%);height:min(860px,calc(100dvh - 32px));overflow:hidden}
-.v3box .mhead{flex-wrap:wrap}.v3box .mhead b{flex:none}.v3tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:1;font-size:12.5px}.v3tools label{display:flex;gap:4px;align-items:center;white-space:nowrap}
-#v3Wrap{position:relative;flex:1;min-height:0;background:#14171B}#v3Cv{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#v3Cv:active{cursor:grabbing}
+.v3view{position:absolute;inset:0;z-index:5;background:#14171B}.v3view[hidden]{display:none}#v3Cv,#p3Cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.v3bar{position:absolute;top:8px;left:8px;z-index:1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:rgba(20,23,27,.86);border:1px solid #2E343C;border-radius:9px;padding:5px 8px;color:#D8DDE3;font-size:12.5px;max-width:calc(100% - 16px)}.v3bar label{display:flex;gap:4px;align-items:center;white-space:nowrap}.v3bar .btn{height:26px;padding:0 9px}
+#v3Cv{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#v3Cv:active{cursor:grabbing}
 .v3msg{position:absolute;inset:0;display:grid;place-items:center;color:#D8DDE3;font-size:14px;padding:20px;text-align:center;background:rgba(20,23,27,.75)}
 .v3hint{position:absolute;left:10px;bottom:8px;font-size:11.5px;color:#AAB2BC;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:5px;pointer-events:none}
 select.ex.lang{max-width:110px;height:28px}
@@ -638,7 +638,7 @@ select.ex.lang{max-width:110px;height:28px}
       <span class="zv" id="zv">100%</span>
       <button class="tbtn" id="zi" title="확대 (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6M10 7v6"/></svg>확대</button>
       <button class="tbtn" id="fit" title="화면에 맞춤 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg>맞춤</button>
-      <button class="tbtn" id="v3B" title="3D 보기: 지금 브레드보드의 부품·전선 배치를 입체로 돌려 봐요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>3D</button>
+      <button class="tbtn" id="v3B" aria-pressed="false" title="3D 보기: 지금 브레드보드의 부품·전선 배치를 입체로 돌려 봐요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>3D</button>
       <button class="tbtn" id="anaB" aria-pressed="false" title="분석 패널: 오실로스코프처럼 화면 아래에 고른 구멍의 전압을 시간에 따라 그려요(미터·트리거·시간 눈금)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>분석</button>
       <button class="tbtn" id="sig" aria-pressed="false" title="신호 색 보기: HIGH 빨강 · LOW 파랑"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M2 16h5V8h5v8" stroke="#E5484D"/><path d="M12 16h5V8h5" stroke="#3E63DD"/></svg>신호</button>
       <button class="tbtn" id="bChk" aria-pressed="false" title="실제로 만들 때: 꽂은 부품·이은 전선을 누르면 ✓ 표시가 붙어요(다시 누르면 지워져요). 빈 곳을 끌면 화면이 움직여요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12l3.5 3.5L17 9"/></svg><span id="bChkTx">연결 체크</span></button>
@@ -787,6 +787,7 @@ select.ex.lang{max-width:110px;height:28px}
       <button class="tbtn" id="pBom" title="부품표(BOM)를 CSV로: 같은 값·발자국끼리 묶어 수량·참조 번호"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>BOM</button>
       <button class="tbtn" id="pAsm" title="조립 도면(위에서 본 모습, 1번 핀·극성 표시, 부품표)을 SVG로 — 브라우저에서 열어 PDF로 인쇄할 수 있어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="1"/><rect x="7" y="8" width="4" height="4"/><path d="M14 9h4M14 13h4M8 21h8"/></svg>조립도</button>
       <button class="tbtn" id="pImg" title="PCB 그림을 SVG로 내려받아요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>그림</button>
+      <button class="tbtn" id="p3B" aria-pressed="false" title="PCB 3D 보기: 지금 기판을 부품·다리·납땜까지 입체로 돌려 봐요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>3D</button>
     </div>
   </nav>
 
@@ -801,6 +802,10 @@ select.ex.lang{max-width:110px;height:28px}
   </section>
 
   <main class="canvas" id="bw">
+    <div class="v3view" id="v3Dlg" hidden><canvas id="v3Cv"></canvas>
+      <div class="v3bar"><b id="v3Title">3D</b><button class="btn" id="v3Top">위에서</button><button class="btn" id="v3Iso">비스듬히</button><button class="btn" id="v3Side">옆에서</button>
+        <label><input type="checkbox" id="v3Parts" checked> 부품 입체</label><label><input type="checkbox" id="v3Lift" checked> 전선 띄우기</label><button class="btn" id="v3Re">새로 그리기</button><button class="btn" id="v3Png">그림 저장</button><button class="btn" id="v3X">2D로</button></div>
+      <div class="v3msg" id="v3Msg" hidden></div><div class="v3hint">끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소 · 버튼·스위치·가변저항을 누르면 동작해요</div></div>
     <div class="alerts" id="alerts" aria-live="polite"></div>
     <div class="pbadge" id="pbadge" hidden>⏸ 일시 정지 중</div>
     <div class="sbadge" id="sbadge" hidden><b>슬로우</b><button data-rate="0.5" title="2배 느리게">½</button><button data-rate="0.25" class="on" title="4배 느리게">¼</button><button data-rate="0.1" title="10배 느리게">⅒</button><button data-x title="슬로우 끄기">✕</button></div>
@@ -830,6 +835,9 @@ select.ex.lang{max-width:110px;height:28px}
   </main>
 
   <main class="canvas" id="pw">
+    <div class="v3view" id="p3Dlg" hidden><canvas id="p3Cv"></canvas>
+      <div class="v3bar"><b>PCB 3D</b><button class="btn" id="p3Top">위에서</button><button class="btn" id="p3Iso">비스듬히</button><button class="btn" id="p3Bot">아래에서</button><button class="btn" id="p3Re">새로 그리기</button><button class="btn" id="p3Png">그림 저장</button><button class="btn" id="p3X">2D로</button></div>
+      <div class="v3msg" id="p3Msg" hidden></div><div class="v3hint">끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소 · 기판을 고치면 바로 다시 그려요</div></div>
     <svg id="pcb" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="playbar" id="pLbar" role="toolbar" aria-label="층별로 보기"></div>
     <aside class="pside" id="pside" aria-label="PCB 층·보드 설정과 점검"><div class="phead"><span>PCB · 층·보드·점검</span><button id="psideX" title="닫기" aria-label="닫기">✕</button></div><div class="pbody"></div></aside>
@@ -902,13 +910,6 @@ select.ex.lang{max-width:110px;height:28px}
       <p class="desc" style="margin:0">회로를 파일(.json)로 내려받아 보관하거나 다른 기기로 옮길 수 있어요. 내려받은 파일을 다시 골라 불러와요.</p>
       <div class="srow"><button class="btn" id="saveFile">파일로 내려받기</button><button class="btn" id="loadFile">파일에서 불러오기</button></div>
     </div>
-  </div>
-</div>
-<div class="modal" id="v3Dlg" hidden role="dialog" aria-modal="true" aria-labelledby="v3Title">
-  <div class="mbox v3box">
-    <div class="mhead"><b id="v3Title">3D 보기</b><span class="v3tools"><button class="btn" id="v3Top">위에서</button><button class="btn" id="v3Iso">비스듬히</button><button class="btn" id="v3Side">옆에서</button>
-      <label><input type="checkbox" id="v3Parts" checked> 부품 입체</label><label><input type="checkbox" id="v3Lift" checked> 전선 띄우기</label><button class="btn" id="v3Re">새로 그리기</button><button class="btn" id="v3Png">그림 저장</button></span><button class="btn" id="v3X">닫기</button></div>
-    <div id="v3Wrap"><canvas id="v3Cv"></canvas><div class="v3msg" id="v3Msg" hidden></div><div class="v3hint">끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소</div></div>
   </div>
 </div>
 <div class="modal" id="myExDlg" hidden role="dialog" aria-modal="true" aria-labelledby="myExTitle">
@@ -7026,7 +7027,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-02 · 3D 부품을 패키지 도면대로(DIP·LED·저항·커패시터·스위치·TO-92) · 오류 종류별 분류';
+const APP_VER='2026-12-02 · 3D가 보드 자리에서 실시간 시뮬레이션 · 7세그·아두이노·LED 속 구조 · PCB 3D';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -10100,6 +10101,12 @@ MOSFET·JFET을 켜고 끄는 손잡이 다리(G)	the control leg (G) that turns
 부품은 제대로 이어졌는데, 손잡이(가변저항)나 설정 값이 알맞지 않아서 제대로 보이거나 움직이지 않아요.	The part is wired correctly, but a knob (potentiometer) or setting is off, so it doesn't show or work properly.
 라디오 소리가 너무 작거나 커서 안 들리는 것과 같아요. 손잡이만 알맞게 돌리면 돼요.	Like a radio that's too quiet or too loud to hear — just turn the knob to the right spot.
 문구에 나온 가변저항을 돌리거나 [속성]에서 값을 바꿔, 알맞은 범위로 맞춰요.	Turn the potentiometer named in the message, or change the value in [Properties], to bring it into the right range.
+2D로	Back to 2D	2Dに戻る	返回 2D	Volver a 2D
+아래에서	Bottom	下から	仰视	Abajo
+PCB 3D	PCB 3D	PCB 3D	PCB 3D	PCB 3D
+끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소 · 버튼·스위치·가변저항을 누르면 동작해요	Drag: rotate · right-drag/Shift+drag: pan · wheel/two fingers: zoom · click buttons, switches and pots to use them	ドラッグ: 回転 · 右ドラッグ/Shift+ドラッグ: 移動 · ホイール/2本指: 拡大縮小 · ボタン・スイッチ・可変抵抗は押すと動きます	拖动: 旋转 · 右键/Shift+拖动: 平移 · 滚轮/双指: 缩放 · 点击按钮、开关、电位器即可操作	Arrastrar: girar · clic derecho/Shift: mover · rueda/dos dedos: zoom · pulsa botones, interruptores y potenciómetros para usarlos
+끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소 · 기판을 고치면 바로 다시 그려요	Drag: rotate · right-drag/Shift+drag: pan · wheel/two fingers: zoom · redraws as soon as you edit the board	ドラッグ: 回転 · 右ドラッグ/Shift+ドラッグ: 移動 · ホイール/2本指: 拡大縮小 · 基板を直すとすぐ描き直します	拖动: 旋转 · 右键/Shift+拖动: 平移 · 滚轮/双指: 缩放 · 修改电路板后立即重绘	Arrastrar: girar · clic derecho/Shift: mover · rueda/dos dedos: zoom · se redibuja al editar la placa
+PCB 3D 보기: 지금 기판을 부품·다리·납땜까지 입체로 돌려 봐요	PCB 3D view: rotate the board in 3D with parts, leads and solder joints	PCB 3D表示: 基板を部品・リード・はんだまで立体で回して見ます	PCB 3D 视图: 立体查看电路板的元件、引脚和焊点	Vista 3D del PCB: gira la placa con piezas, patas y soldaduras
 `;
 const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
 const I18N_RX=[[/^부품 (\d+)$/,['Parts $1','部品 $1','元件 $1','Piezas $1']],[/^(\d+)층$/,['$1 layers','$1層','$1层','$1 capas']],
@@ -10144,10 +10151,11 @@ function v3Load(){if(window.THREE)return Promise.resolve();return new Promise((o
 function v3Box(){const b=boardsBox();b.y0+=30;const add=r=>{if(!r)return;b.x0=Math.min(b.x0,r.x0);b.y0=Math.min(b.y0,r.y0);b.x1=Math.max(b.x1,r.x1);b.y1=Math.max(b.y1,r.y1);};
   for(const c of S.comps){if(c.t==='wire'){for(const q of wirePts(c))if(q)add({x0:q.x-8,y0:q.y-8,x1:q.x+8,y1:q.y+8});}else add(INST.has(c.t)?instRect(c):bodyRect(c));}
   b.x0-=20;b.y0-=20;b.x1+=20;b.y1+=20;return b;}
+function v3PartsSVG(now){let s='';for(const c of S.comps)if(c.t!=='wire'&&(!v3Modeled(c)||v3Decal(c))){try{s+=compSVGr(c,now);}catch(e){}}return s;}
 function v3Texture(B,withParts){const W=B.x1-B.x0,H=B.y1-B.y0,max=Math.min(8192,(V3.R&&V3.R.capabilities.maxTextureSize)||4096),k=Math.max(.5,Math.min(3,max/Math.max(W,H)));
   const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');const now=simNow();
   const boards=S.boards.map(Bd=>{const C=bCtr(Bd);return`<g transform="${Bd.rot?`rotate(${Bd.rot} ${C.x} ${C.y}) `:''}translate(${Bd.x} ${Bd.y})">${oneBoardSVG(Bd)}</g>`;}).join('');
-  let parts='';if(withParts)for(const c of S.comps)if(c.t!=='wire'&&!v3Modeled(c)){try{parts+=compSVGr(c,now);}catch(e){}}
+  const parts=withParts?v3PartsSVG(now):'';V3.texSig=parts;
   const th=document.documentElement.dataset.theme||'dark',cls=(svg.getAttribute('class')||'').replace(/\bbchk\b/,'');
   const src=`<svg xmlns="http://www.w3.org/2000/svg" id="bb" class="${cls}" data-theme="${th}" viewBox="${B.x0} ${B.y0} ${W} ${H}" width="${Math.round(W*k)}" height="${Math.round(H*k)}"><style>${css}</style>${DEFS.replace(/<rect x="-20000"[^>]*\/>/,'')}<g id="gB">${boards}</g><g id="gC">${parts}</g></svg>`;
   return new Promise((ok,no)=>{const url=URL.createObjectURL(new Blob([src],{type:'image/svg+xml'})),im=new Image();
@@ -10157,11 +10165,11 @@ function v3Texture(B,withParts){const W=B.x1-B.x0,H=B.y1-B.y0,max=Math.min(8192,
 function v3H(c){if(INST.has(c.t))return 70;if(c.t==='seg7')return 34;if(c.t==='ic')return CHIPS[c.chip]&&CHIPS[c.chip].disp?30:20;if(c.t==='clk')return 28;if(c.t==='gate')return 20;
   if(c.t==='px'){const d=PX[c.kind]||{};return d.ard?24:d.pot?26:18;}return 16;}
 function v3PartCol(c){if(c.t==='res')return'#D8BE86';if(c.t==='led')return(LEDC[c.color]||LEDC.red)[0];if(c.t==='cap')return'#2E5A9E';if(c.t==='diode'||c.t==='dio')return'#2A2A2A';return'#6B6F76';}
-async function v3Build(){const T=THREE,B=V3.box=v3Box(),cx=(B.x0+B.x1)/2,cy=(B.y0+B.y1)/2,W=B.x1-B.x0,H=B.y1-B.y0;
+async function v3Build(keepCam){V3.live=[];V3.bkey=v3Key();const T=THREE,B=V3.box=v3Box(),cx=(B.x0+B.x1)/2,cy=(B.y0+B.y1)/2,W=B.x1-B.x0,H=B.y1-B.y0;
   if(V3.root){V3.scene.remove(V3.root);V3.root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});}
   const root=V3.root=new T.Group();V3.scene.add(root);const X=x=>x-cx,Z=y=>y-cy,TH=60;
   let cv;try{cv=await v3Texture(B,V3.parts);}catch(e){cv=null;}
-  const tex=cv?new T.CanvasTexture(cv):null;if(tex){tex.anisotropy=Math.min(8,V3.R.capabilities.getMaxAnisotropy());}
+  const tex=cv?new T.CanvasTexture(cv):null;if(tex){tex.anisotropy=Math.min(8,V3.R.capabilities.getMaxAnisotropy());}V3.tex=tex;V3.texCv=cv;
   // 바닥
   const fl=new T.Mesh(new T.PlaneGeometry(W*3,H*3),new T.MeshStandardMaterial({color:0x0C0E11,roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.y=-TH-1;fl.receiveShadow=true;root.add(fl);
   // 보드 판(옆면) + 그림 판
@@ -10169,7 +10177,9 @@ async function v3Build(){const T=THREE,B=V3.box=v3Box(),cx=(B.x0+B.x1)/2,cy=(B.y
   for(const Bd of S.boards){const b=boardBox(Bd),m=new T.Mesh(new T.BoxGeometry(b.x1-b.x0,TH,b.y1-b.y0),side);m.position.set(X((b.x0+b.x1)/2),-TH/2-.6,Z((b.y0+b.y1)/2));m.castShadow=m.receiveShadow=true;root.add(m);}
   if(tex){const pl=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.05,roughness:.8}));pl.rotation.x=-Math.PI/2;pl.position.set(X(B.x0+W/2),0,Z(B.y0+H/2));pl.receiveShadow=true;root.add(pl);}
   const topMat=tex?new T.MeshStandardMaterial({map:tex,roughness:.6}):new T.MeshStandardMaterial({color:0x333333});
-  const uvTop=(g,x0,y0)=>{const p=g.attributes.position,uv=g.attributes.uv;for(let i=8;i<12;i++){const x=p.getX(i)+x0,y=p.getZ(i)+y0;uv.setXY(i,(x-B.x0)/W,1-(y-B.y0)/H);}uv.needsUpdate=true;};
+  const uvTop=(g,x0,y0)=>{const p=g.attributes.position,uv=g.attributes.uv;for(let i=8;i<12;i++){const x=p.getX(i)+x0,y=p.getZ(i)+y0;uv.setXY(i,(x-B.x0)/W,1-(y-B.y0)/H);}uv.needsUpdate=true;};V3.topMat=topMat;V3.uvTop=uvTop;
+  // 계측기·보드 단자: 전선 끝이 단자 윗면(헤더 구멍)으로 들어가게
+  V3.termY=new Map();for(const c of S.comps)if(INST.has(c.t))for(const id of pinHoles(c))V3.termY.set(id,ARDX[c.t]?78:v3H(c));
   if(V3.parts)for(const c of S.comps){if(c.t==='wire')continue;if(v3Model(c,T,root,X,Z))continue;const inst=INST.has(c.t),r=inst?instRect(c):bodyRect(c);if(!r)continue;
     if(!inst&&r.seg&&r.seg.length===2&&r.seg[0]&&r.seg[1]){// 다리 둘: 원통 몸통 + 다리
       const [a,b]=r.seg,L=Math.hypot(b.x-a.x,b.y-a.y),h=c.t==='led'?14:9,st=SIM.led&&SIM.led.get(c.id),lit=c.t==='led'&&st&&st.lit;
@@ -10189,7 +10199,7 @@ async function v3Build(){const T=THREE,B=V3.box=v3Box(),cx=(B.x0+B.x1)/2,cy=(B.y
   // 전선: 구멍 → 위로 → 길을 따라 → 아래 구멍
   const wires=S.comps.filter(c=>c.t==='wire'),HS=v3Heights(wires,V3.lift?8:3.4);wires.forEach((c,i)=>{const P=wirePts(c);if(P.some(q=>!q)||P.length<2)return;
     const h=HS[i],cp=new T.CurvePath(),V=(x,y,z)=>new T.Vector3(X(x),y,Z(z));
-    const pts=[V(P[0].x,-6,P[0].y),V(P[0].x,h,P[0].y),...P.slice(1,-1).map(q=>V(q.x,h,q.y)),V(P[P.length-1].x,h,P[P.length-1].y),V(P[P.length-1].x,-6,P[P.length-1].y)];
+    const e0=V3.termY.get(c.pins[0])??-6,e1=V3.termY.get(c.pins[1])??-6,hh=Math.max(h,e0+6,e1+6);const pts=[V(P[0].x,e0,P[0].y),V(P[0].x,hh,P[0].y),...P.slice(1,-1).map(q=>V(q.x,hh,q.y)),V(P[P.length-1].x,hh,P[P.length-1].y),V(P[P.length-1].x,e1,P[P.length-1].y)];
     // 모서리를 둥글게
     let cur=pts[0];for(let k=1;k<pts.length-1;k++){const p=pts[k],n=pts[k+1],l1=cur.distanceTo(p),l2=p.distanceTo(n),rr=Math.min(7,l1/2,l2/2);
       if(rr<.5){cp.add(new T.LineCurve3(cur,p));cur=p;continue;}const a=p.clone().add(cur.clone().sub(p).setLength(rr)),b=p.clone().add(n.clone().sub(p).setLength(rr));
@@ -10198,7 +10208,7 @@ async function v3Build(){const T=THREE,B=V3.box=v3Box(),cx=(B.x0+B.x1)/2,cy=(B.y
     const segs=Math.min(400,Math.max(24,Math.round(cp.getLength()/4))),col=c.color||opt.wire;
     const m=new T.Mesh(new T.TubeGeometry(cp,segs,2.8,8,false),new T.MeshStandardMaterial({color:col,roughness:.32,metalness:0,emissive:col,emissiveIntensity:.22}));m.castShadow=true;m.userData.id=c.id;root.add(m);});
   if(!wires.length&&!S.comps.length)toast(t_('보드가 비어 있어요'));
-  V3.dist=Math.max(W,H)*1.05+200;V3.tg={x:0,y:0,z:0};v3Cam();}
+  if(!keepCam){V3.dist=Math.max(W,H)*1.05+200;V3.tg={x:0,y:0,z:0};}v3Cam();v3Live(simNow(),true);}
 /* 전선 높이: 서로 엇갈리거나 가까이 지나는 전선은 층을 달리하고(튜브 지름보다 넓게), 남의 끝(구멍으로 내려가는 곳) 위를 지나는 전선은 그보다 위로,
    부품 몸통 위를 지나는 전선은 몸통보다 위로 띄운다. 칸(60) 격자로 가까운 것만 비교해 큰 회로도 빠르게 */
 function v3Heights(wires,base){const R=9,G=7.5,CS=60,n=wires.length,P=wires.map(c=>{const L=wirePts(c);return L.some(q=>!q)||L.length<2?null:L;});
@@ -10234,7 +10244,9 @@ function v3Heights(wires,base){const R=9,G=7.5,CS=60,n=wires.length,P=wires.map(
    5mm LED: 테 지름 5.8mm, 몸통 5mm, 높이 8.6mm(둥근 머리). 저항(1/4W): 길이 6.3mm·지름 2.4mm, 색띠. 전해 커패시터: 지름 5mm·높이 11mm, − 띠.
    세라믹 커패시터: 지름 5mm 원판. 택트 스위치 6×6mm. TO-92 트랜지스터: 지름 4.8mm 반원 기둥. 다이오드(DO-35/41): 검은 몸통 + 캐소드 띠 */
 const V3M={leads:[],flats:[]};
-function v3Modeled(c){if(c.t==='ic')return!(CHIPS[c.chip]||{}).disp;if(c.t==='led'||c.t==='res'||c.t==='cap'||c.t==='btn'||c.t==='sw')return pinHoles(c).length>=2;
+function v3Decal(c){return!!((c.t==='px'&&PX[c.kind]&&PX[c.kind].ard&&PX[c.kind].lay==='dip')||ARDX[c.t]);}   // 모델 윗면에 보드 그림을 붙이는 부품
+function v3Modeled(c){if(c.t==='ic')return!(CHIPS[c.chip]||{}).disp;if(c.t==='seg7')return pinHoles(c).length===10;if(ARDX[c.t])return true;
+  if(c.t==='px'&&PX[c.kind]){const d=PX[c.kind];if(d.ard&&d.lay==='dip')return true;if(d.sub==='pot'&&d.lay==='row'&&pinHoles(c).length===3&&c.kind!=='slide')return true;}if(c.t==='led'||c.t==='res'||c.t==='cap'||c.t==='btn'||c.t==='sw')return pinHoles(c).length>=2;
   if(c.t==='px'){const d=PX[c.kind]||{};return(!!d.tr&&pinHoles(c).length===3)||(!!d.dio&&pinHoles(c).length===2&&d.lay==='row');}return false;}
 function v3ICGeo(c){const ph=pinHoles(c).map(id=>HOLES.get(id));if(ph.some(h=>!h)||ph.length<4)return null;const n=ph.length,h=n/2,a=ph[0],b=ph[h-1],o=ph[n-1];
   let ux=b.x-a.x,uy=b.y-a.y,l=Math.hypot(ux,uy);if(l<1){ux=1;uy=0;l=1;}ux/=l;uy/=l;const ox=o.x-a.x,oy=o.y-a.y,dz=-uy*ox+ux*oy;   // 다른 줄 쪽(왼손 수직)
@@ -10246,7 +10258,8 @@ function v3Foot(c){   // 전선 높이 계산용 부품 자리: {r,h} 또는 {se
   if(c.t==='led')return box(mid.x,mid.y,24,24,80);if(c.t==='cap')return capPol(c)?box(mid.x,mid.y,24,24,92):box(mid.x,mid.y,20,20,62);
   if(c.t==='btn')return box(mid.x,mid.y,26,26,40);if(c.t==='sw')return box(mid.x,mid.y,22,22,62);
   if(c.t==='res'||c.t==='px'&&PX[c.kind].dio){const L=Math.hypot(ph[1].x-ph[0].x,ph[1].y-ph[0].y);return L>=56?{seg:[ph[0],ph[1]],h:24}:box(ph[0].x,ph[0].y,14,14,70);}
-  if(c.t==='px'&&PX[c.kind].tr)return box(mid.x,mid.y,24,24,58);return null;}
+  if(c.t==='px'&&PX[c.kind].tr)return box(mid.x,mid.y,24,24,58);if(c.t==='seg7'){const r=bodyRect(c);return r&&{r,h:66};}
+  if(ARDX[c.t])return{r:instRect(c),h:84};if(c.t==='px'&&PX[c.kind].ard){const r=bodyRect(c);return r&&{r,h:52};}if(c.t==='px'&&PX[c.kind].sub==='pot')return box(mid.x,mid.y,40,40,/^trim/.test(c.kind)?48:110);return null;}
 function v3ChipTex(T,name,L,W,pin1Left,pin1Bottom){const k=8,cw=Math.round(L*k),chh=Math.round(W*k),cv=document.createElement('canvas');cv.width=cw;cv.height=chh;const g=cv.getContext('2d');
   g.fillStyle='#1A1B1E';g.fillRect(0,0,cw,chh);for(let i=0;i<400;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.025})`;g.fillRect(Math.random()*cw,Math.random()*chh,2,2);}   // 에폭시 결
   const ex=pin1Left?0:cw,r=chh*.17,gr=g.createRadialGradient(ex,chh/2,r*.2,ex,chh/2,r);gr.addColorStop(0,'#050506');gr.addColorStop(.8,'#0B0B0D');gr.addColorStop(1,'#3A3C41');g.fillStyle=gr;g.beginPath();g.arc(ex,chh/2,r,0,Math.PI*2);g.fill();   // 반달 홈(가장자리 밝게)
@@ -10271,11 +10284,26 @@ function v3Model(c,T,root,X,Z){if(!v3Modeled(c))return false;const V=(x,y,z)=>ne
       V3M.flats.push({U,Zl,u:uu,z:s*(r0+r1)/2,cx:G.cx,cy:G.cy,y:y0+7,sx:9,sz:r1-r0,sy:2});   // 어깨
       V3M.flats.push({U,Zl,u:uu,z:d,cx:G.cx,cy:G.cy,y:(y0+8-6)/2,sx:3.6,sz:1.8,sy:y0+8+6});}   // 아래로 꺾인 다리
     root.add(grp);return true;}
-  if(c.t==='led'){const col=(LEDC[c.color]||LEDC.red)[0],st=SIM.led&&SIM.led.get(c.id),lit=!!(st&&st.lit);const {mx,my}=legsTo(8,20,10);
-    const mat=M(col,{transparent:true,opacity:.82,roughness:.15,emissive:lit?col:'#000',emissiveIntensity:lit?1.5:0});
-    add(new T.CylinderGeometry(23,23,4,32),mat,V(mx,22,my));add(new T.CylinderGeometry(19.7,19.7,32,32),mat,V(mx,40,my));
-    add(new T.SphereGeometry(19.7,32,16,0,Math.PI*2,0,Math.PI/2),mat,V(mx,56,my));
-    if(lit){const lt=new T.PointLight(col,1.4,160);lt.position.copy(V(mx,50,my));grp.add(lt);}root.add(grp);return true;}
+  if(c.t==='led'){const col=(LEDC[c.color]||LEDC.red)[0];const {mx,my,dx,dy}=legsTo(8,22,10);
+    // 5mm LED: 테(지름 5.8mm) + 몸통(5mm) + 둥근 머리, 투명 에폭시 안에 리드 프레임: 캐소드 쪽 넓은 '앤빌'(반사 컵에 칩이 붙음),
+    // 애노드 쪽 좁은 '포스트', 칩 윗면에서 포스트로 이어지는 금선(본딩 와이어). 켜지면 칩이 가장 밝고 에폭시가 그 빛으로 물듦
+    const ep=M(col,{transparent:true,opacity:.52,roughness:.08,metalness:0,depthWrite:false,emissive:'#000',emissiveIntensity:0});
+    const lens=new T.Group();lens.position.copy(V(mx,0,my));lens.rotation.y=-Math.atan2(dy,dx);grp.add(lens);
+    const fl=new T.Mesh(new T.CylinderGeometry(23,23,4,40,1,false,Math.PI/2+.35,Math.PI*2-.7),ep);fl.position.y=24;lens.add(fl);   // 캐소드 쪽 평평한 면(테가 잘린 곳)
+    const cy_=new T.Mesh(new T.CylinderGeometry(19.7,19.7,32,40,1,true),ep);cy_.position.y=42;lens.add(cy_);
+    const dm=new T.Mesh(new T.SphereGeometry(19.7,40,20,0,Math.PI*2,0,Math.PI/2),ep);dm.position.y=58;lens.add(dm);
+    const met=M('#D0D4D9',{metalness:.55,roughness:.28});
+    const anv=new T.Mesh(new T.BoxGeometry(17,26,2.6),met);anv.position.set(4.5,22+13,0);lens.add(anv);   // 앤빌(캐소드 +x)
+    const cup=new T.Mesh(new T.CylinderGeometry(6.5,3.6,5,24,1,true),M('#E4E7EB',{metalness:.7,roughness:.2,side:T.DoubleSide}));cup.position.set(0,48+2.5,0);lens.add(cup);
+    const cupb=new T.Mesh(new T.CylinderGeometry(3.6,3.6,1,24),met);cupb.position.set(0,48,0);lens.add(cupb);
+    const post=new T.Mesh(new T.BoxGeometry(6,24,2.4),met);post.position.set(-9,22+12,0);lens.add(post);   // 포스트(애노드 −x)
+    const dieM=M('#3A3A40',{roughness:.4,emissive:'#000'}),die=new T.Mesh(new T.BoxGeometry(2.6,2,2.6),dieM);die.position.set(0,49.5,0);lens.add(die);
+    const bw=new T.CatmullRomCurve3([new T.Vector3(0,50.5,0),new T.Vector3(-2,56,0),new T.Vector3(-6.5,57,0),new T.Vector3(-9,46,0)]);
+    lens.add(new T.Mesh(new T.TubeGeometry(bw,24,.35,6,false),M('#E6C25A',{metalness:.8,roughness:.25})));
+    const lt=new T.PointLight(col,0,170);lt.position.set(0,52,0);lens.add(lt);
+    V3.live.push(now=>{const st0=SIM.led&&SIM.led.get(c.id)||{},lit=!!(st0.lit&&!(c.lk==='blink'&&Math.floor(now*3)%2)),br=lit?Math.max(.35,Math.min(1,st0.br??1)):0;if(ep.userData.b===br)return;ep.userData.b=br;
+      ep.emissive.set(lit?col:'#000');ep.emissiveIntensity=br*.9;ep.opacity=lit?.72:.52;dieM.emissive.set(lit?'#FFFFFF':'#000');dieM.emissiveIntensity=br*2.2;dieM.color.set(lit?col:'#3A3A40');lt.intensity=br*1.6;});
+    root.add(grp);return true;}
   if(c.t==='cap'){if(capPol(c)){const big=c.farad>=4.7e-4,r=big?31:19.7,h=big?98:86;const {mx,my,dx,dy}=legsTo(3,6,10);
       add(new T.CylinderGeometry(r,r,h,36),M('#1E3A70',{roughness:.35}),V(mx,6+h/2,my));
       const top=add(new T.CylinderGeometry(r-1.5,r-1.5,1,36),M('#B9BEC6',{metalness:.7,roughness:.3}),V(mx,6+h+.3,my));
@@ -10298,12 +10326,55 @@ function v3Model(c,T,root,X,Z){if(!v3Modeled(c))return false;const V=(x,y,z)=>ne
     root.add(grp);return true;}
   if(c.t==='btn'){const mid=ph.reduce((s,p)=>({x:s.x+p.x/ph.length,y:s.y+p.y/ph.length}),{x:0,y:0}),pr=!!(typeof rt==='function'&&rt(c).pressed);ph.forEach(p=>lead(V(p.x,-6,p.y),V(p.x,4,p.y)));
     add(new T.BoxGeometry(47,26,47),M('#202226',{roughness:.6}),V(mid.x,4+13,mid.y));add(new T.BoxGeometry(44,2,44),M('#A8ADB5',{metalness:.7,roughness:.35}),V(mid.x,31,mid.y));
-    add(new T.CylinderGeometry(13,13,pr?4:10,28),M('#2B2D31',{roughness:.5}),V(mid.x,pr?33:36,mid.y));root.add(grp);return true;}
+    const cap=add(new T.CylinderGeometry(13,13,10,28),M('#2B2D31',{roughness:.5}),V(mid.x,36,mid.y));V3.live.push(()=>{const p_=!!rt(c).pressed;cap.position.y=p_?32:36;});root.add(grp);return true;}
   if(c.t==='sw'){const mid=ph.reduce((s,p)=>({x:s.x+p.x/ph.length,y:s.y+p.y/ph.length}),{x:0,y:0});ph.forEach(p=>lead(V(p.x,-6,p.y),V(p.x,4,p.y)));
     let dx=ph[ph.length-1].x-ph[0].x,dy=ph[ph.length-1].y-ph[0].y,l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
     const bx=add(new T.BoxGeometry(Math.max(40,l+20),28,24),M('#2A62C9',{roughness:.45}),V(mid.x,18,mid.y));bx.rotation.y=-Math.atan2(dy,dx);
     const lv=add(new T.CylinderGeometry(2.6,3.4,30,14),M('#C0C4CA',{metalness:.8,roughness:.25}),V(mid.x+dx*(c.on?6:-6),44,mid.y+dy*(c.on?6:-6)));
-    lv.rotation.order='YXZ';lv.rotation.y=-Math.atan2(dy,dx);lv.rotation.z=(c.on?-1:1)*.45;root.add(grp);return true;}
+    lv.rotation.order='YXZ';lv.rotation.y=-Math.atan2(dy,dx);V3.live.push(()=>{lv.position.copy(V(mid.x+dx*(c.on?6:-6),44,mid.y+dy*(c.on?6:-6)));lv.rotation.z=(c.on?-1:1)*.45;});root.add(grp);return true;}
+  if(c.t==='seg7'){const G=v3ICGeo(c);if(!G)return false;const U=new T.Vector3(G.ux,0,G.uy),UP=new T.Vector3(0,1,0),Zl=new T.Vector3().crossVectors(U,UP),L=G.L+2,D=G.rowD*1.25,H=63;
+    // 0.56" 한 자리: 몸통 12.6 × 19 × 8mm, 검은 앞면, 10° 기울어진 세그먼트(높이 14.2mm), 오른쪽 아래 DP
+    const body=new T.Mesh(new T.BoxGeometry(L,H,D),[M('#2A2B2E'),M('#2A2B2E'),M('#111214',{roughness:.35}),M('#2A2B2E'),M('#2A2B2E'),M('#2A2B2E')]);body.castShadow=body.receiveShadow=true;
+    body.matrixAutoUpdate=false;body.matrix.makeBasis(U,UP,Zl).setPosition(X(G.cx),H/2+2,Z(G.cy));grp.add(body);
+    for(const p of G.ph)lead(V(p.x,-6,p.y),V(p.x,4,p.y));
+    const o=G.ph[G.n-1],sg=Math.sign((o.x-G.cx)*Zl.x+(o.y-G.cy)*Zl.z)||1,Wd=Zl.clone().multiplyScalar(sg),ext=new T.Vector3().crossVectors(U,Wd);   // 글자 위쪽 = 10번 핀 줄 쪽
+    const Hd=D*.74,Wg=Hd*.52,t=Hd*.115,sl=.176,P2=(x,y)=>[(x-.5)*Wg+sl*(y-.5)*Hd,(y-.5)*Hd];
+    const SEG={a:[[0,1],[1,1]],b:[[1,1],[1,.5]],c:[[1,.5],[1,0]],d:[[1,0],[0,0]],e:[[0,0],[0,.5]],f:[[0,.5],[0,1]],g:[[0,.5],[1,.5]]};
+    const mats={},top=H+2+.05,base=ext.y>0?top:top+.8,col=c.ca?'#FF3B30':'#FF3B30';
+    const put=(shape,k)=>{const g=new T.ExtrudeGeometry(shape,{depth:.8,bevelEnabled:false});const m=M('#3B2C2C',{roughness:.5});mats[k]=m;const ms=new T.Mesh(g,m);ms.matrixAutoUpdate=false;
+      ms.matrix.makeBasis(U,Wd,ext).setPosition(X(G.cx),base,Z(G.cy));grp.add(ms);};
+    for(const [k,[[x0,y0],[x1,y1]]] of Object.entries(SEG)){const [ax,ay]=P2(x0,y0),[bx,by]=P2(x1,y1),dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l,nx=-uy*t/2,ny=ux*t/2,s=t*.55;
+      const sh=new T.Shape();sh.moveTo(ax+ux*s*.4,ay+uy*s*.4);sh.lineTo(ax+ux*s+nx,ay+uy*s+ny);sh.lineTo(bx-ux*s+nx,by-uy*s+ny);sh.lineTo(bx-ux*s*.4,by-uy*s*.4);sh.lineTo(bx-ux*s-nx,by-uy*s-ny);sh.lineTo(ax+ux*s-nx,ay+uy*s-ny);sh.closePath();put(sh,k);}
+    {const [dx,dy]=P2(1.2,0),sh=new T.Shape();sh.absarc(dx,dy+t*.1,t*.55,0,Math.PI*2,false);put(sh,'dp');}
+    V3.live.push(()=>{const on=SIM.seg&&SIM.seg.get(c.id)||{};for(const k in mats){const v=!!on[k],m=mats[k];if(m.userData.v===v)continue;m.userData.v=v;m.color.set(v?col:'#3B2C2C');m.emissive.set(v?col:'#000');m.emissiveIntensity=v?.95:0;}});
+    root.add(grp);return true;}
+  if(c.t==='px'&&PX[c.kind].ard&&PX[c.kind].lay==='dip'){const d=PX[c.kind],r=bodyRect(c);if(!r)return false;const mkr=d.ard.form==='mkr',W=r.x1-r.x0,Dp=r.y1-r.y0,cx=(r.x0+r.x1)/2,cy=(r.y0+r.y1)/2,y0=20,TP=13;
+    // Nano 45 × 18mm · MKR 61.5 × 25mm, 기판 1.6mm, 핀 헤더 플라스틱 2.5mm 위에 얹힘, 핀 끝이 기판 위로 3mm. 윗면은 보드 그림
+    const pcb=new T.Mesh(new T.BoxGeometry(W,TP,Dp),[M('#14445A'),M('#14445A'),V3.topMat,M('#14445A'),M('#14445A'),M('#14445A')]);V3.uvTop(pcb.geometry,cx,cy);pcb.position.copy(V(cx,y0+TP/2,cy));pcb.castShadow=pcb.receiveShadow=true;grp.add(pcb);
+    const rows=new Map();for(const p of ph){const k=Math.round(p.y);if(!rows.has(k))rows.set(k,[]);rows.get(k).push(p);lead(V(p.x,-6,p.y),V(p.x,y0+TP+24,p.y));}
+    for(const [,ps] of rows){const xs=ps.map(p=>p.x),a=Math.min(...xs),b=Math.max(...xs);add(new T.BoxGeometry(b-a+20,y0,20),M('#141416',{roughness:.6}),V((a+b)/2,y0/2,ps[0].y));}
+    const usbW=mkr?60:62,usb=add(new T.BoxGeometry(usbW,31,62),M('#B8BDC4',{metalness:.6,roughness:.3}),V(r.x0+usbW/2-14,y0+TP+15.5,cy));
+    add(new T.BoxGeometry(56,8,56),M('#1A1B1E',{roughness:.5}),V(cx+(mkr?0:20),y0+TP+4,cy));
+    root.add(grp);return true;}
+  if(ARDX[c.t]){const A=ARDX[c.t],Dd=A.D,r=instRect(c),W=r.x1-r.x0,Dp=r.y1-r.y0,cx=(r.x0+r.x1)/2,cy=(r.y0+r.y1)/2,TP=13,HH=67,mm=(x,y)=>({x:c.x+x*AMM,y:c.y+(Dd.H-y)*AMM});
+    // UNO 68.6 × 53.4mm · Mega 101.5 × 53.3mm: 기판 1.6mm, 암 헤더 8.5mm(위 구멍에 전선이 꽂힘), USB-B(12 × 16 × 11mm)·전원 잭(9 × 14 × 11mm)은 왼쪽 가장자리, 가운데 MCU
+    const pcb=new T.Mesh(new T.BoxGeometry(W,TP,Dp),[M('#14445A'),M('#14445A'),V3.topMat,M('#14445A'),M('#14445A'),M('#14445A')]);V3.uvTop(pcb.geometry,cx,cy);pcb.position.copy(V(cx,TP/2,cy));pcb.castShadow=pcb.receiveShadow=true;grp.add(pcb);
+    for(const p of ph)add(new T.BoxGeometry(19,HH,19),[M('#151517'),M('#151517'),M('#050506'),M('#151517'),M('#151517'),M('#151517')],V(p.x,TP+HH/2,p.y));
+    const u=mm(-6.3+8,38.1);add(new T.BoxGeometry(126,86,94),M('#C3C7CD',{metalness:.6,roughness:.3}),V(u.x,TP+43,u.y));
+    const j=mm(-1.8+7,7.6);add(new T.BoxGeometry(110,86,71),M('#1A1B1E',{roughness:.5}),V(j.x,TP+43,j.y));
+    root.add(grp);return true;}
+  if(c.t==='px'&&PX[c.kind].sub==='pot'&&PX[c.kind].lay==='row'&&ph.length===3&&c.kind!=='slide'){const trim=/^trim/.test(c.kind),{mx,my,dx,dy}=legsTo(2,4,20),ang=-Math.atan2(dy,dx);
+    // 트리머 6.5mm 정사각·높이 5mm(가운데 십자 홈 로터) / 패널형 9.5mm: 몸통 + 부싱(지름 7mm) + 축(지름 6mm), 손잡이 각도 = 와이퍼 위치(−135°~+135°)
+    const rot=new T.Group();rot.position.copy(V(mx,0,my));rot.rotation.y=ang;grp.add(rot);
+    if(trim){const b=new T.Mesh(new T.BoxGeometry(51,36,51),M('#2F5DA8',{roughness:.5}));b.position.y=4+18;b.castShadow=true;rot.add(b);
+      const disc=new T.Group();disc.position.y=4+36;rot.add(disc);disc.add(new T.Mesh(new T.CylinderGeometry(18,18,4,28),M('#F1F1EE',{roughness:.6})));
+      const sl=new T.Mesh(new T.BoxGeometry(30,4.5,5),M('#3A3C40'));disc.add(sl);const sl2=new T.Mesh(new T.BoxGeometry(5,4.5,14),M('#3A3C40'));sl2.position.x=0;disc.add(sl2);
+      V3.live.push(()=>{disc.rotation.y=-potAng(c);});}
+    else{const b=new T.Mesh(new T.BoxGeometry(75,40,75),M('#25272B',{roughness:.5}));b.position.y=4+20;b.castShadow=true;rot.add(b);
+      const bs=new T.Mesh(new T.CylinderGeometry(28,28,30,28),M('#B9BDC4',{metalness:.6,roughness:.3}));bs.position.y=4+40+15;rot.add(bs);
+      const knob=new T.Group();knob.position.y=4+70;rot.add(knob);knob.add(new T.Mesh(new T.CylinderGeometry(24,24,60,28),M('#C8CCD2',{metalness:.5,roughness:.35})));
+      const mk=new T.Mesh(new T.BoxGeometry(4,2,22),M('#1A1B1E'));mk.position.set(0,31,-11);knob.add(mk);V3.live.push(()=>{knob.rotation.y=-potAng(c);});}
+    root.add(grp);return true;}
   return false;}
 function v3Leads(T,root,X,Z){const legM=new T.MeshStandardMaterial({color:0xD5D9DE,metalness:.35,roughness:.3,emissive:0x2a2c30});
   if(V3M.leads.length){const g=new T.CylinderGeometry(1.25,1.25,1,8),im=new T.InstancedMesh(g,legM,V3M.leads.length),m=new T.Matrix4(),q=new T.Quaternion(),Y=new T.Vector3(0,1,0);
@@ -10315,36 +10386,50 @@ function v3Leads(T,root,X,Z){const legM=new T.MeshStandardMaterial({color:0xD5D9
   V3M.leads=[];V3M.flats=[];}
 function v3Cam(){const C=V3.cam,d=V3.dist,ph=Math.max(.05,Math.min(Math.PI/2-.02,V3.ph)),t=V3.tg;
   C.position.set(t.x+d*Math.sin(ph)*Math.sin(V3.th),t.y+d*Math.cos(ph),t.z+d*Math.sin(ph)*Math.cos(V3.th));C.lookAt(t.x,t.y,t.z);C.near=Math.max(1,d/200);C.far=d*20;C.updateProjectionMatrix();}
-function v3Size(){const w=$('v3Wrap'),r=w.getBoundingClientRect();if(!r.width)return;V3.R.setSize(r.width,r.height,false);V3.cam.aspect=r.width/r.height;V3.cam.updateProjectionMatrix();}
-function v3Loop(){if(!V3.on)return;V3.R.render(V3.scene,V3.cam);V3.raf=requestAnimationFrame(v3Loop);}
+function v3Size(){const w=$('v3Dlg'),r=w.getBoundingClientRect();if(!r.width)return;V3.R.setSize(r.width,r.height,false);V3.cam.aspect=r.width/r.height;V3.cam.updateProjectionMatrix();}
+/* 회로가 바뀌었는지 알아볼 열쇠(부품 자리·값·전선). 스위치 켜짐·누름·체크 표시처럼 동작 중에 바뀌는 값은 빼서 다시 만들지 않는다 */
+function v3Key(){return S.boards.map(B=>[B.id,B.type,B.x,B.y,B.rot].join()).join('|')+'#'+S.comps.map(c=>[c.id,c.t,(c.pins||[]).join(' '),c.x,c.y,c.color,c.ohms,c.chip,c.kind,c.farad,c.dk,c.ca,c.lk,JSON.stringify(c.pts||'')].join()).join('|')+'#'+V3.parts+V3.lift;}
+/* 시뮬레이션을 3D에 실시간으로: LED·세그먼트 밝기, 버튼 눌림, 스위치 레버, 가변저항 손잡이는 매 프레임, 표시기·보드 그림은 그림이 바뀔 때만 다시 그림 */
+function v3Live(now,force){for(const f of V3.live)try{f(now);}catch(e){}
+  const t=performance.now();if(!force&&t-(V3.lastTick||0)<250)return;V3.lastTick=t;
+  if(!V3.building&&v3Key()!==V3.bkey){V3.building=true;v3Build(true).finally(()=>{V3.building=false;});return;}
+  if(V3.tex&&V3.texCv&&!V3.texBusy&&V3.parts){const sig=v3PartsSVG(now);if(sig!==V3.texSig){V3.texBusy=true;v3Texture(V3.box,true).then(cv=>{const g=V3.texCv.getContext('2d');g.clearRect(0,0,V3.texCv.width,V3.texCv.height);g.drawImage(cv,0,0,V3.texCv.width,V3.texCv.height);V3.tex.needsUpdate=true;}).catch(()=>{}).finally(()=>{V3.texBusy=false;});}}}
+function v3Loop(){if(!V3.on)return;V3.raf=requestAnimationFrame(v3Loop);if(typeof VM!=='undefined'&&VM!=='bb')return;v3Live(simNow());V3.R.render(V3.scene,V3.cam);}
 async function v3Open(){if(!S.boards.length&&!S.comps.length){toast(t_('보드가 비어 있어요'));return;}
-  $('v3Dlg').hidden=false;$('v3Msg').textContent=t_('3D 그림을 만드는 중…');$('v3Msg').hidden=false;
+  $('v3Dlg').hidden=false;$('v3B').setAttribute('aria-pressed','true');$('v3Msg').textContent=t_('3D 그림을 만드는 중…');$('v3Msg').hidden=false;
   try{await v3Load();}catch(e){$('v3Msg').textContent=t_('3D 그림 도구(three.js)를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return;}
   const T=THREE;if(!V3.R){const cv=$('v3Cv');V3.R=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});V3.R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));V3.R.shadowMap.enabled=true;
     V3.scene=new T.Scene();V3.scene.background=new T.Color(0x14171B);V3.cam=new T.PerspectiveCamera(40,1,1,100000);
     V3.scene.add(new T.AmbientLight(0xffffff,.42));V3.scene.add(new T.HemisphereLight(0xffffff,0x30343a,.2));const dl=new T.DirectionalLight(0xffffff,.55);dl.position.set(-.5,1,.35).multiplyScalar(3000);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);V3.dl=dl;V3.scene.add(dl);V3.scene.add(dl.target);
-    v3Events(cv);window.addEventListener('resize',()=>{if(V3.on)v3Size();});}
+    v3Events(cv);window.addEventListener('resize',()=>{if(V3.on)v3Size();});new ResizeObserver(()=>{if(V3.on)v3Size();}).observe($('v3Dlg'));}
   V3.on=true;v3Size();await v3Build();{const s=Math.max(V3.box.x1-V3.box.x0,V3.box.y1-V3.box.y0)*.7,sc=V3.dl.shadow.camera;sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.near=10;sc.far=8000;sc.updateProjectionMatrix();}
-  $('v3Msg').hidden=true;cancelAnimationFrame(V3.raf);v3Loop();}
-function v3Close(){V3.on=false;cancelAnimationFrame(V3.raf);$('v3Dlg').hidden=true;}
+  $('v3Msg').hidden=true;cancelAnimationFrame(V3.raf);v3Loop();try{store.set('v3on',true);}catch(e){}}
+function v3Close(){V3.on=false;cancelAnimationFrame(V3.raf);$('v3Dlg').hidden=true;$('v3B').setAttribute('aria-pressed','false');try{store.set('v3on',false);}catch(e){}}
+/* 3D에서 부품 누르기: 버튼은 누르는 동안 눌림, 스위치는 켜고 끄기, 가변저항·택트 같은 탭 부품은 2D와 같은 동작, 그리고 그 부품을 골라 [속성]에 보여 줌 */
+function v3Pick(e){const cv=$('v3Cv'),r=cv.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(m,V3.cam);
+  for(const it of rc.intersectObject(V3.root,true)){let o=it.object;while(o&&o.userData.id==null)o=o.parent;if(!o)continue;const c=compById(o.userData.id);if(c&&c.t!=='wire')return c;}return null;}
+function v3Press(c,down){if(c.t==='btn'){rt(c).pressed=down;settle();render();return true;}if(!down)return false;
+  if(c.t==='sw'){pushHist();c.on=!c.on;commit(true);return true;}
+  if(c.t==='px'){const d=PX[c.kind];if(d.tap){pushHist();d.tap(c,0);commit(true);return true;}}return false;}
 function v3View(k){if(k==='top'){V3.th=0;V3.ph=.05;}else if(k==='side'){V3.th=0;V3.ph=1.42;}else{V3.th=-.6;V3.ph=.95;}V3.tg={x:0,y:0,z:0};if(V3.box)V3.dist=Math.max(V3.box.x1-V3.box.x0,V3.box.y1-V3.box.y0)*1.05+200;v3Cam();}
 /* 끌기: 왼쪽 = 돌리기, 오른쪽·Shift·두 손가락 = 이동, 휠·두 손가락 벌리기 = 확대 */
 function v3Events(cv){const P=V3.pts;
   const pan=(dx,dy)=>{const C=V3.cam,s=V3.dist*.0012,r=new THREE.Vector3(),u=new THREE.Vector3();C.matrix.extractBasis(r,u,new THREE.Vector3());
     const f=new THREE.Vector3(-Math.sin(V3.th),0,-Math.cos(V3.th));V3.tg.x+=(-r.x*dx+f.x*dy)*s;V3.tg.z+=(-r.z*dx+f.z*dy)*s;v3Cam();};
   cv.addEventListener('contextmenu',e=>e.preventDefault());
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});V3.drag={btn:e.button,shift:e.shiftKey};});
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});V3.drag={btn:e.button,shift:e.shiftKey,x:e.clientX,y:e.clientY,moved:false};
+    if(e.button===0&&P.size===1){const c=v3Pick(e);V3.drag.c=c;if(c&&c.t==='btn'){v3Press(c,true);V3.drag.hold=c;}}});
   cv.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o.x,dy=e.clientY-o.y;
     if(P.size>=2){const [a,b]=[...P.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);o.x=e.clientX;o.y=e.clientY;const [a2,b2]=[...P.values()],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);
       if(d0>0&&d1>0){V3.dist=Math.max(60,Math.min(40000,V3.dist*d0/d1));}pan(dx/2,dy/2);return;}
-    o.x=e.clientX;o.y=e.clientY;if(V3.drag&&(V3.drag.btn===2||V3.drag.btn===1||V3.drag.shift))pan(dx,dy);else{V3.th-=dx*.006;V3.ph=Math.max(.05,Math.min(1.55,V3.ph-dy*.006));v3Cam();}});
-  const up=e=>{P.delete(e.pointerId);if(!P.size)V3.drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+    o.x=e.clientX;o.y=e.clientY;if(V3.drag&&Math.hypot(e.clientX-V3.drag.x,e.clientY-V3.drag.y)>4)V3.drag.moved=true;if(V3.drag&&V3.drag.hold)return;if(V3.drag&&(V3.drag.btn===2||V3.drag.btn===1||V3.drag.shift))pan(dx,dy);else{V3.th-=dx*.006;V3.ph=Math.max(.05,Math.min(1.55,V3.ph-dy*.006));v3Cam();}});
+  const up=e=>{P.delete(e.pointerId);const d=V3.drag;if(d&&d.hold){v3Press(d.hold,false);}else if(d&&!d.moved&&d.c&&e.type==='pointerup'){v3Press(d.c,true);setSelIds([d.c.id]);renderInfo();}if(!P.size)V3.drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();V3.dist=Math.max(60,Math.min(40000,V3.dist*Math.exp(e.deltaY*.0012)));v3Cam();},{passive:false});}
-$('v3B').onclick=v3Open;$('v3X').onclick=v3Close;$('v3Top').onclick=()=>v3View('top');$('v3Iso').onclick=()=>v3View('iso');$('v3Side').onclick=()=>v3View('side');
+$('v3B').onclick=()=>V3.on?v3Close():v3Open();$('v3X').onclick=v3Close;$('v3Top').onclick=()=>v3View('top');$('v3Iso').onclick=()=>v3View('iso');$('v3Side').onclick=()=>v3View('side');
 $('v3Re').onclick=()=>{if(V3.on)v3Build();};
 $('v3Parts').onchange=e=>{V3.parts=e.target.checked;if(V3.on)v3Build();};$('v3Lift').onchange=e=>{V3.lift=e.target.checked;if(V3.on)v3Build();};
 $('v3Png').onclick=()=>{if(!V3.R)return;V3.R.render(V3.scene,V3.cam);const a=document.createElement('a');a.href=V3.R.domElement.toDataURL('image/png');a.download=(curName||'breadboard')+'-3d.png';a.click();};
-document.addEventListener('keydown',e=>{if(V3.on&&e.key==='Escape'){v3Close();e.stopPropagation();}},true);
+document.addEventListener('keydown',e=>{if(V3.on&&e.key==='Escape'&&!e.target.closest('input:not([type=checkbox]),textarea,select,.modal')&&![...document.querySelectorAll('.modal:not([hidden])')].some(m=>m.offsetParent!==null)){v3Close();e.stopPropagation();}},true);
 </script>
 <script>
 'use strict';
@@ -10414,6 +10499,99 @@ svg.addEventListener('pointerdown',e=>{if(!ANA.pick||!ANA.on)return;const p=svgP
   if(id){e.preventDefault();e.stopImmediatePropagation();anaAdd(id);}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ANA.pick){ANA.pick=false;}},true);
 $('anaMeter').setAttribute('aria-pressed',ANA.meter);$('anaTrig').value=ANA.trig;$('anaTime').value=String(ANA.win);if(store.get('ana',{}).on)anaToggle(true);
+</script>
+<script>
+'use strict';
+/* ═════════ PCB 3D 보기: 지금 PCB를 실제 기판처럼 입체로 ═════════
+   단위는 mm. 기판(두께 = 층 쌓기의 보드 두께, FR-4 옆면), 윗면은 PCB 그림(구리·마스크·실크·구멍)을 그대로 텍스처로, 부품은 발자국 자리에 패키지 치수대로
+   (DIP IC·축방향 저항·5mm LED·전해/세라믹 커패시터·택트 스위치·TO-92·그 밖은 발자국 크기 상자), 스루홀 다리는 뒷면으로 1.5mm 나오고 납땜 자리가 있다 */
+const PB3={on:false,R:null,scene:null,cam:null,root:null,raf:0,th:-.5,ph:.9,dist:120,tg:{x:0,y:0,z:0},pts:new Map(),drag:null,key:''};
+function p3Key(){return JSON.stringify([PCB.w,PCB.h,PCB.th,PCB.fps.map(f=>[f.key,f.x,f.y,f.rot]),PCB.tr.length,PCB.vias.length,PCB.nl,PCB.rc,SCH.parts.length]);}
+function p3Texture(view){const keep={...pv},ph=phover,ps=psel,vw=pview;phover=null;psel=null;pview=view||'all';renderPcb();const g=pcbSvg().cloneNode(true);Object.assign(pv,keep);phover=ph;psel=ps;pview=vw;renderPcb();
+  g.querySelectorAll('.prat,.pdrc,.psel,.phov').forEach(e=>e.remove());const W=PCB.w,H=PCB.h,k=Math.max(4,Math.min(40,4096/Math.max(W,H)));
+  g.setAttribute('viewBox',`0 0 ${W} ${H}`);g.setAttribute('width',Math.round(W*k));g.setAttribute('height',Math.round(H*k));g.setAttribute('xmlns','http://www.w3.org/2000/svg');g.removeAttribute('style');
+  const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');const src=g.outerHTML.replace('>',`><style>${css}</style>`);
+  return new Promise((ok,no)=>{const url=URL.createObjectURL(new Blob([src],{type:'image/svg+xml'})),im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=Math.round(W*k);cv.height=Math.round(H*k);
+      const c2=cv.getContext('2d');c2.fillStyle='#17603C';c2.fillRect(0,0,cv.width,cv.height);c2.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);ok(cv);};im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('svg'));};im.src=url;});}
+async function p3Build(keepCam){const T=THREE;PB3.key=p3Key();if(PB3.root){PB3.scene.remove(PB3.root);PB3.root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});}
+  const root=PB3.root=new T.Group();PB3.scene.add(root);const C=pcalc(),W=PCB.w||50,H=PCB.h||40,th=PCB.th||1.6,X=x=>x-W/2,Z=y=>y-H/2,V=(x,y,z)=>new T.Vector3(X(x),y,Z(z));
+  const M=(col,o)=>new T.MeshStandardMaterial(Object.assign({color:col,roughness:.5},o||{}));
+  let cv=null;try{cv=await p3Texture();}catch(e){}
+  const tex=cv?new T.CanvasTexture(cv):null;if(tex)tex.anisotropy=8;
+  const edge=M('#C9B97A',{roughness:.8}),bot=M('#17603C',{roughness:.6});
+  const sh=new T.Shape(),r=Math.min(PCB.rc||0,W/2,H/2);if(r>0){sh.moveTo(r,0);sh.lineTo(W-r,0);sh.quadraticCurveTo(W,0,W,r);sh.lineTo(W,H-r);sh.quadraticCurveTo(W,H,W-r,H);sh.lineTo(r,H);sh.quadraticCurveTo(0,H,0,H-r);sh.lineTo(0,r);sh.quadraticCurveTo(0,0,r,0);}else{sh.moveTo(0,0);sh.lineTo(W,0);sh.lineTo(W,H);sh.lineTo(0,H);sh.closePath();}
+  for(const q of C.pads){const hole=new T.Path();hole.absarc(q.x,q.y,Math.max(.15,(q.dr||q.d*.5)/2),0,Math.PI*2,true);sh.holes.push(hole);}
+  const geo=new T.ExtrudeGeometry(sh,{depth:th,bevelEnabled:false,curveSegments:10});geo.rotateX(Math.PI/2);   // 모양 y → 월드 +z, 두께는 아래로
+  if(tex){tex.repeat.set(1/W,-1/H);tex.offset.set(0,1);}
+  const board=new T.Mesh(geo,[tex?M('#ffffff',{map:tex,roughness:.45}):M('#17603C'),edge]);board.position.set(-W/2,0,-H/2);board.receiveShadow=board.castShadow=true;root.add(board);
+  // 뒷면(초록 마스크)을 살짝 다르게
+  let bcv=null;if(pLayers().includes('B'))try{bcv=await p3Texture('B');}catch(e){}
+  const btex=bcv?new T.CanvasTexture(bcv):null;if(btex){btex.repeat.set(1,-1);btex.offset.set(0,1);btex.anisotropy=8;}
+  const bp=new T.Mesh(new T.PlaneGeometry(W,H),btex?M('#ffffff',{map:btex,roughness:.45}):bot);bp.rotation.x=Math.PI/2;bp.position.y=-th-.01;root.add(bp);
+  // 부품
+  const byFp=new Map();for(const q of C.pads){if(!byFp.has(q.fp))byFp.set(q.fp,[]);byFp.get(q.fp).push(q);}
+  const legs=[],joints=[];
+  for(const [f,ps] of byFp){const P=ps[0].P,p=P.p||{},grp=new T.Group();root.add(grp);const tht=ps.filter(q=>!q.np);
+    for(const q of tht){legs.push([q.x,q.y]);joints.push([q.x,q.y,q.d]);}
+    const cyR=(()=>{const cy=P.D.cy;if(!cy)return null;const cs=[[cy.x0,cy.y0],[cy.x1,cy.y0],[cy.x1,cy.y1],[cy.x0,cy.y1]].map(([x,y])=>{const w=rotP(x,y,f.rot);return{x:f.x+w.x,y:f.y+w.y};});
+      return{x0:Math.min(...cs.map(c=>c.x)),y0:Math.min(...cs.map(c=>c.y)),x1:Math.max(...cs.map(c=>c.x)),y1:Math.max(...cs.map(c=>c.y))};})();
+    const sorted=[...tht].sort((a,b)=>(a.k??0)-(b.k??0)),mid=tht.reduce((s,q)=>({x:s.x+q.x/tht.length,y:s.y+q.y/tht.length}),{x:0,y:0});
+    const box=(h,col,lift)=>{if(!cyR)return;const m=new T.Mesh(new T.BoxGeometry(Math.max(.5,cyR.x1-cyR.x0-1),h,Math.max(.5,cyR.y1-cyR.y0-1)),M(col));m.position.copy(V((cyR.x0+cyR.x1)/2,(lift||0)+h/2,(cyR.y0+cyR.y1)/2));m.castShadow=true;grp.add(m);};
+    if(!tht.length)continue;
+    if(p.t==='ic'&&!(CHIPS[p.chip]||{}).disp&&sorted.length>=4){const n=sorted.length,h=n/2,a=sorted[0],b=sorted[h-1],o=sorted[n-1];let ux=b.x-a.x,uy=b.y-a.y,l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;
+      const U=new T.Vector3(ux,0,uy),UP=new T.Vector3(0,1,0),Zl=new T.Vector3().crossVectors(U,UP),cx=mid.x,cy=mid.y,rowD=Math.abs(-uy*(o.x-a.x)+ux*(o.y-a.y)),L=(h-1)*2.54+2,Wd=Math.min(rowD*.83,rowD-1.2),Hh=3.3,y0=.5;
+      const s2=new T.Shape(),hw=L/2-.2,hh=Wd/2-.2;s2.moveTo(-hw,-hh);s2.lineTo(hw,-hh);s2.lineTo(hw,hh);s2.lineTo(-hw,hh);s2.closePath();
+      const g2=new T.ExtrudeGeometry(s2,{depth:Hh-.4,bevelEnabled:true,bevelThickness:.2,bevelSize:.2,bevelSegments:2});g2.rotateX(-Math.PI/2);g2.translate(0,.2,0);
+      const sA=(a.x-cx)*Zl.x+(a.y-cy)*Zl.z,t2=v3ChipTex(T,p.chip||'',L*8,Wd*8,true,sA>0);t2.repeat.set(1/L,1/Wd);t2.offset.set(.5,.5);
+      const body=new T.Mesh(g2,[M('#1A1B1E',{map:t2,roughness:.75}),M('#151619',{roughness:.8})]);body.matrixAutoUpdate=false;body.matrix.makeBasis(U,UP,Zl).setPosition(X(cx),y0,Z(cy));body.castShadow=true;grp.add(body);
+      const lm=M('#D5D9DE',{metalness:.35,roughness:.3});for(const q of sorted){const d=(q.x-cx)*Zl.x+(q.y-cy)*Zl.z,s=Math.sign(d)||1,uu=(q.x-cx)*U.x+(q.y-cy)*U.z;
+        const sh_=new T.Mesh(new T.BoxGeometry(1.5,.25,Math.abs(d)-Wd/2+.15),lm);sh_.matrixAutoUpdate=false;const pz=s*(Wd/2+Math.abs(d))/2;sh_.matrix.makeBasis(U,UP,Zl).setPosition(X(cx+U.x*uu+Zl.x*pz),y0+1,Z(cy+U.z*uu+Zl.z*pz));grp.add(sh_);
+        const vl=new T.Mesh(new T.BoxGeometry(.5,y0+1+th+1.5,.25),lm);vl.matrixAutoUpdate=false;vl.matrix.makeBasis(U,UP,Zl).setPosition(X(q.x),(y0+1-th-1.5)/2,Z(q.y));grp.add(vl);}
+      continue;}
+    if(p.t==='res'&&sorted.length===2){const [a,b]=sorted,L=Math.hypot(b.x-a.x,b.y-a.y),len=Math.min(6.3,L-1.5),rad=1.2,prof=[];for(let i=0;i<=12;i++){const t=i/12;prof.push(new T.Vector2(i===0||i===12?.05:rad*(t<.18||t>.82?1:.86),-len/2+len*t));}
+      const body=new T.Group(),mid3=V((a.x+b.x)/2,rad+.2,(a.y+b.y)/2);body.add(new T.Mesh(new T.LatheGeometry(prof,20),M('#D9C08C',{roughness:.55})));
+      const bd=bands5(p.ohms||330,p.tol||5);bd.forEach((col,i)=>{const m=new T.Mesh(new T.CylinderGeometry(rad*.9,rad*.9,.42,20),M(col));m.position.y=-len*.32+len*.56*i/(bd.length-1)+(i===bd.length-1?len*.06:0);body.add(m);});
+      body.rotation.order='YXZ';body.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x);body.rotation.z=-Math.PI/2;body.position.copy(mid3);grp.add(body);
+      const lm=M('#D5D9DE',{metalness:.35,roughness:.3});for(const q of [a,b]){const ux=(b.x-a.x)/L*(q===a?1:-1),uy=(b.y-a.y)/L*(q===a?1:-1),e={x:q.x+ux*(L-len)/2,y:q.y+uy*(L-len)/2};
+        const seg=(A,B)=>{const d=B.clone().sub(A),m=new T.Mesh(new T.CylinderGeometry(.3,.3,d.length(),8),lm);m.position.copy(A.clone().add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());grp.add(m);};
+        seg(V(q.x,-th-1.5,q.y),V(q.x,rad+.2,q.y));seg(V(q.x,rad+.2,q.y),V(e.x,rad+.2,e.y));}
+      continue;}
+    if(p.t==='led'){const col=(LEDC[p.color]||LEDC.red)[0],ep=M(col,{transparent:true,opacity:.6,roughness:.1});const m1=new T.Mesh(new T.CylinderGeometry(2.9,2.9,1,32),ep);m1.position.copy(V(mid.x,1.5,mid.y));grp.add(m1);
+      const m2=new T.Mesh(new T.CylinderGeometry(2.5,2.5,5,32),ep);m2.position.copy(V(mid.x,4.5,mid.y));grp.add(m2);const m3=new T.Mesh(new T.SphereGeometry(2.5,32,16,0,Math.PI*2,0,Math.PI/2),ep);m3.position.copy(V(mid.x,7,mid.y));grp.add(m3);continue;}
+    if(p.t==='cap'){if(capPol(p)){const m=new T.Mesh(new T.CylinderGeometry(2.5,2.5,11,32),M('#1E3A70',{roughness:.35}));m.position.copy(V(mid.x,.5+5.5,mid.y));m.castShadow=true;grp.add(m);
+        const tp=new T.Mesh(new T.CylinderGeometry(2.3,2.3,.1,32),M('#B9BEC6',{metalness:.7,roughness:.3}));tp.position.copy(V(mid.x,11.55,mid.y));grp.add(tp);}
+      else{const [a,b]=sorted,m=new T.Mesh(new T.CylinderGeometry(2.4,2.4,.8,28),M('#C47A2C'));m.rotation.order='YXZ';m.rotation.x=Math.PI/2;m.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x);m.position.copy(V(mid.x,3.5,mid.y));grp.add(m);}continue;}
+    if(p.t==='btn'){const m=new T.Mesh(new T.BoxGeometry(6,3.5,6),M('#202226'));m.position.copy(V(mid.x,1.75,mid.y));grp.add(m);const a=new T.Mesh(new T.CylinderGeometry(1.75,1.75,1.5,24),M('#2B2D31'));a.position.copy(V(mid.x,4.25,mid.y));grp.add(a);continue;}
+    if(p.t==='px'&&PX[p.kind]&&PX[p.kind].tr&&sorted.length===3){const [a,b2,c2]=sorted,ang=Math.atan2(c2.x-a.x,c2.y-a.y),m=new T.Mesh(new T.CylinderGeometry(2.4,2.4,4.5,28,1,false,0,Math.PI),M('#17181A'));m.rotation.y=ang;m.position.copy(V(b2.x,2.5+2.25,b2.y));grp.add(m);continue;}
+    if(p.t==='seg7'){box(8,'#1C1D20');continue;}
+    box(p.t==='ic'?6:P.D.pkg&&/헤더|커넥터|단자/.test(P.D.pkg)?8.5:5,'#26282C');}
+  // 뒷면으로 나온 다리 끝 + 납땜(원뿔)
+  if(legs.length){const g=new T.CylinderGeometry(.3,.3,1.5,8),im=new T.InstancedMesh(g,M('#D5D9DE',{metalness:.35,roughness:.3}),legs.length),m4=new T.Matrix4();legs.forEach(([x,y],i)=>{m4.makeTranslation(X(x),-th-.75,Z(y));im.setMatrixAt(i,m4);});root.add(im);
+    const sg=new T.ConeGeometry(1,1,18),is=new T.InstancedMesh(sg,M('#C8CDD2',{metalness:.6,roughness:.25}),joints.length);joints.forEach(([x,y,d],i)=>{const s=Math.max(.6,d/2);m4.compose(new T.Vector3(X(x),-th-.45,Z(y)),new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI),new T.Vector3(s,.9,s));is.setMatrixAt(i,m4);});root.add(is);}
+  if(!keepCam){PB3.dist=Math.max(W,H)*1.4+20;PB3.tg={x:0,y:0,z:0};}p3Cam();}
+function p3Cam(){const C=PB3.cam,d=PB3.dist,ph=Math.max(.05,Math.min(Math.PI-.05,PB3.ph)),t=PB3.tg;C.position.set(t.x+d*Math.sin(ph)*Math.sin(PB3.th),t.y+d*Math.cos(ph),t.z+d*Math.sin(ph)*Math.cos(PB3.th));C.lookAt(t.x,t.y,t.z);C.near=Math.max(.1,d/300);C.far=d*30;C.updateProjectionMatrix();}
+function p3Size(){const r=$('p3Dlg').getBoundingClientRect();if(!r.width||!PB3.R)return;PB3.R.setSize(r.width,r.height,false);PB3.cam.aspect=r.width/r.height;PB3.cam.updateProjectionMatrix();}
+function p3Loop(){if(!PB3.on)return;PB3.raf=requestAnimationFrame(p3Loop);if(VM!=='pcb')return;const t=performance.now();if(t-(PB3.lt||0)>400){PB3.lt=t;if(!PB3.busy&&p3Key()!==PB3.key){PB3.busy=true;p3Build(true).finally(()=>{PB3.busy=false;});}}PB3.R.render(PB3.scene,PB3.cam);}
+async function p3Open(){if(!PCB.fps.length){toast(t_('부품이 없어요'));return;}$('p3Dlg').hidden=false;$('p3B').setAttribute('aria-pressed','true');$('p3Msg').hidden=false;$('p3Msg').textContent=t_('3D 그림을 만드는 중…');
+  try{await v3Load();}catch(e){$('p3Msg').textContent=t_('3D 그림 도구(three.js)를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return;}
+  const T=THREE;if(!PB3.R){const cv=$('p3Cv');PB3.R=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});PB3.R.setPixelRatio(Math.min(2,devicePixelRatio||1));PB3.R.shadowMap.enabled=true;
+    PB3.scene=new T.Scene();PB3.scene.background=new T.Color(0x14171B);PB3.cam=new T.PerspectiveCamera(40,1,.1,10000);PB3.scene.add(new T.AmbientLight(0xffffff,.45));PB3.scene.add(new T.HemisphereLight(0xffffff,0x30343a,.25));
+    const dl=new T.DirectionalLight(0xffffff,.6);dl.position.set(-40,100,30);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);const sc=dl.shadow.camera;sc.left=-150;sc.right=150;sc.top=150;sc.bottom=-150;PB3.scene.add(dl);
+    const dl2=new T.DirectionalLight(0xffffff,.3);dl2.position.set(30,-80,-20);PB3.scene.add(dl2);
+    const P=PB3.pts;cv.addEventListener('contextmenu',e=>e.preventDefault());
+    cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});PB3.drag={btn:e.button,shift:e.shiftKey};});
+    const pan=(dx,dy)=>{const r_=new T.Vector3(),u=new T.Vector3();PB3.cam.matrix.extractBasis(r_,u,new T.Vector3());const s=PB3.dist*.0015;PB3.tg.x+=(-r_.x*dx+u.x*dy)*s;PB3.tg.y+=(-r_.y*dx+u.y*dy)*s;PB3.tg.z+=(-r_.z*dx+u.z*dy)*s;p3Cam();};
+    cv.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o.x,dy=e.clientY-o.y;
+      if(P.size>=2){const [a,b]=[...P.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);o.x=e.clientX;o.y=e.clientY;const [a2,b2]=[...P.values()],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);if(d0>0&&d1>0)PB3.dist=Math.max(5,Math.min(3000,PB3.dist*d0/d1));pan(dx/2,dy/2);return;}
+      o.x=e.clientX;o.y=e.clientY;if(PB3.drag&&(PB3.drag.btn!==0||PB3.drag.shift))pan(dx,dy);else{PB3.th-=dx*.006;PB3.ph=Math.max(.05,Math.min(Math.PI-.05,PB3.ph-dy*.006));p3Cam();}});
+    const up=e=>{P.delete(e.pointerId);if(!P.size)PB3.drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+    cv.addEventListener('wheel',e=>{e.preventDefault();PB3.dist=Math.max(5,Math.min(3000,PB3.dist*Math.exp(e.deltaY*.0012)));p3Cam();},{passive:false});
+    new ResizeObserver(()=>{if(PB3.on)p3Size();}).observe($('p3Dlg'));}
+  PB3.on=true;p3Size();await p3Build();$('p3Msg').hidden=true;cancelAnimationFrame(PB3.raf);p3Loop();}
+function p3Close(){PB3.on=false;cancelAnimationFrame(PB3.raf);$('p3Dlg').hidden=true;$('p3B').setAttribute('aria-pressed','false');}
+function p3View(k){PB3.th=k==='top'?0:k==='bot'?0:-.5;PB3.ph=k==='top'?.05:k==='bot'?Math.PI-.05:.9;PB3.tg={x:0,y:0,z:0};PB3.dist=Math.max(PCB.w,PCB.h)*1.4+20;p3Cam();}
+$('p3B').onclick=()=>PB3.on?p3Close():p3Open();$('p3X').onclick=p3Close;$('p3Top').onclick=()=>p3View('top');$('p3Iso').onclick=()=>p3View('iso');$('p3Bot').onclick=()=>p3View('bot');$('p3Re').onclick=()=>{if(PB3.on)p3Build(true);};
+$('p3Png').onclick=()=>{if(!PB3.R)return;PB3.R.render(PB3.scene,PB3.cam);const a=document.createElement('a');a.href=PB3.R.domElement.toDataURL('image/png');a.download=(curName||'pcb')+'-pcb-3d.png';a.click();};
 </script>
 </body>
 </html>

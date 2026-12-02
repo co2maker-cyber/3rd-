@@ -1,0 +1,20 @@
+// PCB 3D: PCB 화면 [3D] → 기판(두께·옆면), 윗면·뒷면 그림, DIP 칩 모델, 뒷면 다리·납땜, 기판을 고치면 다시 그림, 2D로
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1300,height:850}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').join(__dirname,'../../index.html'));await p.waitForTimeout(900);
+await p.evaluate(()=>{const t=document.getElementById('tut');if(t&&!t.hidden&&typeof endTut==='function')endTut(true);const o=[...$('ex').options].find(o=>o.textContent.startsWith('③'));$('ex').value=o.value;$('ex').onchange();});await p.waitForTimeout(400);
+await p.evaluate(()=>setVM('pcb'));await p.waitForTimeout(800);
+const out=[],T=(k,ok,m)=>out.push([k,!!ok,m||'']);
+T('PCB 도구 막대에 [3D]',await p.evaluate(()=>!!$('p3B')&&$('p3B').offsetParent!==null));
+await p.click('#p3B');await p.waitForFunction(()=>PB3.on&&$('p3Msg').hidden,null,{timeout:60000});await p.waitForTimeout(300);
+const r=await p.evaluate(()=>{const ms=[];PB3.root.traverse(o=>{if(o.isMesh)ms.push(o);});const C=pcalc(),ics=C.fps.filter(f=>{const q=C.pads.find(x=>x.fp===f);return q&&q.P.p&&q.P.p.t==='ic'&&!CHIPS[q.P.p.chip].disp;}).length;
+  const board=ms.find(m=>m.geometry.type==='ExtrudeGeometry'&&m.geometry.parameters.options.depth===PCB.th);const tex=!!(board&&board.material[0].map);
+  const dips=ms.filter(m=>m.geometry.type==='ExtrudeGeometry'&&m!==board).length,legs=PB3.root.children.filter(o=>o.isInstancedMesh).reduce((s,o)=>s+o.count,0),tht=C.pads.filter(q=>!q.np).length;
+  const bb=new THREE.Box3().setFromObject(board);return{board:!!board,tex,th:+(bb.max.y-bb.min.y).toFixed(2),w:+(bb.max.x-bb.min.x).toFixed(1),W:PCB.w,dips,ics,legs,tht,open:$('pw').contains($('p3Dlg'))&&!$('p3Dlg').hidden};});
+T('기판: 두께·크기가 PCB 설정과 같고 윗면에 PCB 그림',r.board&&r.tex&&Math.abs(r.th-1.6)<.01&&Math.abs(r.w-r.W)<.2,JSON.stringify(r));T('PCB 자리에 열림(도구 막대 그대로)',r.open);
+T('DIP 칩마다 몸통 모델',r.dips===r.ics&&r.ics>0);T('스루홀마다 뒷면 다리 + 납땜',r.legs===r.tht*2);
+const k0=await p.evaluate(()=>PB3.key);await p.evaluate(()=>{pPush();PCB.fps[0].x+=3;pCommit();});await p.waitForTimeout(1500);T('기판을 고치면 다시 그림',await p.evaluate(k0=>PB3.key!==k0,k0));
+await p.click('#p3Bot');T('[아래에서] 시점',await p.evaluate(()=>PB3.cam.position.y<0));
+await p.click('#p3X');T('[2D로] 닫기',await p.evaluate(()=>!PB3.on&&$('p3Dlg').hidden));
+for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
+console.log(out.every(x=>x[1])&&!errs.length?'pcb3d PASS':'pcb3d FAIL');await b.close();})();
