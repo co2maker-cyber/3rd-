@@ -176,8 +176,8 @@ body{background:var(--chrome);color:var(--fg);font-family:var(--sans);font-size:
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
 /* 화면 전체가 한 화면 안에 들어오고(스크롤 없음), 캔버스가 남는 자리를 모두 쓴다 */
-.app{display:grid;height:100vh;height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;
-  grid-template-areas:"title" "tool" "canvas" "cmd" "stat"}
+.app{display:grid;height:100vh;height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+  grid-template-areas:"title" "tool" "canvas" "ana" "cmd" "stat"}
 .ribbon{display:none!important}
 /* 제목줄 */
 .titlebar{grid-area:title;display:flex;align-items:center;gap:10px;padding:5px max(12px,env(safe-area-inset-left,0px));background:var(--chrome);border-bottom:1px solid var(--line)}
@@ -548,6 +548,24 @@ body.planon .cbar{display:none}
 .cross{stroke:var(--cross);stroke-width:.8;stroke-dasharray:6 4;opacity:.55;vector-effect:non-scaling-stroke}
 .selbox{fill:none;stroke:#1F8FFF;stroke-width:1.6;stroke-dasharray:4 3}
 @keyframes bl{50%{opacity:.25}}.blink{animation:bl .6s steps(2) infinite}
+/* 분석 패널 */
+.anap{grid-area:ana;display:flex;flex-direction:column;height:min(250px,34vh);min-height:150px;background:#0D0F13;color:#D8DDE3;border-top:1px solid var(--line)}
+.anap[hidden]{display:none}.app.sch .anap,.app.pcb .anap{display:none}
+.anah{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid #262B32;flex-wrap:wrap}
+.anat{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:3px 6px;border-bottom:2px solid #9B8CFF}.anat svg{width:16px;height:16px}.anah .sp{flex:1}
+.abtn{border:1px solid #2E343C;background:#14171C;color:#D8DDE3;border-radius:7px;padding:3px 10px;font-size:12.5px;height:28px}.abtn[aria-pressed="true"]{background:#2A2F5A;border-color:#7C8CFF}
+.asel{display:flex;align-items:center;gap:5px;border:1px solid #2E343C;border-radius:7px;padding:0 4px 0 9px;height:28px;font:600 11px var(--mono);letter-spacing:.06em;color:#8D97A3;background:#14171C}
+.asel select{border:0;background:none;color:#D8DDE3;font-size:12.5px;height:26px}.asel option{background:#14171C}
+.anah .dockx{color:#8D97A3}
+.anach{display:flex;align-items:center;gap:6px;padding:5px 8px;flex-wrap:wrap;border-bottom:1px solid #1E2228;min-height:36px}
+.achip{display:inline-flex;align-items:center;gap:7px;border:1px solid #2E343C;border-radius:999px;padding:2px 4px 2px 10px;font:12.5px var(--mono);background:#14171C}
+.achip i{width:9px;height:9px;border-radius:50%}.achip b{font-weight:600;color:#AAB2BC}.achip .av{color:#E8ECF1}.achip .ax{border:0;background:none;color:#6B7480;font-size:11px;padding:2px 5px;border-radius:50%}.achip .ax:hover{color:#fff;background:#2E343C}
+.addch{margin-left:auto;border:1px dashed #3A414B;border-radius:999px;background:none;color:#AAB2BC;padding:4px 12px;font-size:12.5px}.addch.on{border-color:#7C8CFF;color:#fff;background:#2A2F5A}
+.anach .desc{color:#8D97A3;font-size:12px;margin:0}
+.anabody{position:relative;flex:1;min-height:0}#anaCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.anamt{position:absolute;inset:0;overflow:auto;display:flex;gap:10px;padding:10px;flex-wrap:wrap;align-content:flex-start}
+.amt{border:1px solid #262B32;border-radius:10px;padding:8px 12px;min-width:200px;background:#11141A}.amn{display:flex;align-items:center;gap:6px;font-size:12px;color:#AAB2BC}.amn i{width:9px;height:9px;border-radius:50%}
+.amv{font:700 26px var(--mono);margin:2px 0}.ams{font:11.5px var(--mono);color:#8D97A3}
 /* 3D 보기 · 언어 */
 .v3box{width:min(1280px,100%);height:min(860px,calc(100dvh - 32px));overflow:hidden}
 .v3box .mhead{flex-wrap:wrap}.v3box .mhead b{flex:none}.v3tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:1;font-size:12.5px}.v3tools label{display:flex;gap:4px;align-items:center;white-space:nowrap}
@@ -610,6 +628,7 @@ select.ex.lang{max-width:110px;height:28px}
       <button class="tbtn" id="zi" title="확대 (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6M10 7v6"/></svg>확대</button>
       <button class="tbtn" id="fit" title="화면에 맞춤 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg>맞춤</button>
       <button class="tbtn" id="v3B" title="3D 보기: 지금 브레드보드의 부품·전선 배치를 입체로 돌려 봐요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>3D</button>
+      <button class="tbtn" id="anaB" aria-pressed="false" title="분석 패널: 오실로스코프처럼 화면 아래에 고른 구멍의 전압을 시간에 따라 그려요(미터·트리거·시간 눈금)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>분석</button>
       <button class="tbtn" id="sig" aria-pressed="false" title="신호 색 보기: HIGH 빨강 · LOW 파랑"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M2 16h5V8h5v8" stroke="#E5484D"/><path d="M12 16h5V8h5" stroke="#3E63DD"/></svg>신호</button>
       <button class="tbtn" id="bChk" aria-pressed="false" title="실제로 만들 때: 꽂은 부품·이은 전선을 누르면 ✓ 표시가 붙어요(다시 누르면 지워져요). 빈 곳을 끌면 화면이 움직여요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12l3.5 3.5L17 9"/></svg><span id="bChkTx">연결 체크</span></button>
       <button class="tbtn" data-dock="info" aria-pressed="false" title="속성 창: 고른 부품의 설명·핀 상태·설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h10M18 6h2M4 12h3M11 12h9M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>속성</button>
@@ -833,6 +852,18 @@ select.ex.lang{max-width:110px;height:28px}
     <div class="ordtt"><b>꽂는 순서</b><span class="cnt" id="ordcount">0</span><button class="dockx" id="ordX" title="닫기" aria-label="닫기">✕</button></div>
     <div class="pane"><div class="ordhd"><b id="ordProg">0/0</b><span class="cbprog"><i id="ordFill"></i></span><button id="ordAll" class="mini">모두 지우기</button></div><p class="desc" id="ordTip">✓ 칸을 누르면 했다고 표시돼요(다시 누르면 지워져요). 글자를 누르면 보드에서 그 자리를 보여 줘요.</p><div class="olist" id="ordlist"></div></div>
   </aside>
+  <section class="anap" id="anaP" hidden aria-label="분석">
+    <div class="anah"><span class="anat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>분석</span><span class="sp"></span>
+      <button class="abtn" id="anaMeter" aria-pressed="false" title="채널마다 지금 값·최소·최대·평균·주파수를 숫자로">미터</button>
+      <label class="asel"><span>트리거</span><select id="anaTrig"><option value="off">끔</option><option value="up">상승</option><option value="down">하강</option></select></label>
+      <label class="asel"><span>시간</span><select id="anaTime"><option value="0.2">200 ms</option><option value="0.5">500 ms</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option></select></label>
+      <button class="abtn" id="anaPause" aria-pressed="false" title="그래프 멈추기 / 계속">⏸</button>
+      <button class="abtn" id="anaClr" title="기록 지우기">지우기</button>
+      <button class="abtn" id="anaCsv" title="기록을 CSV 파일로 내려받기">CSV</button>
+      <button class="dockx" id="anaX" title="분석 패널 닫기" aria-label="분석 패널 닫기">✕</button></div>
+    <div class="anach" id="anaCh"></div>
+    <div class="anabody"><canvas id="anaCv"></canvas><div class="anamt" id="anaMt" hidden></div></div>
+  </section>
   <div class="cmd"><span class="p">명령:</span><span id="hint"></span></div>
   <footer class="statusbar">
     <span id="sMode" class="mono">선택</span>
@@ -6921,7 +6952,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-02 · 3D 보기 · 언어 바꾸기(한국어·English·日本語·中文·Español)';
+const APP_VER='2026-12-02 · 분석 패널 · 3D 보기(겹치지 않게·선명한 색) · 언어 바꾸기';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9858,6 +9889,35 @@ IC	IC	IC	IC	IC
 부품이 없어요	No parts	部品がありません	没有元件	No hay piezas
 자동 배선 중…	Autorouting…	自動配線中…	自动布线中…	Autoruteando…
 지울 ✓ 표시가 없어요	No ✓ marks to clear	消す✓印がありません	没有可清除的 ✓ 标记	No hay marcas ✓ que borrar
+분석	Analysis	解析	分析	Análisis
+분석 패널: 오실로스코프처럼 화면 아래에 고른 구멍의 전압을 시간에 따라 그려요(미터·트리거·시간 눈금)	Analysis panel: like an oscilloscope, plots the voltage of chosen holes over time at the bottom (meter · trigger · time scale)	解析パネル: オシロのように画面下に選んだ穴の電圧を時間で描きます(メータ・トリガ・時間軸)	分析面板: 像示波器一样在下方按时间绘制所选孔的电压(仪表·触发·时基)	Panel de análisis: como un osciloscopio, dibuja abajo la tensión de los orificios elegidos (medidor · disparo · base de tiempo)
+미터	Meter	メータ	仪表	Medidor
+트리거	TRIGGER	トリガ	触发	DISPARO
+시간	TIME	時間	时基	TIEMPO
+끔	Off	オフ	关	No
+상승	Rising	立上り	上升	Subida
+하강	Falling	立下り	下降	Bajada
+＋ 채널	＋ Channel	＋ チャンネル	＋ 通道	＋ Canal
+채널 빼기	Remove channel	チャンネルを外す	移除通道	Quitar canal
+기록 지우기	Clear record	記録を消す	清除记录	Borrar registro
+기록을 CSV 파일로 내려받기	Download the record as a CSV file	記録をCSVでダウンロード	将记录下载为 CSV	Descargar el registro en CSV
+그래프 멈추기 / 계속	Freeze / resume graph	グラフ停止 / 再開	冻结 / 继续	Congelar / seguir
+분석 패널 닫기	Close analysis panel	解析パネルを閉じる	关闭分析面板	Cerrar panel de análisis
+채널마다 지금 값·최소·최대·평균·주파수를 숫자로	Current value, min, max, average and frequency of each channel as numbers	チャンネルごとに現在値・最小・最大・平均・周波数を数字で	以数字显示各通道当前值·最小·最大·平均·频率	Valor actual, mínimo, máximo, media y frecuencia de cada canal
+[＋ 채널]을 누르고 보드의 구멍이나 전선을 누르면 그 자리 전압을 그려요.	Click [＋ Channel], then a hole or wire on the board to plot its voltage.	[＋ チャンネル]を押してボードの穴か配線を押すと、その電圧を描きます。	点击 [＋ 通道] 再点击板上的孔或导线, 即可绘制该处电压。	Pulsa [＋ Canal] y luego un orificio o cable de la placa para dibujar su tensión.
+보드에서 잴 구멍이나 전선을 누르세요 (Esc: 그만)	Click the hole or wire to measure on the board (Esc: cancel)	測る穴か配線をボードで押してください (Esc: やめる)	请在板上点击要测量的孔或导线 (Esc: 取消)	Pulsa en la placa el orificio o cable a medir (Esc: cancelar)
+채널이 없어요.	No channels.	チャンネルがありません。	没有通道。	No hay canales.
+기록이 없어요	Nothing recorded	記録がありません	没有记录	No hay registro
+CSV로 내려받았어요	Downloaded as CSV	CSVでダウンロードしました	已下载为 CSV	Descargado en CSV
+트리거 대기	Waiting for trigger	トリガ待ち	等待触发	Esperando disparo
+트리거 ●	Triggered ●	トリガ ●	已触发 ●	Disparado ●
+⏸ 멈춤	⏸ Frozen	⏸ 停止	⏸ 冻结	⏸ Congelado
+최소	min	最小	最小	mín
+최대	max	最大	最大	máx
+평균	avg	平均	平均	media
+듀티	duty	デューティ	占空比	ciclo
+화면	screen	画面	屏	pantalla
+칸	div	目盛	格	div
 `;
 const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
 const I18N_RX=[[/^부품 (\d+)$/,['Parts $1','部品 $1','元件 $1','Piezas $1']],[/^(\d+)층$/,['$1 layers','$1層','$1层','$1 capas']],
@@ -9919,7 +9979,7 @@ async function v3Build(){const T=THREE,B=V3.box=v3Box(),cx=(B.x0+B.x1)/2,cy=(B.y
   if(V3.root){V3.scene.remove(V3.root);V3.root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});}
   const root=V3.root=new T.Group();V3.scene.add(root);const X=x=>x-cx,Z=y=>y-cy,TH=60;
   let cv;try{cv=await v3Texture(B,V3.parts);}catch(e){cv=null;}
-  const tex=cv?new T.CanvasTexture(cv):null;if(tex){tex.anisotropy=Math.min(8,V3.R.capabilities.getMaxAnisotropy());if('encoding' in tex)tex.encoding=T.sRGBEncoding;}
+  const tex=cv?new T.CanvasTexture(cv):null;if(tex){tex.anisotropy=Math.min(8,V3.R.capabilities.getMaxAnisotropy());}
   // 바닥
   const fl=new T.Mesh(new T.PlaneGeometry(W*3,H*3),new T.MeshStandardMaterial({color:0x0C0E11,roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.y=-TH-1;fl.receiveShadow=true;root.add(fl);
   // 보드 판(옆면) + 그림 판
@@ -9944,8 +10004,8 @@ async function v3Build(){const T=THREE,B=V3.box=v3Box(),cx=(B.x0+B.x1)/2,cy=(B.y
     const sc=inst?0x3A3F46:c.t==='ic'||c.t==='seg7'?0x26282B:0x50555C,sm=new T.MeshStandardMaterial({color:sc,roughness:.7});
     const m=new T.Mesh(g,[sm,sm,topMat,sm,sm,sm]);m.position.set(X(x0),h/2+.4,Z(y0));m.castShadow=m.receiveShadow=true;m.userData.id=c.id;root.add(m);}
   // 전선: 구멍 → 위로 → 길을 따라 → 아래 구멍
-  const wires=S.comps.filter(c=>c.t==='wire');wires.forEach((c,i)=>{const P=wirePts(c);if(P.some(q=>!q)||P.length<2)return;
-    const h=V3.lift?8+(i%4)*3:3.2,cp=new T.CurvePath(),V=(x,y,z)=>new T.Vector3(X(x),y,Z(z));
+  const wires=S.comps.filter(c=>c.t==='wire'),HS=v3Heights(wires,V3.lift?8:3.4);wires.forEach((c,i)=>{const P=wirePts(c);if(P.some(q=>!q)||P.length<2)return;
+    const h=HS[i],cp=new T.CurvePath(),V=(x,y,z)=>new T.Vector3(X(x),y,Z(z));
     const pts=[V(P[0].x,-6,P[0].y),V(P[0].x,h,P[0].y),...P.slice(1,-1).map(q=>V(q.x,h,q.y)),V(P[P.length-1].x,h,P[P.length-1].y),V(P[P.length-1].x,-6,P[P.length-1].y)];
     // 모서리를 둥글게
     let cur=pts[0];for(let k=1;k<pts.length-1;k++){const p=pts[k],n=pts[k+1],l1=cur.distanceTo(p),l2=p.distanceTo(n),rr=Math.min(7,l1/2,l2/2);
@@ -9953,9 +10013,38 @@ async function v3Build(){const T=THREE,B=V3.box=v3Box(),cx=(B.x0+B.x1)/2,cy=(B.y
       if(cur.distanceTo(a)>.01)cp.add(new T.LineCurve3(cur,a));cp.add(new T.QuadraticBezierCurve3(a,p,b));cur=b;}
     cp.add(new T.LineCurve3(cur,pts[pts.length-1]));
     const segs=Math.min(400,Math.max(24,Math.round(cp.getLength()/4))),col=c.color||opt.wire;
-    const m=new T.Mesh(new T.TubeGeometry(cp,segs,2.8,8,false),new T.MeshStandardMaterial({color:col,roughness:.5}));m.castShadow=true;m.userData.id=c.id;root.add(m);});
+    const m=new T.Mesh(new T.TubeGeometry(cp,segs,2.8,8,false),new T.MeshStandardMaterial({color:col,roughness:.32,metalness:0,emissive:col,emissiveIntensity:.22}));m.castShadow=true;m.userData.id=c.id;root.add(m);});
   if(!wires.length&&!S.comps.length)toast(t_('보드가 비어 있어요'));
   V3.dist=Math.max(W,H)*1.05+200;V3.tg={x:0,y:0,z:0};v3Cam();}
+/* 전선 높이: 서로 엇갈리거나 가까이 지나는 전선은 층을 달리하고(튜브 지름보다 넓게), 남의 끝(구멍으로 내려가는 곳) 위를 지나는 전선은 그보다 위로,
+   부품 몸통 위를 지나는 전선은 몸통보다 위로 띄운다. 칸(60) 격자로 가까운 것만 비교해 큰 회로도 빠르게 */
+function v3Heights(wires,base){const R=9,G=7.5,CS=60,n=wires.length,P=wires.map(c=>{const L=wirePts(c);return L.some(q=>!q)||L.length<2?null:L;});
+  const sd=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);};
+  const cr=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x));return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
+  const ss=(a,b,c,d)=>cr(a,b,c,d)?0:Math.min(sd(a,c,d),sd(b,c,d),sd(c,a,b),sd(d,a,b));
+  const grid=new Map(),put=(x0,y0,x1,y1,v)=>{for(let i=Math.floor(x0/CS);i<=Math.floor(x1/CS);i++)for(let j=Math.floor(y0/CS);j<=Math.floor(y1/CS);j++){const k=i+','+j;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(v);}};
+  P.forEach((L,w)=>{if(!L)return;for(let k=0;k<L.length-1;k++){const a=L[k],b=L[k+1];put(Math.min(a.x,b.x)-R,Math.min(a.y,b.y)-R,Math.max(a.x,b.x)+R,Math.max(a.y,b.y)+R,{w,k});}});
+  // 부품 몸통(3D 상자·원통) 높이
+  const PR=[];if(V3.parts)for(const c of S.comps){if(c.t==='wire')continue;const inst=INST.has(c.t),r=inst?instRect(c):bodyRect(c);if(!r)continue;
+    if(!inst&&r.seg&&r.seg[0]&&r.seg[1])PR.push({seg:r.seg,h:(c.t==='led'?14:9)+7});else PR.push({r,h:v3H(c)});}
+  const cross=[...Array(n)].map(()=>new Set()),below=[...Array(n)].map(()=>new Set()),floor=new Array(n).fill(base);
+  P.forEach((L,w)=>{if(!L)return;const seen=new Set();
+    for(let k=0;k<L.length-1;k++){const a=L[k],b=L[k+1];for(let i=Math.floor((Math.min(a.x,b.x)-R)/CS);i<=Math.floor((Math.max(a.x,b.x)+R)/CS);i++)for(let j=Math.floor((Math.min(a.y,b.y)-R)/CS);j<=Math.floor((Math.max(a.y,b.y)+R)/CS);j++)
+      for(const o of grid.get(i+','+j)||[]){if(o.w===w)continue;const M=P[o.w],c=M[o.k],d=M[o.k+1];if(seen.has(o.w+':'+o.k+':'+k))continue;seen.add(o.w+':'+o.k+':'+k);
+        if(ss(a,b,c,d)<R)cross[w].add(o.w);
+        // 남의 끝 위를 지나면 그 전선보다 위로
+        for(const e of [M[0],M[M.length-1]])if((o.k===0&&e===M[0]||o.k===M.length-2&&e===M[M.length-1])&&sd(e,a,b)<R&&e!==L[0]&&e!==L[L.length-1])below[w].add(o.w);}}
+    // 부품 몸통 위
+    for(const q of PR){for(let k=0;k<L.length-1;k++){const a=L[k],b=L[k+1];let hit=false;
+      if(q.seg)hit=ss(a,b,q.seg[0],q.seg[1])<10;
+      else{const r=q.r,m=4,inR=p=>p.x>r.x0-m&&p.x<r.x1+m&&p.y>r.y0-m&&p.y<r.y1+m,C=[{x:r.x0-m,y:r.y0-m},{x:r.x1+m,y:r.y0-m},{x:r.x1+m,y:r.y1+m},{x:r.x0-m,y:r.y1+m}];
+        hit=inR(a)||inR(b)||C.some((p,z)=>cr(a,b,p,C[(z+1)%4]));}
+      if(hit){floor[w]=Math.max(floor[w],q.h+5);break;}}}});
+  // 높이 고르기: 바닥 이상, 아래 전선보다 G 위, 엇갈리는 전선과 G 이상 떨어지게. 몇 번 되풀이해 굳힌다
+  const H=new Array(n).fill(null),snap=v=>base+Math.ceil(Math.max(0,v-base)/G-1e-6)*G,ord=[...Array(n).keys()].sort((x,y)=>cross[y].size-cross[x].size||x-y);
+  for(let pass=0;pass<12;pass++){let ch=false;for(const w of ord){if(!P[w])continue;let lo=floor[w];for(const v of below[w])if(H[v]!=null)lo=Math.max(lo,H[v]+G);
+      let h=snap(lo),guard=0;while(guard++<60&&[...cross[w]].some(v=>H[v]!=null&&Math.abs(H[v]-h)<G-1e-6))h+=G;if(H[w]!==h){H[w]=h;ch=true;}}if(!ch)break;}
+  return H.map(v=>v==null?base:v);}
 function v3Cam(){const C=V3.cam,d=V3.dist,ph=Math.max(.05,Math.min(Math.PI/2-.02,V3.ph)),t=V3.tg;
   C.position.set(t.x+d*Math.sin(ph)*Math.sin(V3.th),t.y+d*Math.cos(ph),t.z+d*Math.sin(ph)*Math.cos(V3.th));C.lookAt(t.x,t.y,t.z);C.near=Math.max(1,d/200);C.far=d*20;C.updateProjectionMatrix();}
 function v3Size(){const w=$('v3Wrap'),r=w.getBoundingClientRect();if(!r.width)return;V3.R.setSize(r.width,r.height,false);V3.cam.aspect=r.width/r.height;V3.cam.updateProjectionMatrix();}
@@ -9964,9 +10053,8 @@ async function v3Open(){if(!S.boards.length&&!S.comps.length){toast(t_('보드�
   $('v3Dlg').hidden=false;$('v3Msg').textContent=t_('3D 그림을 만드는 중…');$('v3Msg').hidden=false;
   try{await v3Load();}catch(e){$('v3Msg').textContent=t_('3D 그림 도구(three.js)를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return;}
   const T=THREE;if(!V3.R){const cv=$('v3Cv');V3.R=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});V3.R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));V3.R.shadowMap.enabled=true;
-    if('outputEncoding' in V3.R)V3.R.outputEncoding=T.sRGBEncoding;
     V3.scene=new T.Scene();V3.scene.background=new T.Color(0x14171B);V3.cam=new T.PerspectiveCamera(40,1,1,100000);
-    V3.scene.add(new T.HemisphereLight(0xffffff,0x404650,.75));const dl=new T.DirectionalLight(0xffffff,.75);dl.position.set(-.5,1,.35).multiplyScalar(3000);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);V3.dl=dl;V3.scene.add(dl);V3.scene.add(dl.target);
+    V3.scene.add(new T.AmbientLight(0xffffff,.42));V3.scene.add(new T.HemisphereLight(0xffffff,0x30343a,.2));const dl=new T.DirectionalLight(0xffffff,.55);dl.position.set(-.5,1,.35).multiplyScalar(3000);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);V3.dl=dl;V3.scene.add(dl);V3.scene.add(dl.target);
     v3Events(cv);window.addEventListener('resize',()=>{if(V3.on)v3Size();});}
   V3.on=true;v3Size();await v3Build();{const s=Math.max(V3.box.x1-V3.box.x0,V3.box.y1-V3.box.y0)*.7,sc=V3.dl.shadow.camera;sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.near=10;sc.far=8000;sc.updateProjectionMatrix();}
   $('v3Msg').hidden=true;cancelAnimationFrame(V3.raf);v3Loop();}
@@ -9989,6 +10077,75 @@ $('v3Re').onclick=()=>{if(V3.on)v3Build();};
 $('v3Parts').onchange=e=>{V3.parts=e.target.checked;if(V3.on)v3Build();};$('v3Lift').onchange=e=>{V3.lift=e.target.checked;if(V3.on)v3Build();};
 $('v3Png').onclick=()=>{if(!V3.R)return;V3.R.render(V3.scene,V3.cam);const a=document.createElement('a');a.href=V3.R.domElement.toDataURL('image/png');a.download=(curName||'breadboard')+'-3d.png';a.click();};
 document.addEventListener('keydown',e=>{if(V3.on&&e.key==='Escape'){v3Close();e.stopPropagation();}},true);
+</script>
+<script>
+'use strict';
+/* ═════════ 분석 패널: 오실로스코프처럼 화면 아래에서 고른 구멍(채널)의 전압을 시간에 따라 그린다 ═════════
+   [＋ 채널] → 보드의 구멍·단자를 누르면 채널 추가(전선을 누르면 그 전선 끝). 20ms마다 전압을 적어(최대 30초) 캔버스에 그린다.
+   [미터]는 채널마다 지금 값·최소·최대·평균·주파수·듀티를 숫자로, [트리거]는 첫 채널이 올라가는(내려가는) 순간을 가운데에 맞춰 멈춘 듯 보여 준다 */
+const ANA={on:false,ch:[],buf:[],pick:false,meter:false,trig:'off',win:1,pause:false,raf:0,tm:0,lastT:-1};
+const ACOL=['#7C8CFF','#F5C24C','#3DDC84','#FF6B6B','#C77DFF','#3FD0D4'];
+try{const st=store.get('ana',{});ANA.ch=(st.ch||[]).slice(0,6);ANA.win=st.win||1;ANA.trig=st.trig||'off';ANA.meter=!!st.meter;}catch(e){}
+const anaSave=()=>store.set('ana',{ch:ANA.ch,win:ANA.win,trig:ANA.trig,meter:ANA.meter,on:ANA.on});
+function anaV(id){if(!HOLES.has(id)||!SIM.netOf)return null;const lv=levelOfHole(id);if(lv.volt!=null&&isFinite(lv.volt))return lv.volt;return lv.v===Hh?5:lv.v===L?0:lv.v===X||lv.v===SH?2.5:null;}
+function anaName(id){if(!HOLES.has(id))return id;const cid=occ().get(id);if(cid!=null){const c=compById(cid);if(c&&c.t!=="wire"){const k=pinHoles(c).indexOf(id),nm=pinNames(c)[k];return`${LBL.get(c.id)||TNAME[c.t]||''} ${nm||''}`.trim();}}return holeName(id);}
+function anaFmt(v){if(v==null||!isFinite(v))return'—';const a=Math.abs(v);return a<1?Math.round(v*1000)+' mV':v.toFixed(a<10?2:1)+' V';}
+function anaSample(){if(!ANA.on||ANA.pause)return;const t=simNow();if(t===ANA.lastT)return;ANA.lastT=t;ANA.buf.push({t,v:ANA.ch.map(anaV)});while(ANA.buf.length&&t-ANA.buf[0].t>30)ANA.buf.shift();if(ANA.buf.length>3000)ANA.buf.shift();}
+function anaChips(){const box=$('anaCh'),last=ANA.buf[ANA.buf.length-1],val=k=>anaFmt(last?last.v[k]:anaV(ANA.ch[k]));
+  // 채널 목록이 바뀔 때만 다시 만들고, 값은 글자만 바꾼다(누르는 동안 단추가 사라지지 않게)
+  const key=ANA.ch.join('|')+'#'+ANA.pick+'#'+(window.LANGNOW||'ko')+'#'+ANA.ch.map(anaName).join('|');
+  if(box._k!==key){box._k=key;box.innerHTML=ANA.ch.map((id,k)=>`<span class="achip" data-k="${k}"><i style="background:${ACOL[k]}"></i><b>${esc(anaName(id))}</b><span class="av">${val(k)}</span><button class="ax" data-k="${k}" title="채널 빼기" aria-label="채널 빼기">✕</button></span>`).join('')
+    +(ANA.ch.length<6?`<button class="addch${ANA.pick?' on':''}" id="anaAdd">＋ 채널</button>`:'')+(ANA.ch.length?'':`<span class="desc">[＋ 채널]을 누르고 보드의 구멍이나 전선을 누르면 그 자리 전압을 그려요.</span>`);}
+  else box.querySelectorAll('.achip .av').forEach((el,k)=>{const t=val(k);if(el.textContent!==t)el.textContent=t;});}
+function anaWindow(){const B=ANA.buf;if(!B.length)return null;const tEnd=B[B.length-1].t,W=ANA.win;let t0=tEnd-W,trg=null;
+  if(ANA.trig!=='off'&&ANA.ch.length){let mn=1e9,mx=-1e9;for(const s of B){const v=s.v[0];if(v==null)continue;if(s.t<tEnd-Math.max(W*2,2))continue;mn=Math.min(mn,v);mx=Math.max(mx,v);}
+    if(mx-mn>.2){const lvl=(mn+mx)/2;for(let i=B.length-1;i>0;i--){const a=B[i-1].v[0],b=B[i].v[0];if(a==null||b==null)continue;if(B[i].t>tEnd-W/2)continue;
+        if(ANA.trig==='up'?(a<lvl&&b>=lvl):(a>lvl&&b<=lvl)){trg=B[i].t;break;}}}
+    if(trg!=null)t0=trg-W/2;}
+  return{t0,t1:t0+W,trg,tEnd};}
+function anaStats(k,t0,t1){let n=0,s=0,mn=1e9,mx=-1e9,hi=0;const pts=[];for(const p of ANA.buf){if(p.t<t0||p.t>t1)continue;const v=p.v[k];if(v==null)continue;pts.push([p.t,v]);n++;s+=v;mn=Math.min(mn,v);mx=Math.max(mx,v);}
+  if(!n)return null;const lvl=(mn+mx)/2;let ups=[];for(let i=1;i<pts.length;i++){if(pts[i-1][1]<lvl&&pts[i][1]>=lvl)ups.push(pts[i][0]);if(pts[i][1]>=lvl)hi++;}
+  const f=mx-mn>.2&&ups.length>=2?(ups.length-1)/(ups[ups.length-1]-ups[0]):null;return{mn,mx,avg:s/n,f,duty:mx-mn>.2?hi/Math.max(1,pts.length-1):null};}
+function anaDraw(){if(!ANA.on)return;anaChips();const cv=$('anaCv'),wr=cv.parentElement,dpr=Math.min(2,devicePixelRatio||1),W=wr.clientWidth,H=wr.clientHeight;
+  if(ANA.meter){cv.hidden=true;$('anaMt').hidden=false;const w=anaWindow();const h=ANA.ch.map((id,k)=>{const st=w?anaStats(k,w.tEnd-Math.max(ANA.win,5),w.tEnd):null,last=ANA.buf[ANA.buf.length-1];
+      return`<div class="amt"><div class="amn"><i style="background:${ACOL[k]}"></i>${esc(anaName(id))}</div><div class="amv" style="color:${ACOL[k]}">${anaFmt(last?last.v[k]:null)}</div><div class="ams">${st?`${t_('최소')} ${anaFmt(st.mn)} · ${t_('최대')} ${anaFmt(st.mx)} · ${t_('평균')} ${anaFmt(st.avg)}${st.f?` · ${st.f<10?st.f.toFixed(2):st.f.toFixed(1)} Hz`:''}${st.duty!=null?` · ${t_('듀티')} ${Math.round(st.duty*100)}%`:''}`:'—'}</div></div>`;}).join('')||`<p class="desc">채널이 없어요.</p>`;
+    const mt=$('anaMt');if(mt._h!==h){mt._h=h;mt.innerHTML=h;}return;}
+  cv.hidden=false;$('anaMt').hidden=true;if(!W||!H)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#07080B';g.fillRect(0,0,W,H);
+  const w=anaWindow(),L0=46,R0=10,T0=10,B0=20,pw=W-L0-R0,ph=H-T0-B0;
+  let mn=0,mx=5;if(w)for(const p of ANA.buf){if(p.t<w.t0||p.t>w.t1)continue;for(const v of p.v)if(v!=null&&isFinite(v)){mn=Math.min(mn,v);mx=Math.max(mx,v);}}
+  const span=mx-mn,step=span<=6?.5:span<=12?1:span<=30?5:10;mn=Math.floor(mn/step)*step;mx=Math.ceil((mx+step*.2)/step)*step;
+  const Y=v=>T0+ph-(v-mn)/(mx-mn)*ph,Xt=t=>L0+(t-w.t0)/(w.t1-w.t0)*pw;
+  g.font='11px ui-monospace,Menlo,Consolas,monospace';g.textAlign='right';g.textBaseline='middle';
+  for(let v=mn;v<=mx+1e-9;v+=step){const y=Y(v);g.fillStyle='#8D97A3';g.fillText((+v.toFixed(2)).toString(),L0-12,y);g.fillRect(L0-8,y,4,1);
+    g.strokeStyle='rgba(141,151,163,.28)';g.setLineDash([1,4]);g.beginPath();g.moveTo(L0,y+.5);g.lineTo(L0+pw,y+.5);g.stroke();}
+  for(let i=1;i<10;i++){const x=L0+pw*i/10;g.beginPath();g.moveTo(x+.5,T0);g.lineTo(x+.5,T0+ph);g.stroke();}
+  g.setLineDash([]);g.strokeStyle='rgba(141,151,163,.55)';g.beginPath();g.moveTo(L0+pw/2+.5,T0);g.lineTo(L0+pw/2+.5,T0+ph);g.stroke();
+  g.textAlign='left';g.fillStyle='#8D97A3';g.fillText(`${ANA.win<1?ANA.win*1000+' ms':ANA.win+' s'} / ${t_('화면')} · ${(ANA.win/10<1?ANA.win*100+' ms':ANA.win/10+' s')}/${t_('칸')}`,L0+4,H-9);
+  if(ANA.trig!=='off'){g.textAlign='right';g.fillStyle=w&&w.trg!=null?'#3DDC84':'#E3B13F';g.fillText(t_(w&&w.trg!=null?'트리거 ●':'트리거 대기'),W-R0,H-9);}
+  if(ANA.pause){g.textAlign='right';g.fillStyle='#E3B13F';g.fillText(t_('⏸ 멈춤'),W-R0-110,H-9);}
+  if(!w)return;g.save();g.beginPath();g.rect(L0,T0-2,pw,ph+4);g.clip();g.lineWidth=2;g.lineJoin='round';
+  ANA.ch.forEach((id,k)=>{g.strokeStyle=ACOL[k];g.beginPath();let pen=false;for(const p of ANA.buf){if(p.t<w.t0-.05||p.t>w.t1+.05){continue;}const v=p.v[k];if(v==null){pen=false;continue;}const x=Xt(p.t),y=Y(v);if(pen)g.lineTo(x,y);else{g.moveTo(x,y);pen=true;}}g.stroke();});g.restore();}
+function anaLoop(){if(!ANA.on)return;anaDraw();ANA.raf=requestAnimationFrame(anaLoop);}
+function anaToggle(on){ANA.on=on==null?!ANA.on:on;$('anaP').hidden=!ANA.on;$('anaB').setAttribute('aria-pressed',ANA.on);if(!ANA.on)ANA.pick=false;
+  clearInterval(ANA.tm);cancelAnimationFrame(ANA.raf);if(ANA.on){ANA.tm=setInterval(anaSample,20);anaLoop();}anaSave();}
+function anaAdd(id){if(!id||ANA.ch.includes(id)||ANA.ch.length>=6)return;ANA.ch.push(id);ANA.buf=[];ANA.pick=false;anaSave();toast(`CH${ANA.ch.length}: ${anaName(id)}`);}
+$('anaB').onclick=()=>anaToggle();$('anaX').onclick=()=>anaToggle(false);
+$('anaCh').onclick=e=>{const x=e.target.closest('.ax');if(x){ANA.ch.splice(+x.dataset.k,1);ANA.buf=[];anaSave();return;}
+  if(e.target.closest('#anaAdd')){ANA.pick=!ANA.pick;if(ANA.pick)toast(t_('보드에서 잴 구멍이나 전선을 누르세요 (Esc: 그만)'));}};
+$('anaMeter').onclick=()=>{ANA.meter=!ANA.meter;$('anaMeter').setAttribute('aria-pressed',ANA.meter);anaSave();};
+$('anaTrig').onchange=e=>{ANA.trig=e.target.value;anaSave();};$('anaTime').onchange=e=>{ANA.win=+e.target.value;anaSave();};
+$('anaPause').onclick=()=>{ANA.pause=!ANA.pause;$('anaPause').setAttribute('aria-pressed',ANA.pause);};
+$('anaClr').onclick=()=>{ANA.buf=[];};
+$('anaCsv').onclick=async()=>{if(!ANA.buf.length){toast('기록이 없어요');return;}const t0=ANA.buf[0].t;
+  const txt='t(s),'+ANA.ch.map(id=>anaName(id).replace(/,/g,' ')+'(V)').join(',')+'\n'+ANA.buf.map(p=>[(p.t-t0).toFixed(3),...p.v.map(v=>v==null?'':v.toFixed(4))].join(',')).join('\n');
+  const r=await saveAny((curName||'analysis')+'-analysis.csv',txt,'text/csv','CSV','.csv');if(r==='ok')toast('CSV로 내려받았어요');};
+// 채널 고르기: 보드에서 구멍·단자·전선 누르기(다른 동작보다 먼저 가로챔)
+svg.addEventListener('pointerdown',e=>{if(!ANA.pick||!ANA.on)return;const p=svgPt(e);let h=nearHole(p),id=h&&h.id;
+  if(!id){const g=e.target.closest&&e.target.closest('[data-id]');const c=g&&compById(+g.dataset.id);if(c&&c.t==='wire')id=c.pins[0];}
+  if(id){e.preventDefault();e.stopImmediatePropagation();anaAdd(id);}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ANA.pick){ANA.pick=false;}},true);
+$('anaMeter').setAttribute('aria-pressed',ANA.meter);$('anaTrig').value=ANA.trig;$('anaTime').value=String(ANA.win);if(store.get('ana',{}).on)anaToggle(true);
 </script>
 </body>
 </html>

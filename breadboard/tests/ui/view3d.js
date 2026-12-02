@@ -12,6 +12,11 @@ const r=await p.evaluate(()=>{const ms=[];V3.root.traverse(o=>{if(o.isMesh)ms.pu
   return{on:V3.on,open:!$('v3Dlg').hidden,wires,tube,parts,boxes,tex:!!ms.find(m=>m.material&&m.material.map),px:[...px]};});
 T('창이 열리고 그려짐',r.on&&r.open,JSON.stringify(r));T('전선마다 튜브',r.tube===r.wires&&r.wires>0);T('부품 몸통 상자',r.boxes>=3);T('보드 그림 텍스처',r.tex);
 T('화면 가운데에 무언가 그려짐(배경색 아님)',!(r.px[0]===20&&r.px[1]===23&&r.px[2]===27),r.px.join(','));
+const ov=await p.evaluate(()=>{const W=[],B=[];V3.root.traverse(o=>{if(!o.isMesh||o.userData.id==null)return;if(o.geometry.type==='TubeGeometry'){const P=o.geometry.parameters.path;W.push(P.getSpacedPoints(Math.ceil(P.getLength()/3)));}if(o.geometry.type==='BoxGeometry'){o.geometry.computeBoundingBox();B.push(o.geometry.boundingBox.clone().translate(o.position));}});
+  const g=new Map(),C=12;W.forEach((L,i)=>L.forEach(q=>{if(q.y<1)return;const k=Math.floor(q.x/C)+','+Math.floor(q.z/C);if(!g.has(k))g.set(k,[]);g.get(k).push([i,q]);}));
+  let ww=0,min=1e9,wb=0;W.forEach((L,i)=>L.forEach(q=>{if(q.y<1)return;const X=Math.floor(q.x/C),Z=Math.floor(q.z/C);for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)for(const [j,r] of g.get((X+a)+','+(Z+c))||[]){if(j<=i)continue;const d=q.distanceTo(r);min=Math.min(min,d);if(d<5.6)ww++;}
+    if(q.y>3)for(const b of B)if(q.x>b.min.x+1&&q.x<b.max.x-1&&q.z>b.min.z+1&&q.z<b.max.z-1&&q.y-2.8<b.max.y)wb++;}));return{ww,wb,min:+min.toFixed(1)};});
+T('3D 전선끼리 안 겹침(튜브 지름보다 멀리)',ov.ww===0,JSON.stringify(ov));T('3D 전선이 부품 몸통을 뚫지 않음',ov.wb===0);
 const c0=await p.evaluate(()=>V3.cam.position.toArray().map(v=>Math.round(v)));await p.click('#v3Top');const c1=await p.evaluate(()=>[V3.ph,V3.cam.position.y>Math.abs(V3.cam.position.z)*5]);
 T('[위에서] 시점',c1[0]<.1&&c1[1],JSON.stringify(c1));
 await p.mouse.move(650,450);await p.mouse.down();await p.mouse.move(520,400,{steps:4});await p.mouse.up();const th=await p.evaluate(()=>V3.th);T('끌면 돌아감',Math.abs(th)>.3,String(th));
