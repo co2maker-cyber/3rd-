@@ -31,6 +31,11 @@ await p.evaluate(()=>undo());await p.waitForTimeout(900);
 const bt=await p.evaluate(()=>{const b_=addComp({t:'btn',pins:['c50','e50']});return S.comps[S.comps.length-1].id;});await p.waitForTimeout(1200);
 const pr=await p.evaluate(id=>{const c=compById(id);v3Press(c,true);const a=!!rt(c).pressed;v3Press(c,false);return[a,!!rt(c).pressed];},bt);
 T('3D에서 버튼을 누르면 눌림·떼면 풀림',pr[0]&&!pr[1],JSON.stringify(pr));await p.evaluate(()=>undo());await p.waitForTimeout(600);
+// 표시 소자·LED 패키지·IC 글자
+const dm=await p.evaluate(async()=>{const o=[...$('ex').options].find(o=>o.textContent.startsWith('Ⓛ5'));$('ex').value=o.value;$('ex').onchange();await new Promise(r=>setTimeout(r,1500));v3Live(simNow(),true);
+  const cm=S.comps.find(c=>c.t==='ic'&&(CHIPS[c.chip].disp==='mat'||CHIPS[c.chip].sub==='mat')),id=cm.id,dd=CHIPS[cm.chip];let g=null;V3.root.children.forEach(x=>{if(x.userData.id===id)g=x;});let dots=0,on=0;g&&g.traverse(m=>{if(m.isMesh&&m.geometry.type==='ExtrudeGeometry'&&m.material.userData&&'v' in m.material.userData){dots++;if(m.material.userData.v)on++;}});
+  const st=SIM.disp.get(id)||{},want=dd.disp==='mat'?(st.on||[]).flat().filter(Boolean).length:new Set((st.lit||[]).map((x,i)=>x?JSON.stringify(dd.els[i].s):null).filter(Boolean)).size;return{dots,on,want,chip:cm.chip};});
+T('도트 매트릭스: 점마다 따로, 켜진 점 수가 시뮬레이션과 같음',dm.dots>=35&&Math.abs(dm.on-dm.want)<=8,JSON.stringify(dm));
 const c0=await p.evaluate(()=>V3.cam.position.toArray().map(v=>Math.round(v)));await p.click('#v3Top');const c1=await p.evaluate(()=>[V3.ph,V3.cam.position.y>Math.abs(V3.cam.position.z)*5]);
 T('[위에서] 시점',c1[0]<.1&&c1[1],JSON.stringify(c1));
 await p.mouse.move(650,450);await p.mouse.down();await p.mouse.move(520,400,{steps:4});await p.mouse.up();const th=await p.evaluate(()=>V3.th);T('끌면 돌아감',Math.abs(th)>.3,String(th));
