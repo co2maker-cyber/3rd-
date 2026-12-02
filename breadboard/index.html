@@ -548,6 +548,17 @@ body.planon .cbar{display:none}
 .cross{stroke:var(--cross);stroke-width:.8;stroke-dasharray:6 4;opacity:.55;vector-effect:non-scaling-stroke}
 .selbox{fill:none;stroke:#1F8FFF;stroke-width:1.6;stroke-dasharray:4 3}
 @keyframes bl{50%{opacity:.25}}.blink{animation:bl .6s steps(2) infinite}
+/* 오류 종류 */
+.warns li.wfilt{display:flex;flex-wrap:wrap;gap:4px;grid-template-columns:none}.warns li.wfilt::before,.warns li.wcat::before{display:none}
+.wfilt button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:2px 9px;font-size:11.5px}
+.wfilt button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.wfilt button.bad:not([aria-pressed="true"]){border-color:var(--bad)}.wfilt button.warn:not([aria-pressed="true"]){border-color:var(--warn)}
+.warns li.wcat{grid-template-columns:24px 1fr;margin-top:6px;padding-top:7px;border-top:1px solid var(--line);align-items:start}.warns li.wcat:nth-child(1),.warns li.wfilt+li.wcat{border-top:0;margin-top:0;padding-top:0}
+.wci{font-size:17px;line-height:22px;text-align:center}.wcb b{font-size:13px}.wcat.bad .wcb>b{color:var(--bad)}.wcat.warn .wcb>b{color:var(--warn)}
+.weasy{margin-top:3px;font-size:12px}.weasy summary{cursor:pointer;color:var(--accent);font-weight:600;width:max-content}.weasy p{margin:5px 0 0;line-height:1.5;color:var(--fg)}.weasy p b{font-size:12px;color:var(--muted);margin-right:3px}
+#warns li:not(.wcat):not(.wfilt):not(.ok){margin-left:10px}
+.term{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
+.tdef{grid-column:2;font-size:11.5px;background:var(--accent-soft);color:var(--fg);border-radius:6px;padding:4px 8px;margin-top:3px}
+.alert .acat{display:block;font-size:11px;color:var(--muted);margin-bottom:1px}.alert .aeasy{display:block;color:var(--muted);margin-top:3px;font-size:11px}.alert .ic{background:none!important;font-size:15px}
 /* 분석 패널 */
 .anap{grid-area:ana;display:flex;flex-direction:column;height:min(250px,34vh);min-height:150px;background:#0D0F13;color:#D8DDE3;border-top:1px solid var(--line)}
 .anap[hidden]{display:none}.app.sch .anap,.app.pcb .anap{display:none}
@@ -5218,16 +5229,79 @@ function notifyWarns(){const now=Date.now(),fresh=[];
   if(tool!=='select'||pending||drag)return;   // 작성 중에는 띄우지 않는다(점검 배지·부품 둘레 표시로만)
   fresh.sort((a,b)=>(b[0]==='bad')-(a[0]==='bad'));
   const box=$('alerts'),shown=fresh.slice(0,2),rest=fresh.length-shown.length;
-  box.innerHTML=shown.map((w,i)=>`<div class="alert ${w[0]}" role="alert"><span class="ic">!</span><div>${esc(w[1])}</div><div class="bt">${w[2]!=null&&compById(w[2])?`<button data-go="${w[2]}">보기</button>`:''}<button class="x" data-x title="알림 닫기" aria-label="알림 닫기">✕</button></div>${i===shown.length-1&&rest>0?`<div class="more">문제가 ${rest}개 더 있어요 · <button data-all>점검 창 열기</button></div>`:''}</div>`).join('');
+  box.innerHTML=shown.map((w,i)=>{const C=wCat(w);return`<div class="alert ${w[0]}" role="alert"><span class="ic" title="${esc(C.n)}">${C.ic}</span><div><b class="acat">${esc(C.n)}</b> ${esc(w[1])}<small class="aeasy">${esc(C.what)}</small></div><div class="bt">${w[2]!=null&&compById(w[2])?`<button data-go="${w[2]}">보기</button>`:''}<button class="x" data-x title="알림 닫기" aria-label="알림 닫기">✕</button></div>${i===shown.length-1&&rest>0?`<div class="more">문제가 ${rest}개 더 있어요 · <button data-all>점검 창 열기</button></div>`:''}</div>`;}).join('');
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{focusComp(+b.dataset.go);closeAlerts();});
   box.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('.alert').remove());
   box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{openDock('warn');closeAlerts();});
   clearTimeout(alertT);alertT=setTimeout(closeAlerts,fresh.some(w=>w[0]==='bad')?12000:8000);}
+/* ── 오류 종류(카테고리)와 쉬운 설명 ──
+   점검 문구를 낱말로 보고 종류를 정한다(위에서부터 처음 맞는 것). 종류마다 "무슨 일이에요 · 쉽게 말하면 · 이렇게 고쳐요"를 붙이고,
+   문구 속 전문 용어(정격·단락·극성…)는 눌러서 쉬운 뜻을 볼 수 있게 한다. 안내(info)는 모두 '알아 두면 좋아요' */
+const WCAT=[
+  {k:'meter',ic:'📏',n:'계측기 사용법',rx:/멀티미터|함수 발생기 CH|파워 서플라이 CH|파워 서플라이의 출력|50V가 넘는/,
+   what:'멀티미터·전원 장치 같은 계측기를 잘못된 단자나 방법으로 쓰고 있어요.',like:'체온계를 거꾸로 무는 것처럼, 재는 방법이 틀리면 값이 엉뚱하게 나오거나 기계가 상해요.',
+   fix:'전압은 VΩ(빨강)·COM 단자를 재고 싶은 두 곳에 나란히 대고, 전류는 회로를 한 곳 끊고 A(노랑)·COM 단자를 그 사이에 끼워 재요. 전원 장치는 [속성]에서 출력을 켜요.'},
+  {k:'short',ic:'⚡',n:'합선(쇼트)',rx:/단락|충돌/,
+   what:'전기가 부품을 거치지 않고 + 에서 − 로 지름길로 바로 흘러요.',like:'수도꼭지를 활짝 틀어 물을 그대로 하수구에 쏟는 것과 같아요. 전기가 한꺼번에 너무 많이 흘러 전원이 뜨거워지거나 꺼지고, 부품이 탈 수 있어요.',
+   fix:'빨간 줄(+)과 파란 줄(−)이 전선·스위치로 바로 이어진 곳을 찾아 빼요. 두 출력 핀이 한 줄에 같이 꽂혀 있지 않은지도 봐요(자주색 전선).'},
+  {k:'nores',ic:'🛡',n:'보호 저항 빠짐',rx:/저항 없이/,
+   what:'LED·트랜지스터·다이오드 앞에 전기를 줄여 주는 저항이 없어요.',like:'호스에 밸브 없이 수도를 세게 틀면 호스가 터지는 것과 같아요. 저항이 그 밸브 역할을 해요.',
+   fix:'그 부품과 한 줄로(직렬로) 이어지게 220Ω~1kΩ 저항을 하나 끼워요.'},
+  {k:'reverse',ic:'↔',n:'방향이 거꾸로',rx:/거꾸로 꽂|거꾸로예요|에 거꾸로|극성|반대예요|서로 바뀌었/,
+   what:'+/− 방향이 정해진 부품이나 선이 반대로 꽂혀 있어요.',like:'건전지를 리모컨에 뒤집어 넣은 것과 같아요. 안 켜지거나, 어떤 부품은 뜨거워지고 터질 수도 있어요.',
+   fix:'부품을 빼서 돌려 꽂아요. LED는 긴 다리가 +, 전해 커패시터는 띠(−) 표시가 있는 다리가 − 예요.'},
+  {k:'osc',ic:'🔁',n:'멈추지 않고 흔들림',rx:/발진|떨리고|되풀이/,
+   what:'회로가 한 상태에 머물지 못하고 켜짐·꺼짐을 끝없이 오가요.',like:'마이크를 스피커에 가까이 대면 "삐-" 소리가 계속 나는 것(하울링)과 같아요. 출력이 다시 자기 입력으로 돌아가서 생겨요.',
+   fix:'출력 핀에서 나온 전선이 자기 입력으로 되돌아가지 않는지 확인해요. 일부러 만든 깜박이 회로라면 그대로 둬도 돼요.'},
+  {k:'open',ic:'🔌',n:'연결이 빠짐',rx:/안 이어|떠 있|아닌 곳에 이어|안 이은|이어지지|를 GND에 이어요/,
+   what:'이어야 할 핀이 아무 데도 안 이어져 있거나 엉뚱한 곳에 이어졌어요.',like:'전화선이 빠진 전화기처럼 신호가 오가지 못해서, 아예 안 움직이거나 제멋대로 움직여요.',
+   fix:'문구에 나온 핀을 알맞은 곳(전원·접지·보드 핀)에 전선으로 이어요.'},
+  {k:'adjust',ic:'🎚',n:'값 맞추기 필요',rx:/가변저항으로|돌려|높아 글자|낮아 칸/,
+   what:'부품은 제대로 이어졌는데, 손잡이(가변저항)나 설정 값이 알맞지 않아서 제대로 보이거나 움직이지 않아요.',like:'라디오 소리가 너무 작거나 커서 안 들리는 것과 같아요. 손잡이만 알맞게 돌리면 돼요.',
+   fix:'문구에 나온 가변저항을 돌리거나 [속성]에서 값을 바꿔, 알맞은 범위로 맞춰요.'},
+  {k:'nopower',ic:'🔋',n:'전원이 안 들어감·모자람',rx:/전원이 안 들어|전원이 없어|모자라|모자랄|밖에 안 걸려|낮아서|이상이 필요|필요한데|출력이 꺼져|전압이 없거나|안 켜져|덜 켜져|못 내|당기지 못해|안 붙어요/,
+   what:'부품이 움직이려면 알맞은 전기가 필요한데, 전원이 안 이어졌거나 전압·전류가 모자라요.',like:'플러그를 안 꽂은 가전제품이나, 다 닳은 건전지로 장난감을 켜려는 것과 같아요.',
+   fix:'IC는 VCC 핀을 빨간 줄(+)에, GND 핀을 파란 줄(−)에 이어요. 전압이 모자라면 전원 전압을 올리고, 큰 부하는 트랜지스터로 따로 켜요.'},
+  {k:'over',ic:'🔥',n:'전기가 너무 셈',rx:/정격|넘었|넘어|타요|탈 수|타서|망가|열로|뜨거워|mA가 흘러|A가 흘러|최대|견디지|감전|먹어요|까지예요|바로 이었어요/,
+   what:'부품이 견딜 수 있는 것보다 센 전압이 걸리거나 많은 전류가 흘러요.',like:'전구에 너무 센 전기를 넣으면 번쩍하고 나가는 것처럼, 부품이 뜨거워지고 수명이 줄거나 망가져요.',
+   fix:'전원 전압을 낮추거나, 저항 값을 키워 흐르는 전기를 줄여요. 이미 망가진 부품은 [속성]에서 [새 부품으로 바꾸기]를 눌러요.'},
+  {k:'etc',ic:'❗',n:'그 밖의 문제',rx:/./,what:'회로에서 확인이 필요한 문제예요.',like:'',fix:'문구에 적힌 대로 연결이나 설정을 고쳐 보세요.'},
+  {k:'tip',ic:'💡',n:'알아 두면 좋아요',rx:null,what:'꼭 고쳐야 하는 건 아니지만 알아 두면 좋은 안내예요.',like:'',fix:''}];
+const WCATK=Object.fromEntries(WCAT.map(c=>[c.k,c]));
+function wCat(w){if(w[0]==='info')return WCATK.tip;for(const c of WCAT)if(c.rx&&c.rx.test(w[1]))return c;return WCATK.etc;}
+const WTERMS=[['출력 충돌','두 출력이 한 줄에서 하나는 HIGH(켜짐), 하나는 LOW(꺼짐)를 내며 서로 싸우는 것'],['단락','합선. 전기가 부품을 안 거치고 지름길로 바로 흐르는 것'],
+  ['정격','부품이 안전하게 견딜 수 있는 한계(전압·전력). 부품 설명서에 적혀 있어요'],['절대 최대','이 값을 잠깐만 넘어도 망가지는 마지막 한계'],['레일','브레드보드 맨 위·아래의 긴 줄. 빨간 줄(+)은 전원, 파란 줄(−)은 접지'],
+  ['GND','접지(−). 전기가 돌아오는 곳으로 0V예요'],['VCC','칩에 전원(+)을 넣는 핀'],['VIN','보드에 바깥 전원(건전지·어댑터)을 넣는 핀'],['애노드','LED 등의 + 다리(LED는 긴 다리)'],['캐소드','LED 등의 − 다리(LED는 짧은 다리)'],
+  ['극성','+와 − 방향이 정해져 있다는 뜻. 방향을 지켜 꽂아야 해요'],['직렬','부품을 한 줄로 이어서 같은 전기가 차례로 지나가게 하는 것'],['베이스','트랜지스터를 켜고 끄는 손잡이 다리(B)'],['이미터','트랜지스터에서 전기가 빠져나가는 다리(E)'],
+  ['게이트','MOSFET·JFET을 켜고 끄는 손잡이 다리(G)'],['발진','켜짐·꺼짐을 혼자서 끝없이 되풀이하는 것'],['떠 있','아무 데도 안 이어져서 전압이 정해지지 않은 상태. 잡음에 따라 제멋대로 바뀌어요'],
+  ['풀업','신호선을 평소에 +쪽으로 살짝 끌어올려 두는 것(보통 저항으로)'],['역기전력','코일의 전기를 끊는 순간 거꾸로 튀는 높은 전압'],['역전압','거꾸로(− 에서 + 방향으로) 걸린 전압'],
+  ['mA','밀리암페어. 전류(흐르는 전기의 양)의 단위로 1000mA = 1A. LED는 보통 10~20mA'],['전력','1초 동안 쓰는 전기 에너지(W, 와트). 클수록 뜨거워져요'],['전해 커패시터','+/− 방향이 있는 통 모양 커패시터. 거꾸로 꽂으면 터질 수 있어요'],
+  ['커패시터','전기를 잠깐 담아 두는 부품(아주 작은 충전지 같아요)'],['코일','전선을 감은 부품. 전기가 흐르면 자석이 돼요'],['릴레이','전기로 움직이는 스위치. 작은 전기로 큰 전기를 켜고 꺼요'],
+  ['I2C','선 두 개(SDA 데이터·SCL 박자)로 여러 장치가 대화하는 방식'],['클럭','째깍째깍 일정하게 켜졌다 꺼지는 박자 신호'],['HIGH','켜진 신호(약 5V, 1)'],['LOW','꺼진 신호(0V, 0)'],['퓨즈','전기가 너무 많이 흐르면 스스로 끊어져 기계를 지키는 부품'],
+  ['전압 나누기','저항 두 개를 이어 전압을 원하는 만큼 낮추는 방법'],['포화','더 늘지 못하고 가득 찬 상태']];
+const WTERM_RX=new RegExp([...WTERMS].sort((a,b)=>b[0].length-a[0].length).map(t=>t[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g'),WTERM_M=new Map(WTERMS);
+function wTermify(t){const used=new Set();return esc(t).replace(WTERM_RX,m=>{if(used.has(m))return m;used.add(m);return`<button type="button" class="term" data-noi18n data-term="${m}">${m}</button>`;});}
+let WFILT='all';
+function warnsHTML(all){const w=all.map(x=>({w:x,c:wCat(x)})),cats=WCAT.filter(c=>w.some(x=>x.c===c));
+  if(WFILT!=='all'&&!cats.some(c=>c.k===WFILT))WFILT='all';
+  const lv=c=>w.some(x=>x.c===c&&x.w[0]==='bad')?'bad':w.some(x=>x.c===c&&x.w[0]==='warn')?'warn':'info';
+  const R_={bad:0,warn:1,info:2};cats.sort((a,b)=>R_[lv(a)]-R_[lv(b)]);   // 심한 문제(빨강) 종류부터
+  let h=cats.length>1?`<li class="wfilt"><button data-wf="all" aria-pressed="${WFILT==='all'}"><span>전체</span> <span>${w.length}</span></button>${cats.map(c=>`<button data-wf="${c.k}" aria-pressed="${WFILT===c.k}" class="${lv(c)}">${c.ic} <span>${esc(c.n)}</span> <span>${w.filter(x=>x.c===c).length}</span></button>`).join('')}</li>`:'';
+  for(const c of cats){if(WFILT!=='all'&&WFILT!==c.k)continue;const items=w.filter(x=>x.c===c);
+    h+=`<li class="wcat ${lv(c)}" data-cat="${c.k}"><span class="wci">${c.ic}</span><div class="wcb"><b>${esc(c.n)}</b> <span class="cnt">${items.length}</span><details class="weasy"><summary>쉽게 알아보기</summary><p><b>무슨 일이에요?</b> ${esc(c.what)}</p>${c.like?`<p><b>쉽게 말하면</b> ${esc(c.like)}</p>`:''}${c.fix?`<p><b>이렇게 고쳐요</b> ${esc(c.fix)}</p>`:''}</details></div></li>`;
+    for(const {w:[k,t,id]} of items)h+=`<li class="${k}"${id!=null&&compById(id)?` data-wid="${id}" title="눌러서 이 부품 보기"`:''}><span>${wTermify(t)}</span></li>`;}
+  return h;}
+function warnsClick(e){const tb=e.target.closest('.term');if(tb){e.stopPropagation();const li=tb.closest('li');let d=li.querySelector('.tdef');
+    if(d&&d.dataset.term===tb.dataset.term){d.remove();return;}if(!d){d=document.createElement('div');d.className='tdef';li.appendChild(d);}
+    d.dataset.term=tb.dataset.term;d.innerHTML=`<b>${esc(t_(tb.dataset.term))}</b> = ${esc(t_(WTERM_M.get(tb.dataset.term)||''))}`;return;}
+  const f=e.target.closest('[data-wf]');if(f){WFILT=f.dataset.wf;$('warns')._k=null;renderWarns();return;}
+  const li=e.target.closest('li[data-wid]');if(li&&!e.target.closest('details'))focusComp(+li.dataset.wid);}
 function renderWarns(){const all=SIM.warns,w=all.filter(x=>x[0]!=='info');const bad=w.some(x=>x[0]==='bad');const wc=$('wcount');wc.textContent=w.length;wc.className='cnt'+(w.length?(bad?' b':' w'):'');
   {const bd=$('wbadge');bd.hidden=!w.length;bd.textContent=w.length;bd.className='bdg'+(bad?' b':'');}
   $('sSim').textContent=!S.power?'● 전원 꺼짐':paused?'⏸ 일시 정지':SLOW.on?`● 슬로우 ×${({0.5:'½',0.25:'¼',0.1:'⅒'})[SLOW.rate]}`:SIM.unstable?'● 발진 중':bad?'● 단락/충돌':w.length?`● 경고 ${w.length}건`:'● 시뮬레이션 정상';
-  $('warns').innerHTML=all.length?all.map(([k,t,id])=>`<li class="${k}"${id!=null&&compById(id)?` data-wid="${id}" title="눌러서 이 부품 보기"`:''}>${esc(t)}</li>`).join(''):`<li class="ok">${S.comps.length?'문제가 보이지 않아요. 회로가 정상적으로 동작 중이에요.':'보드가 비어 있어요. [부품 고르기]에서 부품을 골라 꽂아 보세요.'}</li>`;
-  $('warns').querySelectorAll('[data-wid]').forEach(li=>li.onclick=()=>focusComp(+li.dataset.wid));
+  {const ul=$('warns'),key=JSON.stringify(all)+'|'+WFILT+'|'+S.comps.length;   // 내용이 같으면 다시 안 그림(펼친 설명·누르기가 사라지지 않게)
+   if(ul._k!==key){ul._k=key;ul.innerHTML=all.length?warnsHTML(all):`<li class="ok">${S.comps.length?'문제가 보이지 않아요. 회로가 정상적으로 동작 중이에요.':'보드가 비어 있어요. [부품 고르기]에서 부품을 골라 꽂아 보세요.'}</li>`;}
+   if(!ul.onclick)ul.onclick=warnsClick;}
   notifyWarns();}
 function renderInfo(){const box=$('info');
   syncSel();
@@ -6952,7 +7026,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-02 · 분석 패널 · 3D 보기(겹치지 않게·선명한 색) · 언어 바꾸기';
+const APP_VER='2026-12-02 · 오류 종류별 분류 · 쉬운 설명·낱말 풀이 · 분석 패널 · 3D';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9918,6 +9992,114 @@ CSV로 내려받았어요	Downloaded as CSV	CSVでダウンロードしました
 듀티	duty	デューティ	占空比	ciclo
 화면	screen	画面	屏	pantalla
 칸	div	目盛	格	div
+합선(쇼트)	Short circuit	ショート(短絡)	短路	Cortocircuito
+전기가 부품을 거치지 않고 + 에서 − 로 지름길로 바로 흘러요.	Electricity takes a shortcut straight from + to − without going through any part.
+수도꼭지를 활짝 틀어 물을 그대로 하수구에 쏟는 것과 같아요. 전기가 한꺼번에 너무 많이 흘러 전원이 뜨거워지거나 꺼지고, 부품이 탈 수 있어요.	It's like turning a tap on full and pouring the water straight down the drain. Far too much current flows at once, so the power source heats up or shuts off, and parts can burn.
+빨간 줄(+)과 파란 줄(−)이 전선·스위치로 바로 이어진 곳을 찾아 빼요. 두 출력 핀이 한 줄에 같이 꽂혀 있지 않은지도 봐요(자주색 전선).	Find where the red (+) and blue (−) lines are joined directly by a wire or switch and remove it. Also check that two output pins aren't plugged into the same strip (purple wire).
+계측기 사용법	Using an instrument	計測器の使い方	仪器用法	Uso del instrumento
+멀티미터·전원 장치 같은 계측기를 잘못된 단자나 방법으로 쓰고 있어요.	An instrument such as the multimeter or power supply is being used with the wrong terminal or method.
+체온계를 거꾸로 무는 것처럼, 재는 방법이 틀리면 값이 엉뚱하게 나오거나 기계가 상해요.	Like holding a thermometer upside down — measure the wrong way and the reading is wrong, or the instrument gets damaged.
+전압은 VΩ(빨강)·COM 단자를 재고 싶은 두 곳에 나란히 대고, 전류는 회로를 한 곳 끊고 A(노랑)·COM 단자를 그 사이에 끼워 재요. 전원 장치는 [속성]에서 출력을 켜요.	For voltage, touch the VΩ (red) and COM terminals across the two points. For current, break the circuit at one spot and put A (yellow) and COM in that gap. Turn the supply output on in [Properties].
+보호 저항 빠짐	Missing protective resistor	保護抵抗がない	缺少保护电阻	Falta resistencia de protección
+LED·트랜지스터·다이오드 앞에 전기를 줄여 주는 저항이 없어요.	There's no resistor in front of the LED, transistor or diode to limit the current.
+호스에 밸브 없이 수도를 세게 틀면 호스가 터지는 것과 같아요. 저항이 그 밸브 역할을 해요.	Like turning a tap on full with no valve on the hose — the hose bursts. The resistor works as that valve.
+그 부품과 한 줄로(직렬로) 이어지게 220Ω~1kΩ 저항을 하나 끼워요.	Put a 220Ω–1kΩ resistor in line (in series) with that part.
+방향이 거꾸로	Plugged in backwards	向きが逆	方向接反	Al revés
++/− 방향이 정해진 부품이나 선이 반대로 꽂혀 있어요.	A part or line with a fixed +/− direction is plugged in the wrong way round.
+건전지를 리모컨에 뒤집어 넣은 것과 같아요. 안 켜지거나, 어떤 부품은 뜨거워지고 터질 수도 있어요.	Like putting batteries into a remote upside down. It won't turn on, and some parts can heat up or even burst.
+부품을 빼서 돌려 꽂아요. LED는 긴 다리가 +, 전해 커패시터는 띠(−) 표시가 있는 다리가 − 예요.	Pull the part out and turn it around. On an LED the long leg is +; on an electrolytic capacitor the leg with the stripe (−) is −.
+멈추지 않고 흔들림	Won't settle (oscillating)	止まらず揺れる	不停振荡	No se estabiliza (oscila)
+회로가 한 상태에 머물지 못하고 켜짐·꺼짐을 끝없이 오가요.	The circuit can't stay in one state and keeps flipping between on and off.
+마이크를 스피커에 가까이 대면 "삐-" 소리가 계속 나는 것(하울링)과 같아요. 출력이 다시 자기 입력으로 돌아가서 생겨요.	Like the endless squeal when a microphone gets too close to a speaker (feedback). The output loops back into its own input.
+출력 핀에서 나온 전선이 자기 입력으로 되돌아가지 않는지 확인해요. 일부러 만든 깜박이 회로라면 그대로 둬도 돼요.	Check that no wire from an output pin goes back to its own input. If it's a blinker you built on purpose, it's fine.
+전기가 너무 셈	Too much electricity	電気が強すぎる	电流电压过大	Demasiada electricidad
+부품이 견딜 수 있는 것보다 센 전압이 걸리거나 많은 전류가 흘러요.	A part has more voltage or current than it can handle.
+전구에 너무 센 전기를 넣으면 번쩍하고 나가는 것처럼, 부품이 뜨거워지고 수명이 줄거나 망가져요.	Like a bulb that flashes and dies when it gets too much power — the part heats up, wears out faster or breaks.
+전원 전압을 낮추거나, 저항 값을 키워 흐르는 전기를 줄여요. 이미 망가진 부품은 [속성]에서 [새 부품으로 바꾸기]를 눌러요.	Lower the supply voltage, or use a bigger resistor to reduce the current. For a part that is already broken, press [Replace with new part] in [Properties].
+전원이 안 들어감·모자람	No power / not enough	電源が入らない・足りない	没电·电不够	Sin alimentación / insuficiente
+부품이 움직이려면 알맞은 전기가 필요한데, 전원이 안 이어졌거나 전압·전류가 모자라요.	The part needs the right amount of electricity to work, but the power isn't connected or the voltage/current is too low.
+플러그를 안 꽂은 가전제품이나, 다 닳은 건전지로 장난감을 켜려는 것과 같아요.	Like an appliance that isn't plugged in, or a toy with flat batteries.
+IC는 VCC 핀을 빨간 줄(+)에, GND 핀을 파란 줄(−)에 이어요. 전압이 모자라면 전원 전압을 올리고, 큰 부하는 트랜지스터로 따로 켜요.	Connect the IC's VCC pin to the red line (+) and its GND pin to the blue line (−). If the voltage is too low, raise it; drive big loads through a transistor.
+연결이 빠짐	Missing connection	接続が抜けている	连接缺失	Falta una conexión
+이어야 할 핀이 아무 데도 안 이어져 있거나 엉뚱한 곳에 이어졌어요.	A pin that should be connected goes nowhere, or goes to the wrong place.
+전화선이 빠진 전화기처럼 신호가 오가지 못해서, 아예 안 움직이거나 제멋대로 움직여요.	Like a phone with the cable pulled out — signals can't get through, so it doesn't work at all or behaves randomly.
+문구에 나온 핀을 알맞은 곳(전원·접지·보드 핀)에 전선으로 이어요.	Wire the pin named in the message to the right place (power, ground or a board pin).
+그 밖의 문제	Other problems	その他の問題	其他问题	Otros problemas
+회로에서 확인이 필요한 문제예요.	Something in the circuit needs checking.
+문구에 적힌 대로 연결이나 설정을 고쳐 보세요.	Fix the connection or setting as the message says.
+알아 두면 좋아요	Good to know	知っておくと便利	小提示	Conviene saber
+꼭 고쳐야 하는 건 아니지만 알아 두면 좋은 안내예요.	Not something you must fix, but useful to know.
+출력 충돌	Output conflict
+두 출력이 한 줄에서 하나는 HIGH(켜짐), 하나는 LOW(꺼짐)를 내며 서로 싸우는 것	two outputs on one strip fight, one HIGH (on) and one LOW (off)
+합선. 전기가 부품을 안 거치고 지름길로 바로 흐르는 것	electricity flows straight through a shortcut instead of through parts
+정격	Rating
+부품이 안전하게 견딜 수 있는 한계(전압·전력). 부품 설명서에 적혀 있어요	the safe limit (voltage, power) a part can handle, printed in its datasheet
+절대 최대	Absolute maximum
+이 값을 잠깐만 넘어도 망가지는 마지막 한계	going past this even briefly breaks the part
+레일	Rails
+브레드보드 맨 위·아래의 긴 줄. 빨간 줄(+)은 전원, 파란 줄(−)은 접지	the long lines at the top and bottom of a breadboard. Red (+) is power, blue (−) is ground
+접지(−). 전기가 돌아오는 곳으로 0V예요	where electricity returns, 0 V
+칩에 전원(+)을 넣는 핀	The pin that feeds power (+) to a chip
+보드에 바깥 전원(건전지·어댑터)을 넣는 핀	The pin for outside power (battery, adapter) into a board
+애노드	Anode
+LED 등의 + 다리(LED는 긴 다리)	the + leg (the long leg on an LED)
+캐소드	Cathode
+LED 등의 − 다리(LED는 짧은 다리)	the − leg (the short leg on an LED)
+극성	Polarity
++와 − 방향이 정해져 있다는 뜻. 방향을 지켜 꽂아야 해요	+ and − are fixed, so it must go in the right way
+직렬	In series
+부품을 한 줄로 이어서 같은 전기가 차례로 지나가게 하는 것	parts joined in one line so the same current passes through each
+베이스	Base
+트랜지스터를 켜고 끄는 손잡이 다리(B)	the control leg (B) that turns a transistor on and off
+이미터	Emitter
+트랜지스터에서 전기가 빠져나가는 다리(E)	the transistor leg (E) where current leaves
+MOSFET·JFET을 켜고 끄는 손잡이 다리(G)	the control leg (G) that turns a MOSFET/JFET on and off
+발진	Oscillation
+켜짐·꺼짐을 혼자서 끝없이 되풀이하는 것	flipping on and off by itself, endlessly
+떠 있	Floating
+아무 데도 안 이어져서 전압이 정해지지 않은 상태. 잡음에 따라 제멋대로 바뀌어요	connected to nothing, so the voltage is undefined and drifts with noise
+풀업	Pull-up
+신호선을 평소에 +쪽으로 살짝 끌어올려 두는 것(보통 저항으로)	gently holding a signal line toward + (usually with a resistor)
+역기전력	Back EMF
+코일의 전기를 끊는 순간 거꾸로 튀는 높은 전압	the high reverse voltage spike when current in a coil is switched off
+역전압	Reverse voltage
+거꾸로(− 에서 + 방향으로) 걸린 전압	voltage applied the wrong way round
+밀리암페어. 전류(흐르는 전기의 양)의 단위로 1000mA = 1A. LED는 보통 10~20mA	unit of current, 1000 mA = 1 A. LEDs usually take 10–20 mA
+전력	Power
+1초 동안 쓰는 전기 에너지(W, 와트). 클수록 뜨거워져요	electrical energy used per second (W, watts). More power means more heat
+전해 커패시터	Electrolytic capacitor
++/− 방향이 있는 통 모양 커패시터. 거꾸로 꽂으면 터질 수 있어요	a can-shaped capacitor with + and −; it can burst if reversed
+전기를 잠깐 담아 두는 부품(아주 작은 충전지 같아요)	stores electricity briefly, like a tiny rechargeable battery
+코일	Coil
+전선을 감은 부품. 전기가 흐르면 자석이 돼요	wound wire that becomes a magnet when current flows
+릴레이	Relay
+전기로 움직이는 스위치. 작은 전기로 큰 전기를 켜고 꺼요	a switch moved by electricity, so a small current switches a big one
+선 두 개(SDA 데이터·SCL 박자)로 여러 장치가 대화하는 방식	A way for devices to talk over two wires (SDA data, SCL clock)
+클럭	Clock
+째깍째깍 일정하게 켜졌다 꺼지는 박자 신호	a steady tick-tock on/off timing signal
+켜진 신호(약 5V, 1)	An on signal (about 5 V, 1)
+꺼진 신호(0V, 0)	An off signal (0 V, 0)
+퓨즈	Fuse
+전기가 너무 많이 흐르면 스스로 끊어져 기계를 지키는 부품	cuts itself when too much current flows, to protect the device
+전압 나누기	Voltage divider
+저항 두 개를 이어 전압을 원하는 만큼 낮추는 방법	two resistors that lower a voltage to the level you want
+포화	Saturation
+더 늘지 못하고 가득 찬 상태	full, can't increase any more
+쉽게 알아보기	Explain simply	やさしく説明	简单说明	Explicación sencilla
+무슨 일이에요?	What's happening?	何が起きている?	怎么回事?	¿Qué pasa?
+쉽게 말하면	In plain words	たとえると	打个比方	Dicho fácil
+이렇게 고쳐요	How to fix	直し方	怎么修	Cómo arreglarlo
+전체	All	すべて	全部	Todo
+● 단락/충돌	● Short/conflict	● 短絡/衝突	● 短路/冲突	● Corto/conflicto
+● 전원 꺼짐	● Power off	● 電源オフ	● 电源关闭	● Apagado
+보기	Show	表示	查看	Ver
+알림 닫기	Close alert	通知を閉じる	关闭提示	Cerrar aviso
+점검 창 열기	Open check panel	点検パネルを開く	打开检查面板	Abrir revisión
+눌러서 이 부품 보기	Click to show this part	押してこの部品を表示	点击查看此元件	Pulsa para ver esta pieza
+값 맞추기 필요	Needs adjusting	値の調整が必要	需要调整	Hay que ajustar
+부품은 제대로 이어졌는데, 손잡이(가변저항)나 설정 값이 알맞지 않아서 제대로 보이거나 움직이지 않아요.	The part is wired correctly, but a knob (potentiometer) or setting is off, so it doesn't show or work properly.
+라디오 소리가 너무 작거나 커서 안 들리는 것과 같아요. 손잡이만 알맞게 돌리면 돼요.	Like a radio that's too quiet or too loud to hear — just turn the knob to the right spot.
+문구에 나온 가변저항을 돌리거나 [속성]에서 값을 바꿔, 알맞은 범위로 맞춰요.	Turn the potentiometer named in the message, or change the value in [Properties], to bring it into the right range.
 `;
 const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
 const I18N_RX=[[/^부품 (\d+)$/,['Parts $1','部品 $1','元件 $1','Piezas $1']],[/^(\d+)층$/,['$1 layers','$1層','$1层','$1 capas']],
