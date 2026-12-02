@@ -17,6 +17,13 @@
 ✓ 37차 체크 흐름: `plcAuto`(store 'plcAuto', 기본 true) → 시작 시 1번만 꽂힘, ✓(`plcCheck`)·연결 체크(`toggleBDone`)·순서 카드(`planGo`)·`ordMark`에서 `plcAfterCheck()` → 꽂힌 것 모두 체크됐을 때만 다음 하나 꽂기
 ✓ 마지막 전체 시험(36차 내 예제 때) 모두 통과. 37차는 my-examples·plan-cards·check-reset·order-nums·alerts·sweep-buttons만 다시 돌림(통과)
 
+## 38차 (2026-12-02)
+✓ [3D] 단추(`v3B`, [맞춤] 옆): three.js r128 cdnjs 지연 로드(COPYRIGHT 7절 기록). 보드·부품 SVG(+page CSS, root id="bb")를 텍스처로, 몸통 상자(윗면 UV=텍스처)·2다리 원통, 전선 TubeGeometry. `v3Heights` = 전선 높이 격자 배정(엇갈림 다른 층 G=7.5, 남의 끝 위는 위로, 부품 몸통 위는 몸통+5) → 겹침 0. 색: sRGB 끄고 Ambient .42+Hemi .2+Dir .55, 전선 emissive .22
+✓ 언어 상자 `langSel`(제목줄): ko·en·ja·zh·es, store 'lang'(기본 ko — 시험이 한국어 글자 검사). `I18N_SRC`(탭 구분 ko→en/ja/zh/es, 1칸이면 영어로 대체), DOM 텍스트·title·aria·placeholder 번역 + MutationObserver(ko면 끔). `#bb`·`.help`·안내서 문서는 안 바꿈. ' · ' 조각 번역, `t_()`. 번역 원본은 scratchpad 빌드(tr*.txt) — 새 문구는 I18N_SRC에 줄 추가
+✓ [분석] 패널(`anaP`, grid-area ana): 채널 최대 6(구멍 클릭, store 'ana'), 20ms 샘플 30초, 캔버스 그래프·트리거(첫 채널 자동 레벨)·시간·멈춤·CSV·미터(최소·최대·평균·Hz·듀티). 칩은 목록 바뀔 때만 다시 그림
+✓ 새 시험 tests/ui/view3d.js·lang.js·analysis.js. sweep-lists는 PASS 줄 없음(원래 그럼)
+- 아티팩트 publish "live version 미확인"이 재시도로 안 풀리면: 라이브 = 이전 커밋 + 껍데기임을 diff로 확인 → 사용자 허락 받고 force:true (38차에 허락 받음)
+
 ## 결정사항
 - zall 전선은 곧은 점퍼선 — 자동 길 찾기 몇 분
 - 로컬은 키 없이 허용 — 사용자 선택(AskUserQuestion). 다른 사이트 복사본만 키
