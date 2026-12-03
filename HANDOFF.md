@@ -1,51 +1,44 @@
-# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-03, 38~44차)
+# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-03, 45~48차)
 
 ## 목표
-- `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML, 약 1만 줄): 브레드보드+회로도+PCB 편집·시뮬레이터. 사용자 요청마다 기능·부품 추가
-- 최근 흐름: 3D 보기를 실제 부품처럼 — 데이터시트(사용자 제공 CAD 문서) 치수대로 모델링
+- `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML, 약 1만 줄): 브레드보드+회로도+PCB 편집·시뮬레이터. 사용자 요청마다 기능·예제·부품 추가
+- 보류 중 큰 일: 계측기 3D 모델링(psu·bat·fg·osc·spa·dmm)
 
 ## 현황
-- 작업 브랜치 `ccr-957126bc-kqjtgb` = main = `e23d527`. 아티팩트 v103 = 같은 판. 작업 트리 깨끗
-- `APP_VER='2026-12-02 · 3D 센서·모듈 29종(실제 외형·화면 실시간·서보·모터 동작)'`
-- 진행 중이던 일: **계측기 3D 모델링**(psu·bat·fg·osc·spa·dmm) — 사용자 중단, 코드 손대기 전(변경 없음)
-
-## 이번에 한 일 (38~44차)
-✓ 언어 바꾸기: 제목줄 `langSel` ko·en·ja·zh·es, store 'lang'(기본 ko — 시험이 한국어 글자 검사). `I18N_SRC`(탭 구분 ko→en/ja/zh/es, 1칸이면 영어 대체) + DOM 번역 MutationObserver, `t_()`, ' · ' 조각 번역. `#bb`·`.help`·안내서·`[data-noi18n]` 제외. 번역 원본은 scratchpad `tr*.txt` → `build-i18n.js` → I18N_SRC 통째 교체
-✓ 분석 패널 `#anaP`(grid-area ana, [분석] `anaB`): 채널 6(구멍 클릭), 20ms 샘플 30초, 그래프·트리거·시간·멈춤·CSV·미터(Hz·듀티), store 'ana'
-✓ 오류 종류 분류: `WCAT`(meter·short·nores·reverse·osc·open·adjust·nopower·over·etc·tip) `wCat(w)` 정규식 순서 중요, `warnsHTML` 묶음·거르기(`WFILT`)·[쉽게 알아보기]·낱말 풀이 `WTERMS`(버튼 `.term` data-noi18n), 알림 카드에 아이콘·이름. W_ 문구 86개 전부 etc 아님 확인
-✓ 3D 보기(`V3`, three.js r128 cdnjs 지연 로드, COPYRIGHT 7절 기록)
-  - 보드 자리 `#bw` 안 `#v3Dlg` 덮개(도구 막대 그대로), [3D] `v3B` 토글·[2D로]·Esc
-  - 실시간: `V3.live` 함수 매 프레임, `v3Key()` 바뀌면 `v3Build(true)` 재생성, 그림 판(`v3PartsSVG` 서명) 바뀌면 텍스처만 다시
-  - 3D 누르기 `v3Pick`·`v3Press`: 버튼 누르는 동안, 스위치 토글, px `tap`(가변저항), 고르면 [속성]
-  - 전선 높이 `v3Heights`: 엇갈림 층 G=7.5, 남의 끝 위 위로, 부품 몸통(`v3Foot`) 위로 → 겹침 0(시험)
-  - 모델(`v3Model`, 단위 20=2.54mm `AMM`): DIP IC(`v3ICGeo`, 흰 각인 `v3ChipTex`), LED 패키지 17종·렌즈 4종 + 속 구조(앤빌·컵·칩·금선·포스트), 저항 `v3ResBody`(2D와 같은 재질색·색띠·`RES3D` 정격 치수), 커패시터, 택트·토글, TO-92, 다이오드, 가변저항(트리머·패널, `potAng`)
-  - 표시 소자 `v3DispModel`·`v3DispBody`: 7세그(회색 앞면·흰 확산판·빛무리), gen 표시기(d.els 모양 그대로, 색 섞기), bar, mat. 글자 표시기(d.text·d.look)는 윗면 그림 상자
-  - 아두이노 `v3ArdParts`: 2D 그림(`ardDipDraw`·`ardExtSVG`)과 같은 mm 자리에 USB·잭·SOT-223·QFP·DIP-28 소켓·수정·0603/0805·ICSP·암 헤더 띠, LED 실시간(`rt(c).apw`·`tx`). 15종 확인
-  - 센서·모듈 `V3MODS`·`v3Module` 29종: 'v' 세운 기판(앞면 decal), 'h' 누운 기판(직각 헤더), 'p' 부품. 화면 decal 좌표는 2D draw의 화면 rect(OLED `hdrBody` 104, LCD `lcdDraw` 110, TFT 150). `v3PartBox`(DOM getBBox)·`v3Box`에 포함. 서보 `rt.ang`, 모터 `rt.dv`, 릴레이 `rt.on`, 조이스틱 `c.jx/jy`
-✓ PCB 3D(`PB3` — `P3`는 이미 게이트 핀 배열 이름, 충돌 주의): `#pw` 안 `#p3Dlg`, [3D] `p3B`, 기판 ExtrudeGeometry(구멍·두께·둥근 모서리), 윗면 `p3Texture('all')`·뒷면 `p3Texture('B')`, DIP·저항·LED·커패시터·택트·TO-92, 뒷면 다리·납땜 InstancedMesh, `p3Key` 바뀌면 재생성
-✓ 시험 추가: tests/ui/view3d.js·pcb3d.js·lang.js·analysis.js·warn-cats.js. 마지막 전체 시험(42차 표시 소자 때) 모두 통과, 43·44차는 3D 관련 4~5개만(통과)
+- 작업 브랜치 `ccr-957126bc-kqjtgb` = main = `520b9c7`. 아티팩트 v105 = 같은 판. 작업 트리 깨끗(이 메모 커밋 제외)
+- `APP_VER='2026-12-03 · 예제 ⑪ 555 → 74LS193 업/다운(푸시 버튼) → 7세그 숫자 0~15'`
+✓ 예제 ⑪ `cnt555`(옵션은 ⑦ ls90 바로 아래, 코드 = `Object.assign(EXAMPLES,ICEX);` 바로 뒤 `EXAMPLES.cnt555`, `ledKit(3)` 보드 3장)
+  - 보드1: NE555(R1 1k·R2 10k·C 22µF ≈3Hz) · 74LS193 · 74LS139 · 74LS83 / 보드2: 푸시 버튼 · 74LS74 · 74LS00 / 보드3: 74LS47×2 · 공통 애노드 7세그×2(세그먼트마다 330Ω)
+  - 10 이상 T=QD·(QB+QC): 139 앞 디코더(1A=QB,1B=QC) ~1Y0 = QB+QC → 74LS00 4번 NAND(QD,~1Y0)=~T → 139 뒤 디코더(2A=~T,2B=0) ~2Y1 = T
+  - 일의 자리 74LS83 Q+6·T(B2=B3=T) → 74LS47 / 십의 자리 74LS47 입력 000T, ~RBI=LOW(0 지움)
+  - 방향: 버튼 → 74LS74 1번(~1Q→1D 토글) → 2번(2CLK=555 OUT, 클럭 동기 = 헛셈 방지) → NAND: 1Y=~CLK, UP=NAND(~2Q,~CLK), DOWN=NAND(2Q,~CLK). 처음 올려 세기
+  - 일의 자리 dp = 클럭, 십의 자리 dp = 내려 세는 중(~2Q)
+  - 흐름: LED판 → 7세그만(세그먼트 돌리기) → 버튼 방향 → 숫자 표시+토글 스위치 → 푸시 버튼(최종). 사용자 요청 순서대로 바꿈
+✓ 시험 `breadboard/tests/ui/cnt555.js` 추가(숫자 표시·올림/내림·버튼 3회 헛셈 없음·경고 0) PASS. sweep-examples·lang·guide-sync·ic-examples PASS
+✓ README.md 예제 목록 11번, I18N_SRC에 ⑪ 옵션 번역(ko·en·ja·zh·es)
+△ 계측기 3D: 코드 손대기 전. 조사만 완료(아래 다음 할 일)
 
 ## 결정사항
-- 3D 단위 = 2D 보드 단위(20 = 2.54mm), PCB 3D는 mm. 월드 x=svg x−cx, z=svg y−cy(`V3.toW`)
-- 모듈·보드 윗면/앞면 = 2D 그림 atlas(V3.topMat) uv 매핑 → 화면 내용 실시간 공짜
-- 조명: sRGB 끔, Ambient .42 + Hemi .2 + Dir .55. 켜진 칸은 바탕 어둡게(×.25)+emissive로 바래지 않게
-- 회사 형번·로고 안 씀(COPYRIGHT 2·5·8절), 사용자 CAD 문서는 사실 치수만(COPYRIGHT 12/02 항목)
-- 아티팩트 publish 막히면(라이브 미확인): diff로 이전 커밋+껍데기만 다른지 확인 → 사용자 허락 후 force(38차 허락)
+- 예제는 `ledKit` 자동 배치 사용(K.chip·K.link·K.vcc·K.gnd·K.led·K.seg7·K.btn·K.sw·K.add·K.hole·K.rail, 열 1~50, 6의 배수 열 레일 없음) — 손 배치보다 겹침 적음
+- 74LS47은 6·9를 꼬리 없이(cdefg·abcfg) 그림 = 정상, 시험 표에 반영
+- 칩 8개로 늘어남(47×2·83·74·00 추가) — 숫자 표시에 필요. 사용자에게 줄이길 원하면 말해 달라고 안내함
 
 ## 이슈/주의
-- 사용자: 한국어 쉬운 말(~해요), 즉시 구현, **답마다 아티팩트 링크**, main 반영 시 깃허브 페이지 주소. 시험 통과 즉시 main + publish(CLAUDE.md)
-- ⓩ zall 3D 소프트웨어 렌더링 약 150~180초(부품 모델 많아짐). 시험엔 swiftshader 인자 필요: `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`
-- view3d 7세그 시험은 같은 순간 비교(`v3Live(simNow(),true)` 직후)로 고침 — 카운터 흔들림
-- 시험 중 index.html 고치면 남은 시험이 새 코드로 돎. sweep-lists는 PASS 줄 없음(원래)
-- 아직 데이터시트 없는 것(사용자에게 요청함, 답 없음): DIP 도면, TO-92/220, 다이오드, 릴레이·코일, 계측기
+- 사용자: 한국어 쉬운 말(~해요), 즉시 구현, 요청 중간에 방향 자주 바뀜 → 최신 요청 우선. **답마다 아티팩트 링크**, main 반영 시 깃허브 페이지 주소. 시험 통과 즉시 main + publish(CLAUDE.md)
+- 아티팩트 publish가 "live 못 봄"으로 거절되면: diff가 내 변경뿐인지 확인 → 같은 파일 다시 publish하면 통과(이번 v104에서 확인)
+- 시험 도는 중 index.html 고치면 남은 시험이 새 코드로 돎 → 고친 뒤 다시 돌릴 것
+- 3D 시험은 swiftshader 인자 필요: `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`
+- 데이터시트 미제공(요청함, 답 없음): DIP 도면, TO-92/220, 다이오드, 릴레이·코일, 계측기
 
 ## 다음 할 일
-1. **계측기 3D 모델링**(사용자 요청, 중단됨): `INST`(psu·bat·fg·osc·spa·dmm), `ISZ` 크기, `IJACK` 단자 좌표, 2D `instSVG`. 계획: 탁상 계측기 몸통(받침·손잡이·통풍구), 앞면 패널 = 2D 그림(실시간 화면), 단자에 바인딩 포스트·BNC 3D, 노브, 건전지는 실제 모양(9V·AA 묶음, c.v). `V3.termY`(전선 끝 높이) 함께 맞추기
-2. 이후 요청 대기 → 구현 → 시험 → 커밋 → 작업 브랜치·main push → publish → 링크 2개
+1. 새 요청 대기 → 구현 → 시험 → 커밋 → 작업 브랜치·main push → publish → 링크 2개
+2. (보류) 계측기 3D: 지금은 `v3Build`의 상자(높이 `v3H`=70, 윗면 `V3.topMat`+`V3.uvTop`). 계획 = `v3Modeled`·`v3Decal`에 INST 추가, `v3Model`에 몸통(둥근 상자·고무 모서리·옆 통풍구·받침), 윗면 = 2D 그림(화면 실시간), 단자 3D(psu 바인딩 포스트, fg·osc·spa BNC, dmm 바나나 소켓), dmm 다이얼 c.mode로 회전, bat 실제 모양(c.v 9V 사각/AA 묶음 → `v3Key`에 bat c.v 추가), `V3.termY`를 단자 윗면 높이로, `v3Foot`에 INST {r:instRect,h}. 크기는 2D 자리(ISZ) 그대로(실측 축척 아님). ARDX도 INST 안이니 제외 조건 주의
 
 ## 참조
-- 파일: /home/user/3rd-/breadboard/index.html · README.md · COPYRIGHT.md · FILE-FORMAT.md · PARTS-GUIDE.md · /home/user/3rd-/CLAUDE.md
-- 사용자 CAD 문서: /root/.claude/uploads/0e796133-…/ `06fa38e6-tht_led_cad.md`(LED·표시) · `d179fc93-tht_cad.md`(저항·커패시터·스위치) · `191b5b8c-Arduino_…CAD_Reference.md`
+- 파일: /home/user/3rd-/breadboard/index.html · README.md · COPYRIGHT.md · /home/user/3rd-/CLAUDE.md
+- 핵심 위치: `instSVG`(2D 계측기), `ISZ`·`IJACK`·`IDEF`, `v3Build`·`v3Model`·`v3Foot`·`v3Key`·`v3Live`, `ledKit`, `icDemo`, `EXAMPLES`
+- 사용자 CAD 문서: /root/.claude/uploads/0e796133-…/ `06fa38e6-tht_led_cad.md` · `d179fc93-tht_cad.md` · `191b5b8c-Arduino_…CAD_Reference.md`
 - 전체 시험(약 15분): `cd breadboard && for f in tests/ui/*.js; do node $f | tail -1; done; node tests/verify-parts.js | tail -1; node tests/verify-char.js | tail -1; node tests/verify74.js | tail -1; node tests/guide-sync.js | tail -1`
+- 빠른 시험: `node tests/ui/cnt555.js`, `node tests/ui/sweep-examples.js | grep -v "^ok"`
 - 커밋 끝: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` + `Claude-Session: https://claude.ai/code/session_01Y4YTP48vpTM29RzzpT3A5Y`
 - 아티팩트: https://claude.ai/artifact/MESkx63X1tB2CcvhD3hqSJ · 깃허브 페이지: https://co2maker-cyber.github.io/3rd-/breadboard/
