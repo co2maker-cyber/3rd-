@@ -103,6 +103,8 @@
 .sn{font:500 8px var(--mono);text-anchor:middle;opacity:.55}
 .spart text.sref{font:700 10px var(--mono);fill:var(--accent);text-anchor:middle}
 .swr{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#bb.bchk #gC .c.undone{opacity:.35}#gC .bdone{cursor:pointer}#gC .bdone circle{fill:#2DA44E;stroke:#fff;stroke-width:1.5}#gC .bdone path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sfm{fill:none;stroke-width:2.8;stroke-linecap:round;stroke-dasharray:.01 9;animation:sfm .7s linear infinite;pointer-events:none}.sfm.r{animation-direction:reverse}@keyframes sfm{to{stroke-dashoffset:-9.01}}
+#pcb .pfm{fill:none;stroke-linecap:round;stroke-dasharray:.01 1.6;animation:pfm .7s linear infinite;pointer-events:none}@keyframes pfm{to{stroke-dashoffset:-1.61}}
 .swr.todo{stroke-dasharray:6 5;opacity:.7}.swhalo{fill:none;stroke:#C9CED6;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
 #sLeg{position:absolute;left:10px;top:8px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 70px);font-size:11px;color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--bg) 75%,transparent);padding:3px 8px;border-radius:5px}#sLeg i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px;box-shadow:0 0 0 1px #C9CED680}
 .sdone circle{fill:#2DA44E;stroke:var(--bg,#1b1e23);stroke-width:1.5}.sdone path{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -791,6 +793,7 @@ select.ex.lang{max-width:110px;height:28px}
       <button class="tbtn bad" id="pClear" title="선과 비아를 모두 지워요 (두 번 눌러요)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18h6l4-12h6"/><path d="M15 15l5 5M20 15l-5 5"/></svg><span>선 지우기</span></button>
     </div>
     <div class="grp">
+      <button class="tbtn" id="pFlow" aria-pressed="true" title="신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요(칩 출력·전원·클럭에서 출발해 칩을 하나씩 건너가요) · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h14"/><path d="M14 8l4 4-4 4"/><circle cx="7" cy="12" r="2.2" fill="currentColor"/></svg><span>신호 흐름</span></button>
       <button class="tbtn" id="pStackB" title="층 쌓기: 1·2·4·6층, 안쪽 층(신호·GND 판·VCC 판), 보드 두께, 층 보이기·감추기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg><span id="pStackN">2층</span></button>
       <button class="tbtn" id="pSide" aria-pressed="true" title="보드 크기·선 굵기·점검(DRC) 창 열기/닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>점검</button>
       <button class="tbtn" id="pFit" title="화면에 맞춤 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg>맞춤</button>
@@ -7239,7 +7242,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-03 · 회로도에서도 신호 흐름(값이 바뀐 선을 따라 빛, 칩을 하나씩 건너감, O 키 슬로우)';
+const APP_VER='2026-12-03 · 신호 흐름 애니메이션: 회로도·PCB에 흐름 점(늘)과 바뀜 빛(칩을 하나씩 건너감), O 키 슬로우';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -8276,67 +8279,85 @@ function schSettle(){const N=schNets(true),now=simNow(),dioS=SCH.parts.filter(p=
     const on=!!SCH.power&&(T.t==='npn'?g===Hh||g===X:T.t==='pnp'?g===L||g===X:T.t==='nmos'?g===Hh||g===X:g===L||g===X);if(!!r.on!==on){r.on=on;rch=true;}}
   if(rch&&(SIM_S.rd|0)<5){SIM_S.rd=(SIM_S.rd|0)+1;try{schSettle();}finally{SIM_S.rd--;}}}
 const sLvlOfPin=(id,k)=>{if(!SIM_S.net)return Z;const v=SIM_S.lvl.get(SIM_S.net.net(id,k));return v===undefined?Z:v;};
-/* ── 회로도 신호 흐름 ──
-   값이 바뀐 줄(net)마다, 그 줄을 움직이는 핀(칩 출력·VCC·GND·클럭, 없으면 저항 끝)에서 출발해 선을 따라 몇 번째로 닿는지(BFS 깊이)를 구한다.
-   칩 출력이 움직인 줄은 그 칩의 입력 줄이 다 흐른 다음에 출발 → 신호가 칩을 하나씩 건너가는 순서로 빛이 흐른다.
-   출력이 바뀐 칩은 주황 테두리가 깜박인다. 슬로우(O)면 더 천천히 */
+/* ── 회로도·PCB 신호 흐름 ──
+   · 흐름 점: 움직이는(HIGH·LOW로 정해진) 신호 선 위로 점이 늘 흘러간다. 방향은 그 줄을 움직이는 핀(칩 출력·VCC·GND·클럭)에서 받는 쪽으로. 전원·접지 줄은 빼고
+   · 바뀜 빛: 값이 바뀐 줄은 움직이는 핀에서 출발해 선을 하나씩 건너가며 빛이 흐른다. 칩 출력이 움직인 줄은 그 칩의 입력 줄이 다 흐른 다음에 출발
+     → 신호가 칩을 하나씩 건너가는 순서. 출력이 바뀐 칩은 주황 테두리. 슬로우(O)면 더 천천히 */
 let schFlowOn=store.get('schFlow',true);const SFL={lv:new Map(),out:new Map(),g:null,fl:[],raf:0};
+const flowMk=(g,tag,at)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in at)e.setAttribute(k,at[k]);g.appendChild(e);return e;};
+const flowDelay=ms=>`animation-delay:-${((performance.now()%ms)/1000).toFixed(3)}s`;   // 다시 그려도 흐름 점이 끊기지 않게
+const flowCol=v=>v===Hh?'#FF5A4E':v===L?'#5AB8FF':'#F5A524';
+const pFlowCol=v=>v===Hh?'#FFE45C':v===L?'#6FF0FF':'#F5A524';   // PCB: 앞면 빨강·뒷면 파랑 구리와 헷갈리지 않게 HIGH 노랑 · LOW 하늘
+// 0-1 BFS: adj = 노드 → [[다음, 비용, 닿는 점]], 출발 노드들에서 깊이(dep)와 들어온 점(via)
+function flowBFS(adj,src,dep,via){const dq=[];src.forEach(x=>{if(!dep.has(x)||dep.get(x)>0){dep.set(x,0);dq.push(x);}});
+  while(dq.length){const x=dq.shift(),d=dep.get(x);for(const [y,c,pt] of adj.get(x)||[]){const nd=d+c;if(!dep.has(y)||nd<dep.get(y)){dep.set(y,nd);if(via)via.set(y,pt);c?dq.push(y):dq.unshift(y);}}}}
+// 줄이 언제 출발하나: 그 줄을 움직이는 칩의 (바뀐) 입력 줄이 다 흐른 다음
+function flowStages(info,inputsOf){const st=new Map(),busy=new Set();
+  const start=n=>{if(st.has(n))return st.get(n);if(busy.has(n))return 0;busy.add(n);let s=0;
+    for(const p of info.get(n).drv)for(const m of inputsOf(p))if(m!==n&&info.has(m))s=Math.max(s,start(m)+info.get(m).max);
+    busy.delete(n);st.set(n,s);return s;};
+  for(const n of info.keys())start(n);return st;}
+const schPinsOf=p=>{const d=sdef(p);return d?d.pins.map((_,i)=>i):p.t==='seg7'?[0,1,2,3,4,5,6,7,8,9]:symOf(p).pins.map(q=>q.k);};
+const drvPin=(p,k)=>{if(p.t==='vcc'||p.t==='gnd')return true;if(p.t==='clk')return k===0;if(p.t==='ic'||p.t==='gate'){const o=srt(p).out;return!!(o&&o[k]!==undefined&&o[k]!==Z);}return false;};
+// 회로도 선마다 방향·깊이: wd(선 → {n, rev, order}), max(줄 → 깊이+1), drv(줄 → 움직이는 칩), pw(전원·접지 줄)
+function schFlowDirs(){const N=SIM_S.net,key=(id,k)=>id+':'+k,adj=new Map(),lk=(a,b,c)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push([b,c]);};
+  const src=[],weak=new Map(),drv=new Map(),pw=new Set();
+  for(const p of SCH.parts){const by=new Map();for(const k of schPinsOf(p)){const n=N.net(p.id,k);if(!by.has(n))by.set(n,[]);by.get(n).push(k);
+      if(drvPin(p,k)){src.push(key(p.id,k));if(p.t==='ic'||p.t==='gate'){if(!drv.has(n))drv.set(n,[]);if(!drv.get(n).includes(p))drv.get(n).push(p);}}
+      if(p.t==='vcc'||p.t==='gnd')pw.add(n);
+      if(p.t==='res'||(p.t==='px'&&PX[p.kind]&&PX[p.kind].res)){if(!weak.has(n))weak.set(n,[]);weak.get(n).push(key(p.id,k));}}
+    if(p.t==='lbl'||p.t==='vcc'||p.t==='gnd'){const vk=p.t==='lbl'?'L:'+lblName(p.name):p.t==='vcc'?'L:VCC':'L:GND';for(const k of schPinsOf(p)){lk(key(p.id,k),vk,0);lk(vk,key(p.id,k),0);}}
+    else for(const ks of by.values())for(let i=1;i<ks.length;i++){lk(key(p.id,ks[0]),key(p.id,ks[i]),0);lk(key(p.id,ks[i]),key(p.id,ks[0]),0);}}
+  const W=SCH.wires.filter(w=>spart(w.a.p)&&spart(w.b.p));
+  for(const w of W){const a=key(w.a.p,w.a.k),b=key(w.b.p,w.b.k);lk(a,b,1);lk(b,a,1);}
+  const dep=new Map();flowBFS(adj,src,dep);
+  // 움직이는 핀이 없는 줄: 저항 끝(약하게 끌림)에서, 그것도 없으면 첫 선에서
+  for(const w of W){const a=key(w.a.p,w.a.k);if(dep.has(a))continue;const n=N.net(w.a.p,w.a.k);flowBFS(adj,weak.get(n)||[a],dep);if(!dep.has(a))flowBFS(adj,[a],dep);}
+  const wd=new Map(),max=new Map();
+  for(const w of W){const n=N.net(w.a.p,w.a.k),da=dep.get(key(w.a.p,w.a.k)),db=dep.get(key(w.b.p,w.b.k)),o=Math.min(da??0,db??0);
+    wd.set(w.id,{n,rev:(db??1e9)<(da??1e9),order:o});max.set(n,Math.max(max.get(n)||1,o+1));}
+  return{wd,max,drv,pw};}
 function schFlowG(){if(!SFL.g){SFL.g=document.createElementNS('http://www.w3.org/2000/svg','g');SFL.g.setAttribute('pointer-events','none');SFL.g.setAttribute('class','sflow');}return SFL.g;}
 function schFlowClear(){SFL.fl=[];if(SFL.g)SFL.g.innerHTML='';}
-function schFlowScan(){const N=SIM_S.net;if(!N)return;const live=schFlowOn&&SCH.power,chg=new Map(),chips=[];
+function schFlowScan(){const N=SIM_S.net;SFL.dirs=null;if(!N)return;const live=schFlowOn&&SCH.power,chg=new Map(),chips=[];
   if(SFL.fl.length){const ids=new Set(SCH.wires.map(w=>w.id)),ps=new Set(SCH.parts);SFL.fl=SFL.fl.filter(f=>{if(f.chip?ps.has(f.part):ids.has(f.wid))return true;(f.chip?[f.chip]:[f.p,f.glow,f.dot]).forEach(e=>e.remove());return false;});}
   for(const w of SCH.wires){if(!spart(w.a.p)||!spart(w.b.p))continue;const n=N.net(w.a.p,w.a.k),v=SIM_S.lvl.get(n)??Z,seen=SFL.lv.has(w.id),pv=SFL.lv.get(w.id);SFL.lv.set(w.id,v);
     if(live&&seen&&pv!==v&&v!==Z)chg.set(n,v);}
   for(const p of SCH.parts)if(p.t==='ic'||p.t==='gate'){const o=srt(p).out,k=o?o.join(','):'',pk=SFL.out.get(p.id);SFL.out.set(p.id,k);if(live&&pk!==undefined&&pk!==k&&o)chips.push(p);}
-  if(!chg.size)return chips.length?schFlowLaunch([],chips.map(p=>({p,at:0})),1):undefined;
-  const pinsOf=p=>{const d=sdef(p);return d?d.pins.map((_,i)=>i):p.t==='seg7'?[0,1,2,3,4,5,6,7,8,9]:symOf(p).pins.map(q=>q.k);};
-  const info=new Map();   // net → {dep: 핀 → 깊이, max, drv: 이 줄을 움직이는 칩들}
-  for(const [n] of chg){const adj=new Map(),lk=(a,b,c)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push([b,c]);},key=(id,k)=>id+':'+k;
-    const src=new Set(),weak=new Set(),drv=[];
-    for(const p of SCH.parts){const ks=pinsOf(p).filter(k=>N.net(p.id,k)===n);if(!ks.length)continue;
-      if(p.t==='lbl'||p.t==='vcc'||p.t==='gnd'){const vk=p.t==='lbl'?'L:'+lblName(p.name):p.t==='vcc'?'L:VCC':'L:GND';for(const k of ks){lk(key(p.id,k),vk,0);lk(vk,key(p.id,k),0);}}
-      else for(let i=1;i<ks.length;i++){lk(key(p.id,ks[0]),key(p.id,ks[i]),0);lk(key(p.id,ks[i]),key(p.id,ks[0]),0);}
-      if(p.t==='vcc'||p.t==='gnd'||p.t==='clk')ks.forEach(k=>src.add(key(p.id,k)));
-      if(p.t==='ic'||p.t==='gate'){const o=srt(p).out;const ok=ks.filter(k=>o&&o[k]!==undefined&&o[k]!==Z);if(ok.length){ok.forEach(k=>src.add(key(p.id,k)));drv.push(p);}}
-      if(p.t==='res'||(p.t==='px'&&PX[p.kind]&&PX[p.kind].res))ks.forEach(k=>weak.add(key(p.id,k)));}
-    const W=SCH.wires.filter(w=>spart(w.a.p)&&spart(w.b.p)&&N.net(w.a.p,w.a.k)===n);
-    for(const w of W){const a=key(w.a.p,w.a.k),b=key(w.b.p,w.b.k);lk(a,b,1);lk(b,a,1);}
-    const S0=src.size?src:weak.size?weak:new Set(W.length?[key(W[0].a.p,W[0].a.k)]:[]);
-    const dep=new Map(),dq=[];S0.forEach(x=>{dep.set(x,0);dq.push(x);});
-    while(dq.length){const x=dq.shift(),d=dep.get(x);for(const [y,c] of adj.get(x)||[]){const nd=d+c;if(!dep.has(y)||nd<dep.get(y)){dep.set(y,nd);c?dq.push(y):dq.unshift(y);}}}
-    const items=W.map(w=>{const da=dep.get(key(w.a.p,w.a.k)),db=dep.get(key(w.b.p,w.b.k));return{w,rev:(db??1e9)<(da??1e9),order:Math.min(da??0,db??0)};});
-    info.set(n,{items,max:Math.max(0,...items.map(x=>x.order))+1,drv});}
-  // 줄이 언제 출발하나: 그 줄을 움직이는 칩의 (바뀐) 입력 줄이 다 흐른 다음
-  const st=new Map(),busy=new Set();
-  const start=n=>{if(st.has(n))return st.get(n);if(busy.has(n))return 0;busy.add(n);let s=0;
-    for(const p of info.get(n).drv){const o=srt(p).out||[];for(const k of pinsOf(p)){if(o[k]!==undefined&&o[k]!==Z)continue;const m=N.net(p.id,k);if(m!==n&&info.has(m))s=Math.max(s,start(m)+info.get(m).max);}}
-    busy.delete(n);st.set(n,s);return s;};
-  const items=[];let end=1;for(const [n,I] of info){const s=start(n);end=Math.max(end,s+I.max);for(const it of I.items)items.push({w:it.w,rev:it.rev,at:s+it.order,v:chg.get(n)});}
-  const ch=chips.map(p=>{let at=1e9;for(const [n,I] of info)if(I.drv.includes(p))at=Math.min(at,st.get(n));return{p,at:at===1e9?0:at};});
-  schFlowLaunch(items,ch,end);}
-function schFlowLaunch(items,chips,end){const g=schFlowG(),NS='http://www.w3.org/2000/svg',t0=performance.now();
-  // 한 칸(선 하나) 지나는 시간: 보통 0.16초, 슬로우면 느리게. 전체가 너무 길면 줄인다
-  let dur=SLOW.on?Math.min(520,110/SLOW.rate):160;if(end*dur>2600)dur=Math.max(45,2600/end);
-  const mk=(tag,at)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);g.appendChild(e);return e;};
-  for(const it of items){const id=it.w.id;if(SFL.fl.some(f=>f.wid===id&&performance.now()<f.t0+f.dur))continue;   // 아직 흐르는 중인 선은 그대로 둔다
-    SFL.fl=SFL.fl.filter(f=>{if(f.wid!==id)return true;[f.p,f.glow,f.dot].forEach(e=>e.remove());return false;});
-    const r=wireRoute(it.w);if(!r)continue;const d=wirePath(r.A,r.B,r.pts),col=LVCOL[it.v]||'var(--hi)';
-    const glow=mk('path',{d,fill:'none',stroke:col,'stroke-width':9,'stroke-opacity':.3,'stroke-linecap':'round','stroke-linejoin':'round'});
-    const p=mk('path',{d,fill:'none',stroke:col,'stroke-width':3.6,'stroke-linecap':'round','stroke-linejoin':'round'});
-    const dot=mk('circle',{r:4.2,fill:'#fff',stroke:col,'stroke-width':2.2,opacity:0});
-    const L=p.getTotalLength()||1;[p,glow].forEach(e=>{e.setAttribute('stroke-dasharray',`${L} ${L}`);e.setAttribute('opacity',0);});
-    SFL.fl.push({wid:id,p,glow,dot,L,rev:it.rev,t0:t0+it.at*dur,dur,end:t0+(end+2.5)*dur});}
-  for(const c of chips){const b=partBox(c.p);const e=mk('rect',{x:b.x0-4,y:b.y0-4,width:b.x1-b.x0+8,height:b.y1-b.y0+8,rx:6,fill:'none',stroke:'#F5A524','stroke-width':2.6,opacity:0});
-    SFL.fl.push({chip:e,part:c.p,t0:t0+Math.max(0,c.at-.6)*dur,dur:dur*2.4,end:t0+Math.max(0,c.at-.6)*dur+dur*2.4});}
-  if(!SFL.raf)SFL.raf=requestAnimationFrame(schFlowTick);}
-function schFlowTick(){SFL.raf=0;const t=performance.now();
-  SFL.fl=SFL.fl.filter(f=>{const els=f.chip?[f.chip]:[f.p,f.glow,f.dot];if(t>=f.end){els.forEach(e=>e.remove());return false;}
+  if(!live)return;const D=SFL.dirs=schFlowDirs();
+  if(!chg.size&&!chips.length)return;
+  const info=new Map();for(const [n] of chg)info.set(n,{max:D.max.get(n)||1,drv:D.drv.get(n)||[]});
+  const st=flowStages(info,p=>{const o=srt(p).out||[];return schPinsOf(p).filter(k=>o[k]===undefined||o[k]===Z).map(k=>N.net(p.id,k));});
+  const items=[];let end=1;for(const [n,I] of info)end=Math.max(end,st.get(n)+I.max);
+  for(const w of SCH.wires){const d=D.wd.get(w.id);if(!d||!chg.has(d.n))continue;items.push({w,rev:d.rev,at:st.get(d.n)+d.order,v:chg.get(d.n)});}
+  const ch=chips.map(p=>{let at=1e9;for(const [n,I] of info)if(I.drv.includes(p))at=Math.min(at,st.get(n));return{p,box:partBox(p),at:at===1e9?0:at};});
+  flowLaunch(SFL,schFlowG(),items.map(it=>{const r=wireRoute(it.w);return r&&{id:it.w.id,d:wirePath(r.A,r.B,r.pts),rev:it.rev,at:it.at,v:it.v};}).filter(Boolean),ch,end,{w:3.6,glow:9,dot:4.2,ds:2.2,pad:4,cw:2.6,rx:6});}
+// 흐름 점(늘 흐름): 회로도 선 위에 얹을 SVG
+function schMarch(w,d){const D=SFL.dirs;if(!D)return'';const x=D.wd.get(w.id);if(!x||D.pw.has(x.n))return'';const v=SIM_S.lvl.get(x.n);if(v!==Hh&&v!==L)return'';
+  return`<path d="${d}" class="sfm${x.rev?' r':''}" style="stroke:${flowCol(v)};${flowDelay(700)}"/>`;}
+/* 바뀜 빛 띄우기(회로도·PCB 함께): items = [{id, d(길), rev, at(몇 번째 칸), v}], chips = [{p, box, at}] */
+function flowLaunch(F,g,items,chips,end,Z_){const t0=performance.now();
+  let dur=SLOW.on?Math.min(520,110/SLOW.rate):(Z_.hop||160);if(end*dur>2600)dur=Math.max(40,2600/end);
+  for(const it of items){const id=it.id;if(F.fl.some(f=>f.wid===id&&performance.now()<f.t0+f.dur))continue;   // 아직 흐르는 중인 선은 그대로 둔다
+    F.fl=F.fl.filter(f=>{if(f.wid!==id)return true;[f.p,f.glow,f.dot].forEach(e=>e.remove());return false;});
+    const col=Z_.col?Z_.col(it.v):LVCOL[it.v]||'var(--hi)';
+    const glow=flowMk(g,'path',{d:it.d,fill:'none',stroke:col,'stroke-width':Z_.glow,'stroke-opacity':.3,'stroke-linecap':'round','stroke-linejoin':'round'});
+    const p=flowMk(g,'path',{d:it.d,fill:'none',stroke:col,'stroke-width':Z_.w,'stroke-linecap':'round','stroke-linejoin':'round'});
+    const dot=flowMk(g,'circle',{r:Z_.dot,fill:'#fff',stroke:col,'stroke-width':Z_.ds,opacity:0});
+    const L_=p.getTotalLength()||1;[p,glow].forEach(e=>{e.setAttribute('stroke-dasharray',`${L_} ${L_}`);e.setAttribute('opacity',0);});
+    F.fl.push({wid:id,p,glow,dot,L:L_,rev:it.rev,born:t0,t0:t0+it.at*dur,dur,end:t0+(end+2.5)*dur});}
+  for(const c of chips){const b=c.box,a=t0+Math.max(0,c.at-.6)*dur;
+    const e=flowMk(g,'rect',{x:b.x0-Z_.pad,y:b.y0-Z_.pad,width:b.x1-b.x0+2*Z_.pad,height:b.y1-b.y0+2*Z_.pad,rx:Z_.rx,fill:'none',stroke:'#F5A524','stroke-width':Z_.cw,opacity:0});
+    F.fl.push({chip:e,part:c.p,t0:a,dur:dur*2.4,end:a+dur*2.4});}
+  if(!F.raf)F.raf=requestAnimationFrame(()=>flowTick(F));}
+function flowTick(F){F.raf=0;const t=performance.now();
+  F.fl=F.fl.filter(f=>{const els=f.chip?[f.chip]:[f.p,f.glow,f.dot];if(t>=f.end){els.forEach(e=>e.remove());return false;}
     if(f.chip){const k=(t-f.t0)/f.dur;f.chip.setAttribute('opacity',k<0?0:Math.min(1,(1-k)*1.6));return true;}
     const k=Math.min(1,Math.max(0,(t-f.t0)/f.dur)),x=k*f.L,o=f.rev?x-f.L:f.L-x,fade=Math.min(1,Math.max(0,(f.end-t)/(f.dur*2)));
     f.p.setAttribute('stroke-dashoffset',o);f.glow.setAttribute('stroke-dashoffset',o);
     const pt=f.p.getPointAtLength(f.rev?f.L-x:x);f.dot.setAttribute('cx',pt.x);f.dot.setAttribute('cy',pt.y);
     f.dot.setAttribute('opacity',k>0&&k<1?1:0);[f.p,f.glow].forEach(e=>e.setAttribute('opacity',k>0?fade:0));return true;});
-  if(SFL.fl.length)SFL.raf=requestAnimationFrame(schFlowTick);}
+  if(F.fl.length)F.raf=requestAnimationFrame(()=>flowTick(F));}
 
 /* ── 그리기 ── */
 function renderSch(){const g=schSvg();if(!g||VM!=='sch')return;schSettle();schFlowScan();const LB=schLabels();
@@ -8344,7 +8365,7 @@ function renderSch(){const g=schSvg();if(!g||VM!=='sch')return;schSettle();schFl
   const wires=SCH.wires.map(w=>{const r=wireRoute(w);if(!r)return'';const lv=SCH.power?sLvlOfPin(w.a.p,w.a.k):Z,sel=ssel&&ssel.type==='wire'&&ssel.id===w.id;
     const fk=FN?FN.get(NF.net(w.a.p,w.a.k))||'sig':null;if(fk&&!w.col)used.add(fk);
     const col=w.col||(fk?FNC[fk][0]:lv===Hh?'var(--hi)':lv===L?'var(--lo)':lv===SH?'var(--sh)':'var(--sink)'),d=wirePath(r.A,r.B,r.pts);
-    return`${sel?`<path d="${d}" class="ssel"/>`:''}${(c=>{const m=/^#([0-9a-f]{6})$/i.exec(c);if(!m)return false;const v=parseInt(m[1],16);return((v>>16)*299+((v>>8)&255)*587+(v&255)*114)/1000<70;})(col)?`<path d="${d}" class="swhalo"/>`:''}<path d="${d}" class="swr${schk&&!w.done?' todo':''}" style="stroke:${col}"/><path d="${d}" class="swhit" data-sw="${w.id}"/>`;}).join('');
+    return`${sel?`<path d="${d}" class="ssel"/>`:''}${(c=>{const m=/^#([0-9a-f]{6})$/i.exec(c);if(!m)return false;const v=parseInt(m[1],16);return((v>>16)*299+((v>>8)&255)*587+(v&255)*114)/1000<70;})(col)?`<path d="${d}" class="swhalo"/>`:''}<path d="${d}" class="swr${schk&&!w.done?' todo':''}" style="stroke:${col}"/>${schMarch(w,d)}<path d="${d}" class="swhit" data-sw="${w.id}"/>`;}).join('');
   // 실제로 이은 선(✓): 가장 긴 구간 가운데에 표시
   const dones=SCH.wires.filter(w=>w.done).map(w=>{const r=wireRoute(w);if(!r)return'';const L_=[r.A,...r.pts,r.B];let m=null,best=-1;
     for(let i=0;i<L_.length-1;i++){const d=Math.abs(L_[i].x-L_[i+1].x)+Math.abs(L_[i].y-L_[i+1].y);if(d>best){best=d;m={x:(L_[i].x+L_[i+1].x)/2,y:(L_[i].y+L_[i+1].y)/2};}}
@@ -8692,8 +8713,8 @@ if(c.t==='seg7'&&k===7)return;const i=hix(id);if(i<0)return;addTo(netOf[i],{p,k}
   $('sParts').onclick=openParts;$('sRot').onclick=schRotSel;$('sDel').onclick=schDelSel;$('sUndo').onclick=sUndo;$('sRedo').onclick=sRedo;
   $('sPwr').onclick=()=>{SCH.power=!SCH.power;$('sPwr').setAttribute('aria-pressed',SCH.power);$('sPwrTx').textContent=SCH.power?'전원 ON':'전원 OFF';if(!SCH.power)SRT.clear();renderSch();};
   $('sColM').onclick=()=>{scolMode=scolMode==='fn'?'sig':'fn';store.set('schCol',scolMode);renderSch();toast(scolMode==='fn'?'선 색: 기능별 — 전원 빨강 · 접지 검정 · 클럭 노랑 · 입력 초록 · 출력 표시 주황 · 신호 파랑':'선 색: 신호 — HIGH 빨강 · LOW 파랑 (직접 고른 색은 그대로)');};$('schk2').onclick=()=>$('sChk').click();$('scbEnd').onclick=()=>$('sChk').click();$('scbReset').onclick=()=>chkReset('s');$('sChk').onclick=()=>{schk=!schk;ssel=null;renderSch();toast(schk?'연결 체크: 브레드보드에 실제로 이은 선을 누르면 ✓ 표시가 붙어요 · 아직 안 이은 선은 점선이에요':'연결 체크를 껐어요 · ✓ 표시는 그대로 남아요');};$('sFit').onclick=schFit;$('szi').onclick=()=>schZoom(1.25);$('szo').onclick=()=>schZoom(1/1.25);$('sfit2').onclick=schFit;
-  const sFlowUI=()=>{$('sFlow').setAttribute('aria-pressed',schFlowOn);$('sFlow').classList.toggle('pri',schFlowOn);};sFlowUI();
-  $('sFlow').onclick=()=>{schFlowOn=!schFlowOn;store.set('schFlow',schFlowOn);sFlowUI();if(!schFlowOn)schFlowClear();renderSch();toast(schFlowOn?'신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요 · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우':'신호 흐름을 껐어요');};
+  const sFlowUI=()=>{for(const id of ['sFlow','pFlow']){const b=$(id);if(b){b.setAttribute('aria-pressed',schFlowOn);b.classList.toggle('pri',schFlowOn);}}};sFlowUI();
+  $('sFlow').onclick=()=>{schFlowOn=!schFlowOn;store.set('schFlow',schFlowOn);sFlowUI();if(!schFlowOn){schFlowClear();if(typeof pcbFlowClear==='function')pcbFlowClear();}renderSch();if(VM==='pcb')renderPcb();toast(schFlowOn?'신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요 · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우':'신호 흐름을 껐어요');};
   $('sToBB').onclick=schToBoard;$('sFromBB').onclick=boardToSch;$('sErc').onclick=openERC;$('sAnno').onclick=schAnnotate;
   $('ercX').onclick=()=>{$('ercDlg').hidden=true;};$('ercDlg').addEventListener('pointerdown',e=>{if(e.target===$('ercDlg'))$('ercDlg').hidden=true;});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ercDlg').hidden){e.stopImmediatePropagation();$('ercDlg').hidden=true;}},true);
@@ -9378,7 +9399,7 @@ function renderPcb(){const g=pcbSvg();if(!g||VM!=='pcb')return;g.classList.toggl
   if(pbox){const x0=Math.min(pbox.a.x,pbox.b.x),y0=Math.min(pbox.a.y,pbox.b.y);s+=`<rect class="pbox" x="${r3(x0)}" y="${r3(y0)}" width="${r3(Math.abs(pbox.b.x-pbox.a.x))}" height="${r3(Math.abs(pbox.b.y-pbox.a.y))}"/>`;}
   // 넷 이름 풍선
   if(phover&&phover.type==='pad'){const q=phover.q;s+=`<g class="ptip" transform="translate(${q.x} ${q.y-q.r-.6})"><text>${esc(q.P.ref+' '+pinLabel(q)+' · '+(q.name||'안 씀'))}</text></g>`;}
-  g.innerHTML=s;renderPcbSide(C,E);pcbStatus(C,E);}
+  g.innerHTML=s;g.appendChild(pcbFlowG());if(PFL.C!==C){if(pdrag||pbox||proute){PFL.m.innerHTML='';PFL.sig='';}else pcbFlowRun(true);}renderPcbSide(C,E);pcbStatus(C,E);}
 function pcbStatus(C,E){const bad=E.filter(e=>e.k==='bad').length;$('pStat').textContent=`${PCB.nl}층 · 부품 ${C.fps.length} · 선 ${PCB.tr.length} · 비아 ${PCB.vias.length} · 안 이음 ${C.rats.length} · 오류 ${bad}`;
   $('pStat').className='pstat'+(bad?' bad':C.rats.length?' warn':' ok');
   $('pLayer').textContent=LSHORT[player]||player;$('pStackN').textContent=`${PCB.nl}층`;$('pLayer').closest('button').dataset.l=player;{const d=$('pLayer').closest('button').querySelector('.ldot');if(d)d.style.background=PCOL[player];}
@@ -9738,6 +9759,56 @@ function pUp(e){pptrs.delete(e.pointerId);if(ppan&&ppan.pinch){if(pptrs.size<2)p
   if(pdrag&&pdrag.group){if(pdrag.moved)pCommit();pdrag=null;return;}
   if(ppan){if(ppan.click){if(ptool==='place')pcbPlaceAt(pcbPt(e));else if(ptool==='route'&&e.pointerType==='touch')routeClick(pcbPt(e));else if(psel){psel=null;renderPcb();}}ppan=null;}}
 function setPTool(t){ptool=t;if(t!=='place')pplace=null;if(t!=='route'&&proute)routeStop();pmsg=t==='route'?'배선: 패드를 눌러 시작 → 꺾을 곳마다 누르기 → 다른 패드를 누르면 끝 · V: 층 바꾸기 · Esc: 끝내기':t==='erase'?'지우개: 선·비아를 누르거나 문질러서 지워요 · 두 손가락으로 화면 이동 · Esc: 선택 도구로':'';renderPcb();pcbHint();}
+/* ── PCB 신호 흐름: PCB는 회로도와 같은 회로라서 회로도 계산 값(패드 = 회로도 핀)으로 구리 선 위에 흐름을 그린다 ──
+   구리 선·비아·아직 안 이은 연결(노란 점선)을 따라 움직이는 패드(칩 출력·클럭·전원 입력)에서 받는 패드 쪽으로 */
+const PFL={g:null,m:null,fl:[],raf:0,lv:new Map(),out:new Map(),C:null,G:null,sig:'',t:0};
+function pcbFlowG(){if(!PFL.g){const NS='http://www.w3.org/2000/svg';PFL.g=document.createElementNS(NS,'g');PFL.g.setAttribute('pointer-events','none');PFL.m=document.createElementNS(NS,'g');PFL.g.appendChild(PFL.m);}return PFL.g;}
+function pcbFlowClear(){PFL.fl=[];PFL.sig='';if(PFL.g){PFL.g.innerHTML='';PFL.g.appendChild(PFL.m);PFL.m.innerHTML='';}}
+// 구리 그래프(패드 p·선 s·비아 v·안 이은 연결 r): 모양이 바뀔 때만 다시 만든다
+function pcbFlowGraph(C){if(PFL.C===C&&PFL.G)return PFL.G;const adj=new Map(),lk=(a,b,c,pt)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push([b,c,pt]);},both=(a,b,ca,cb,pt)=>{lk(a,b,cb,pt);lk(b,a,ca,pt);};
+  const T=PCB.tr;
+  T.forEach((s,j)=>{for(const e of [s.a,s.b]){C.pads.forEach((q,i)=>{if(dPtPad(e,q)<=1e-6)both('p'+i,'s'+j,0,1,e);});
+      PCB.vias.forEach((v,i)=>{if(Math.hypot(e.x-v.x,e.y-v.y)<=VIAD/2+1e-6)both('v'+i,'s'+j,0,1,e);});
+      T.forEach((t,k)=>{if(k!==j&&t.l===s.l&&dPtSeg(e,t.a,t.b)<=Math.min(s.w,t.w)/2+1e-6)both('s'+j,'s'+k,1,1,e);});}});
+  C.rats.forEach((r,i)=>{const a=C.pads.indexOf(r.a),b=C.pads.indexOf(r.b);both('p'+a,'r'+i,0,1,r.a);both('p'+b,'r'+i,0,1,r.b);});
+  PFL.C=C;PFL.G={adj};return PFL.G;}
+// 패드 → 회로도 줄·레벨
+function pcbPadNet(q){const p=q.P.p;if(!p||typeof q.k!=='number'||!SIM_S.net)return null;return SIM_S.net.net(p.id,p.t==='seg7'&&q.k===7?2:q.k);}
+function pcbFlowState(C){const lv=new Map(),sn=new Map();
+  C.pads.forEach(q=>{if(q.net<0)return;const n=pcbPadNet(q);if(n==null)return;if(!sn.has(q.net))sn.set(q.net,n);const v=SIM_S.lvl.get(n);if(v!==undefined&&v!==Z&&!lv.has(q.net))lv.set(q.net,v);});
+  const pw=new Set(C.names.map((nm,i)=>nm==='VCC'||nm==='GND'?i:-1).filter(i=>i>=0));
+  return{lv,sn,pw};}
+// 방향·깊이: 움직이는 패드에서 출발
+function pcbFlowDirs(C,G){const src=[],dep=new Map(),via=new Map(),drv=new Map();
+  C.pads.forEach((q,i)=>{if(q.net<0)return;const p=q.P.p;if(q.P.key==='pwr'||(p&&typeof q.k==='number'&&drvPin(p,q.k))){src.push('p'+i);if(p&&(p.t==='ic'||p.t==='gate')){if(!drv.has(q.net))drv.set(q.net,[]);if(!drv.get(q.net).includes(q.P))drv.get(q.net).push(q.P);}}});
+  flowBFS(G.adj,src,dep,via);
+  C.pads.forEach((q,i)=>{if(q.net>=0&&!dep.has('p'+i)&&G.adj.has('p'+i))flowBFS(G.adj,['p'+i],dep,via);});
+  const segs=[],max=new Map(),add=(id,a,b,net,w,isRat)=>{const k=dep.get(id);if(k==null)return;const c=via.get(id),rev=c&&Math.hypot(c.x-b.x,c.y-b.y)<Math.hypot(c.x-a.x,c.y-a.y);
+    const o=Math.max(0,k-1);segs.push({id,a:rev?b:a,b:rev?a:b,net,w,o,rat:isRat});max.set(net,Math.max(max.get(net)||1,o+1));};
+  PCB.tr.forEach((s,j)=>add('s'+j,s.a,s.b,C.trNet[j],s.w,false));
+  C.rats.forEach((r,i)=>add('r'+i,r.a,r.b,r.net,.3,true));
+  return{segs,max,drv};}
+function pcbFlowRun(force){const g=pcbSvg();if(!g||VM!=='pcb')return;if(!schFlowOn||!SCH.power){if(PFL.sig)pcbFlowClear();return;}
+  const C=pcalc();if(!C.fps.length)return;schSettle();const G=pcbFlowGraph(C),S_=pcbFlowState(C);
+  const chg=new Map(),chips=[];
+  for(const [n,v] of S_.lv){const seen=PFL.lv.has(n),pv=PFL.lv.get(n);if(seen&&pv!==v)chg.set(n,v);}
+  for(const n of PFL.lv.keys())if(!S_.lv.has(n))PFL.lv.delete(n);for(const [n,v] of S_.lv)PFL.lv.set(n,v);
+  for(const P of C.parts){const p=P.p;if(!p||(p.t!=='ic'&&p.t!=='gate'))continue;const o=srt(p).out,k=o?o.join(','):'',pk=PFL.out.get(P.key);PFL.out.set(P.key,k);if(pk!==undefined&&pk!==k&&o)chips.push(P);}
+  const sig=[...S_.lv].map(x=>x.join(':')).join(',')+'|'+PCB.tr.length+'|'+C.rats.length;
+  if(!force&&!chg.size&&!chips.length&&sig===PFL.sig&&PFL.C===C)return;
+  const D=pcbFlowDirs(C,G);PFL.sig=sig;
+  // 흐름 점(늘 흐름)
+  let m='';for(const x of D.segs){if(S_.pw.has(x.net))continue;const v=S_.lv.get(x.net);if(v!==Hh&&v!==L)continue;
+    m+=`<line class="pfm" x1="${x.a.x}" y1="${x.a.y}" x2="${x.b.x}" y2="${x.b.y}" style="stroke:${pFlowCol(v)};stroke-width:${r3(Math.max(.32,Math.min(.6,x.w*.9)))};${flowDelay(700)}"/>`;}
+  pcbFlowG();PFL.m.innerHTML=m;
+  if(!chg.size&&!chips.length)return;
+  const info=new Map();for(const [n] of chg)info.set(n,{max:D.max.get(n)||1,drv:D.drv.get(n)||[]});
+  const padNet=new Map();C.pads.forEach(q=>{if(q.net>=0)padNet.set(q.P.key+'#'+q.k,q.net);});
+  const st=flowStages(info,P=>{const o=srt(P.p).out||[];return schPinsOf(P.p).filter(k=>o[k]===undefined||o[k]===Z).map(k=>padNet.get(P.key+'#'+k)).filter(x=>x!=null);});
+  let end=1;for(const [n,I] of info)end=Math.max(end,st.get(n)+I.max);
+  const items=D.segs.filter(x=>chg.has(x.net)).map(x=>({id:x.id,d:`M${x.a.x} ${x.a.y}L${x.b.x} ${x.b.y}`,rev:false,at:st.get(x.net)+x.o,v:chg.get(x.net)}));
+  const ch=chips.map(P=>{const f=C.fps.find(f=>f.key===P.key);if(!f)return null;let at=1e9;for(const [n,I] of info)if(I.drv.includes(P))at=Math.min(at,st.get(n));return{p:P,box:fpBox(f,P.D),at:at===1e9?0:at};}).filter(Boolean);
+  flowLaunch(PFL,PFL.g,items,ch,end,{w:.55,glow:1.5,dot:.5,ds:.22,pad:.5,cw:.3,rx:.6,hop:110,col:pFlowCol});}
 function pcbHint(){if(VM!=='pcb')return;$('hint').innerHTML=pmsg?esc(pmsg):'<b>PCB</b> · [부품](A)으로 바로 놓기 · 왼쪽 위 막대로 층별 보기(0: 모든 층, 1~6: 층) · 부품을 끌어 옮기기 · 빈 곳을 끌면 범위 선택(Shift: 더하기) → 끌어서 함께 옮기기 · E: 지우개 · R: 돌리기 · [배선](T)으로 패드끼리 잇기 · [자동 배선]으로 한 번에 · 노란 점선 = 아직 안 이은 연결 · 패드에 커서를 올리면 연결 이름이 보여요';}
 function pcbEnter(){pcache=null;   // 브레드보드·회로도에서 연결이 바뀌었을 수 있다
   if(!pcbEnter.seen){pcbEnter.seen=true;if(window.innerWidth<760){$('pside').hidden=true;$('pSide').setAttribute('aria-pressed','false');}}const n=pcbSync();requestAnimationFrame(()=>{if(!pcbEnter.fitted||n===PCB.fps.length){pcbEnter.fitted=true;pcbFit();}else renderPcb();});pcbHint();
@@ -9780,9 +9851,11 @@ function pcbEnter(){pcache=null;   // 브레드보드·회로도에서 연결이
     if(e.key==='Escape'){if(ptool==='place'){setPTool('select');return;}if(proute)routeStop();else if(ptool!=='select')setPTool('select');else if(psel){psel=null;renderPcb();}return;}
     if(e.key==='Enter'&&proute){routeStop();return;}
     if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();pDel();return;}
-    if(k==='r')pRot();else if(k==='t'||k==='w')setPTool('route');else if(k==='s'||k==='v'&&!proute)setPTool('select');else if(k==='e')setPTool('erase');
+    if(k==='o'){toggleSlow();return;}if(k==='r')pRot();else if(k==='t'||k==='w')setPTool('route');else if(k==='s'||k==='v'&&!proute)setPTool('select');else if(k==='e')setPTool('erase');
     if(/^[0-9]$/.test(k)){const LS=pLayers();if(k==='0')pSetView('all');else if(LS[+k-1])pSetView(LS[+k-1]);return;}
     if(k==='v'&&proute)routeVia();else if(k==='l'){if(proute&&(proute.n||proute.pts.length>1))routeVia();else pNextLayer();if(pview!=='all'&&pSig().includes(player))pview=player;renderPcb();}else if(k==='f')pcbFit();else if(k==='a'){e.preventDefault();openParts();}},true);
+  $('pFlow').onclick=()=>$('sFlow').click();
+  setInterval(()=>{if(VM!=='pcb'||!schFlowOn||!SCH.power||document.hidden||pdrag||pbox||proute)return;const t=performance.now();if(!SCH.parts.some(p=>p.t==='clk')&&t-PFL.t<400)return;PFL.t=t;pcbFlowRun();},50);
   window.addEventListener('resize',()=>{if(VM==='pcb')renderPcb();});
   pcbLoad(store.get('pcb',null));})();
 /* 파일·저장본에 PCB가 있으면 불러오고, 없으면 빈 PCB(다음에 PCB 화면을 열 때 회로도에서 새로 만든다) */
