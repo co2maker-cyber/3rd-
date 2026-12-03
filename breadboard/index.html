@@ -5665,7 +5665,8 @@ function truthTable(d){const ins=d.gates[0].ins.map(p=>p.replace(/^\d/,'')),k=in
   if(k>4)return`<p class="desc" style="margin-top:8px">진리표: 입력이 모두 1일 때만 Y = 0, 나머지는 모두 Y = 1 (Y = ${esc(d.expr)})</p>`;
   for(let i=0;i<(1<<k);i++){const v=[...Array(k)].map((_,j)=>(i>>(k-1-j))&1);rows.push([...v,d.fn(...v)]);}
   return`<div class="tt"><h3 style="margin:10px 0 4px">진리표</h3><table><thead><tr>${ins.map(n=>`<th>${n}</th>`).join('')}<th>Y</th></tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
-function helpHTML(){return`<h3>사용법</h3>${(window.LANGNOW||'ko')!=='ko'?`<p class="desc">자세한 사용법은 아직 한국어로만 있어요.</p>`:''}<ol class="help">
+function helpHTML(){const L_=window.LANGNOW||'ko',HT=typeof HELP_TR!=='undefined'&&HELP_TR[L_];if(HT)return`<h3>사용법</h3><ol class="help">${HT.b}</ol>${HT.l.replace('{LIC}',typeof licLine==='function'?licLine():'')}`;
+  return`<h3>사용법</h3>${L_!=='ko'?`<p class="desc">자세한 사용법은 아직 한국어로만 있어요.</p>`:''}<ol class="help">
 <li>도구 막대의 <b>[부품 고르기]</b>에서 <b>IC</b>를 고르고 보드 아무 데나 누르면 칩이 가운데 홈에 꽂혀요. 누른 자리가 다른 부품과 겹치면 가장 가까운 빈자리에 자동으로 놓여요. 부품 고르기 창에서 부품을 두 번 누르면 보드를 누르지 않아도 빈자리에 놓여요. 1번 핀은 왼쪽 아래(홈 쪽 점)예요.</li>
 <li><b>전선</b> 도구로 구멍 두 개를 차례로 눌러 연결해요. a~e, f~j 는 세로 다섯 구멍끼리 안에서 이어져 있고, 맨 위·아래 레일은 가로로 이어져 있어요.</li>
 <li>모든 IC는 <b>VCC를 + 레일</b>, <b>GND를 − 레일</b>에 연결해야 동작해요.</li>
