@@ -395,6 +395,8 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .warns li.ok::before{content:"✓";background:var(--ok)}
 .warns li.info::before{content:"i";background:var(--accent)}
 .olist{display:flex;flex-direction:column}
+.bombox{margin-bottom:8px}.bombox summary{display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 0}.bombox summary .btn{margin-left:auto;font-size:11.5px;padding:2px 8px}
+.bom{width:100%;border-collapse:collapse;font-size:12px}.bom th{white-space:nowrap;text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:3px 4px}.bom td{border-bottom:1px solid var(--line);padding:3px 4px;vertical-align:top}.bom td:first-child{white-space:nowrap}.bom td small{display:block;color:var(--muted);font-size:10.5px}.bom td.n{text-align:right;font-family:var(--mono);font-weight:700}.bom td.r{font-family:var(--mono);font-size:11px;color:var(--muted);word-break:break-word}
 .ordp{grid-area:canvas;justify-self:end;align-self:start;position:relative;z-index:8;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);margin:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.35);overflow:hidden;display:flex;flex-direction:column}
 .ordp[hidden]{display:none}.ordp .pane{overflow:auto;min-height:0;padding:0 8px 8px}.ordtt{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line2)}.ordtt b{flex:1}
 .app:has(#dock:not([hidden])) .ordp{margin-right:min(380px,calc(100% - 20px))}.app.pcb .ordp,.app.sch .ordp{display:none}
@@ -674,6 +676,7 @@ select.ex.lang{max-width:110px;height:28px}
         <option value="scope">⑩ 계측기: 함수 발생기 + RC 회로를 오실로스코프로 보기</option>
         <option value="ls90">⑦ 10진 카운터 (74LS90 → 74LS47 → 7세그)</option>
         <option value="cnt555">⑪ 555 클럭 → 74LS193 업/다운 카운터(푸시 버튼으로 방향) → 7세그먼트 2개에 0~15 숫자 (74LS139·83·47)</option>
+        <option value="hct">⑫ 74HC와 74HCT 입력 문턱 비교: 가변저항으로 입력 전압을 바꾸면 2.0~3.5V에서는 74HCT만 HIGH로 읽어요</option>
         <optgroup label="LED · 표시 소자">
         <option value="ledpk">Ⓛ1 낱개 LED 모양 14가지 · 렌즈 4가지 (켜짐·꺼짐 비교)</option>
         <option value="ledfn">Ⓛ2 다색·기능 내장 LED (점멸·양극성·2색·RGB 색 섞기·스마트)</option>
@@ -855,7 +858,7 @@ select.ex.lang{max-width:110px;height:28px}
     </div>
     <section class="pane" id="info"></section>
     <section class="pane" id="paneWarn" hidden><ul class="warns" id="warns"></ul></section>
-    <section class="pane" id="paneObj" hidden><div class="olist" id="objlist"></div></section>
+    <section class="pane" id="paneObj" hidden><div id="bomBox" class="bombox"></div><div class="olist" id="objlist"></div></section>
   </aside>
 
   <aside class="ordp plcp" id="plcP" hidden aria-label="배치 모드">
@@ -3728,7 +3731,7 @@ const capPol=c=>c.dk?CAPDK[c.dk][1]===1:c.farad>=1e-6;
 /* ── 74HC 빠진 번호 채우기 + 74HCT 판 ──
    74HC: 74LS와 핀 배치·동작이 같은 CMOS 판(떠 있는 입력은 X). 74LS46·47·48(높은 전압 표시 드라이버)은 CMOS 판이 없어 뺀다.
    74HCT: 74HC와 같은 CMOS 칩이지만 입력 문턱이 TTL과 같다(0.8V / 2.0V). fam으로 입력 문턱을 고른다(시뮬레이션 g) */
-['03','05','07','09','75','76','83','90','93','174'].forEach(n=>{if(CHIPS['74LS'+n]&&!CHIPS['74HC'+n]){hcClone('74LS'+n,'74HC'+n);const d=CHIPS['74HC'+n],f=t=>t.replace(/74LS(\d)/g,'74HC$1').replace(/오픈 컬렉터/g,'오픈 드레인');d.title=f(d.title);d.desc=f(d.desc);}});
+['03','05','07','09','75','76','83','90','93','174'].forEach(n=>{if(CHIPS['74LS'+n]&&!CHIPS['74HC'+n]){hcClone('74LS'+n,'74HC'+n);const d=CHIPS['74HC'+n];d.late=1;const f=t=>t.replace(/74LS(\d)/g,'74HC$1').replace(/오픈 컬렉터/g,'오픈 드레인');d.title=f(d.title);d.desc=f(d.desc);}});
 const HCN=' 74HC(CMOS)는 입력 문턱이 전원 전압에 비례해요(5V에서 1.5V 아래 LOW, 3.5V 위 HIGH, 그 사이는 정해지지 않음). 입력을 비워 두면 값이 정해지지 않으니 꼭 연결하세요.';
 const HCTN=' 74HCT는 74HC와 같은 CMOS 칩이지만 입력 문턱이 TTL과 같아요(0.8V 아래 LOW, 2.0V 위 HIGH). 그래서 74LS 출력이나 5V TTL 신호를 그대로 받을 수 있어요. 출력은 74HC처럼 0V~5V까지 꽉 차게 나오고, 비워 둔 입력은 74HC처럼 값이 정해지지 않아요.';
 Object.keys(CHIPS).filter(n=>/^74HC\d/.test(n)).forEach(n=>{const h=CHIPS[n];h.fam='hc';if(['14','132'].includes(n.slice(4)))h.schm=true;   // 슈미트 입력은 문턱 사이에서도 이전 값을 지킴 → 기존 2.5V 판정 그대로
@@ -5671,7 +5674,7 @@ function helpHTML(){return`<h3>사용법</h3>${(window.LANGNOW||'ko')!=='ko'?`<p
 <li><b>지우기</b>: 부품을 선택하고 <kbd>Delete</kbd>, 선택하면 뜨는 막대의 [삭제], 오른쪽 클릭 메뉴, 또는 <b>지우개</b>(<kbd>E</kbd>)로 누르거나 문질러서 지워요.</li>
 <li><b>전선</b>: 선택 도구에서 빈 구멍을 누른 채 다른 구멍까지 끌면 그려져요. <b>끌고 간 길을 따라</b> 전선이 가로·세로로 반듯하게 놓이고(곧게 끌면 직선), 이미 있는 전선과 같은 길이면 옆으로 비켜 놓여요. 터치 화면에서는 [전선] 도구를 고른 뒤 구멍에서 끌면 돼요. 같은 줄에서 겹치는 전선은 저절로 비켜 가서 경로가 하나하나 보여요. <b>꺾기</b>: 전선 도구로 그리는 도중에 구멍 사이 빈 곳을 누르면 거기서 꺾이고, 다 그린 전선은 골라서 가운데 점선 동그라미를 끌면 꺾여요(더블클릭해도 돼요). 꺾는 점(흰 네모)은 끌어서 옮기고, 더블클릭하거나 다시 일직선에 놓으면 없어져요.</li>
 <li><b>여러 개</b>: 보드 밖 빈 곳을 끌어 범위 선택, <kbd>Shift</kbd>+클릭으로 더하기, <kbd>Ctrl</kbd>+<kbd>A</kbd> 모두 선택. 방향키로 한 칸씩 옮기고 <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd>/<kbd>D</kbd>로 복사·붙여넣기·복제해요.</li>
-<li>도구 막대의 <b>[점검]</b>은 회로에서 찾은 문제를, <b>[객체]</b>는 보드에 있는 부품 목록을 창으로 보여 줘요. [파일 배치]로 회로도 사진이나 부품 목록을 올리면 자동으로 배치해요.</li>
+<li>도구 막대의 <b>[점검]</b>은 회로에서 찾은 문제를, <b>[객체]</b>는 보드에 있는 부품 목록을 창으로 보여 줘요. 창 맨 위의 <b>사용된 부품 목록</b>은 같은 부품끼리 묶은 수량·이름표(전선은 색별 가닥 수와 길이, 브레드보드·계측기 포함)이고 [CSV로 받기]로 엑셀에서 열 수 있어요. [파일 배치]로 회로도 사진이나 부품 목록을 올리면 자동으로 배치해요.</li>
 <li><b>브레드보드 추가</b>: 도구 막대의 [브레드보드 추가]에서 종류를 골라요. 보드는 가장자리나 가운데 홈을 끌거나, [보드 이동] 도구(M)로 아무 데나 끌면 꽂힌 부품과 함께 옮겨져요. 이름표를 누르면 종류 바꾸기·<b>90° 돌리기</b>(세로로 세우기)·삭제 메뉴가 떠요. 끌 때 5px씩 움직이고, Alt를 누른 채 끌면 1px씩 자유롭게 놓여요. 보드끼리 딱 붙여 놓을 수 있고, 전선으로 이어도 돼요.</li>
 <li><b>아두이노 호환 보드</b>: [부품 고르기] → [아두이노 호환 보드]. Nano·MKR 폼팩터는 브레드보드 가운데 홈을 걸쳐 꽂히고(Nano 600mil은 c·h줄, MKR 800mil은 b·i줄), UNO·Mega 폼팩터는 실제 크기로 보드 밖에 놓여요 — 헤더 단자에서 구멍까지 끌면 점퍼선이 생겨요. USB(기본 꽂음)나 VIN으로 켜지면 5V·3V3 핀에서 전원이 나와요. 3.3V 보드 핀에 5V가 걸리면 빨간 경고가 떠요. 예제 ⓐ1.</li>
 <li><b>스펙트럼 분석기</b>: [계측기·전원]에서 놓고 RF IN 단자를 재고 싶은 구멍에 이어요. [신호 찾아 맞추기]를 누르면 가장 센 신호가 보이게 주파수를 맞춰요. 예제 Ⓟ11.</li>
@@ -5728,7 +5731,8 @@ function itemBtn([k,b,sm,kb],ico){return`<button class="it" data-tool="${k}" ari
 const gIco=k=>`<svg width="30" height="16" viewBox="20 -10 64 30">${gateSVG(k,(k==='NOT'?[0,80]:[0,20,80]).map(x=>({x,y:30})),0,null,false).replace(/<rect[^>]*\/>/,'')}</svg>`;
 
 /* 부품 리본: 분류 탭 + 가로 목록 */
-const CATALOG=(()=>{const fam=d=>d.name.startsWith('74LS')?2:d.name.startsWith('74HCT')?1:d.name.startsWith('74HC')?0:3,sorted=Object.values(CHIPS).sort((a,b)=>(+chipNum(a.name)-+chipNum(b.name))||fam(a)-fam(b));
+const CATALOG=(()=>{const fam=d=>d.name.startsWith('74HCT')?3:d.name.startsWith('74LS')?1:d.name.startsWith('74HC')?(d.late?2:0):4,   // 같은 번호: 원래 있던 판 먼저, 나중에 채운 74HC·74HCT는 뒤로
+  sorted=Object.values(CHIPS).sort((a,b)=>(+chipNum(a.name)-+chipNum(b.name))||fam(a)-fam(b));
   const tabs=[{k:'basic',label:'도구·부품',items:[...TOOLS,...PARTS].map(t=>({t,ico:ICO[t[0]]}))},
     {k:'inst',label:'계측기·전원',items:[['psu','파워 서플라이','직류 전원 3채널 · −100 ~ 100V',''],['bat','건전지','1.5V ~ 9V',''],['fg','함수 발생기','3채널 · 구형·사인·삼각파 · 위상',''],['osc','오실로스코프','4채널 · 4분할 그래프 · 위상',''],['dmm','멀티미터','전압·전류·저항',''],['spa','스펙트럼 분석기','주파수별 신호 세기 (dBm)','']].map(t=>({t,ico:ICO[t[0]]}))},
     {k:'gates',label:'기본 게이트',items:Object.values(GATES).map(d=>({t:['gate:'+d.name,d.name,'Y = '+d.expr,''],ico:gIco(d.name)}))}];
@@ -6804,7 +6808,7 @@ $('dockX').onclick=closeDock;
 /* 객체 목록 */
 function compLoc(c){const hs=pinHoles(c);return c.t==='ic'||c.t==='seg7'?`${c.col}~${c.col+hs.length/2-1}열`:hs.join('–');}
 function renderObjs(){$('ocount').textContent=S.comps.length;$('sCount').textContent='부품 '+S.comps.length;
-  if(tab!=='obj')return;
+  if(tab!=='obj')return;renderBom();
   $('objlist').innerHTML=S.comps.length?[...S.comps].sort((a,b)=>(a.t==='wire')-(b.t==='wire')).map(c=>{let dot='transparent';
     if(c.t==='ic')dot=!S.power?'var(--zz)':rt(c).pw?'var(--ok)':'var(--bad)';else if(c.t==='led')dot=(SIM.led.get(c.id)||{}).lit?(LEDC[c.color]||LEDC.red)[0]:'transparent';
     else if(c.t==='wire')dot=c.color;else if(c.t==='sw')dot=c.on?'var(--ok)':'var(--zz)';
@@ -6813,6 +6817,27 @@ function renderObjs(){$('ocount').textContent=S.comps.length;$('sCount').textCon
   $('objlist').querySelectorAll('[data-oid]').forEach(b=>{b.onclick=e=>{const id=+b.dataset.oid;if(e.shiftKey){const n=new Set(SEL);n.has(id)?n.delete(id):n.add(id);setSelIds([...n]);}else sel={type:'comp',id};render();renderInfo();};
     b.ondblclick=()=>{const c=compById(+b.dataset.oid);const hs=pinHoles(c).map(id=>HOLES.get(id));const mx=hs.reduce((a,h)=>a+h.x,0)/hs.length,my=hs.reduce((a,h)=>a+h.y,0)/hs.length;
       view.s=Math.max(view.s,1.6);view.x=mx-cw()/view.s/2;view.y=my-ch()/view.s/2;applyView();};});}
+/* 사용된 부품 목록(장보기 목록): 같은 종류·값·모양끼리 묶어 수량과 이름표. 브레드보드·계측기·전선(색별 가닥 수·길이)도 함께 */
+/* 전선 색 이름: 이름이 붙은 색 중 가장 가까운 것 */
+function wColName(c){if(!c)return'기본';if(WCOLN[c])return WCOLN[c];const rgb=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h);return m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)):null;},a=rgb(c);if(!a)return c;
+  let best=c,bd=1e9;for(const [h,n] of [...Object.entries(WCOLN),...SWCOL.filter(x=>x[0])])if(n){const b=rgb(h);if(!b)continue;const d=a.reduce((s,v,i)=>s+(v-b[i])**2,0);if(d<bd){bd=d;best=n.split(/[ (:]/)[0];}}return best;}
+function bomList(){const g=new Map(),nat=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}),put=(cat,val,pkg,ref,n)=>{const k=cat+'|'+val+'|'+pkg;if(!g.has(k))g.set(k,{cat,val,pkg,qty:0,refs:[]});const r=g.get(k);r.qty+=n||1;if(ref)r.refs.push(ref);};
+  const CATN={ic:'IC',seg7:'표시 소자',led:'LED',led3:'LED',res:'저항',cap:'커패시터',sw:'스위치',btn:'스위치',gate:'게이트',clk:'클럭',px:'부품'};
+  for(const B of S.boards)put('브레드보드',BTYPES[B.type].name,BTYPES[B.type].holes,'보드 '+B.id);
+  let wl=new Map();
+  for(const c of S.comps){if(c.t==='wire'){const L=wirePts(c).filter(Boolean);let d=0;for(let i=1;i<L.length;i++)d+=Math.hypot(L[i].x-L[i-1].x,L[i].y-L[i-1].y);const k=wColName(c.color);const w=wl.get(k)||{n:0,mm:0};w.n++;w.mm+=d*2.54/P;wl.set(k,w);continue;}
+    if(INST.has(c.t)){put('계측기',TNAME[c.t]||c.t,'',LBL.get(c.id));continue;}
+    let D;try{D=fpDef(c);}catch(e){D={val:compName(c),pkg:''};}let val=D.val;
+    if(c.t==='led')val=((LEDC[c.color||'red']||[])[1]||c.color)+' LED';if(c.t==='px'&&PX[c.kind].pot&&c.ohms)val+=' '+ohmTx(c.ohms);
+    const ex=[c.pw&&c.t==='res'&&c.pw!==.25?c.pw+'W':'',c.dk||'',c.cv?'코일 '+c.cv+'V':''].filter(Boolean).join(' · ');
+    put(c.t==='px'?(PX[c.kind].sub==='pot'?'가변저항':PX[c.kind].sub==='tr'?'트랜지스터':PX[c.kind].sub==='dio'?'다이오드':'부품'):CATN[c.t]||c.t,val+(ex?' ('+ex+')':''),D.pkg||'',LBL.get(c.id));}
+  for(const [k,w] of wl)put('점퍼선',k+' 전선','길이 합 약 '+(w.mm/10).toFixed(1)+'cm',null,w.n);
+  const ORD=['IC','게이트','표시 소자','LED','저항','가변저항','커패시터','다이오드','트랜지스터','스위치','클럭','부품','계측기','브레드보드','점퍼선'];
+  return[...g.values()].map(r=>(r.refs.sort(nat),r)).sort((a,b)=>(ORD.indexOf(a.cat)-ORD.indexOf(b.cat))||nat(a.refs[0]||a.val,b.refs[0]||b.val));}
+function bomCSV(){const q=v=>`"${String(v).replace(/"/g,'""')}"`,L=bomList();return'\ufeff'+'번호,분류,수량,부품·값,모양,이름표\n'+L.map((r,i)=>[i+1,r.cat,r.qty,r.val,r.pkg,r.refs.join(' ')].map(q).join(',')).join('\n')+'\n';}
+function renderBom(){const el=$('bomBox');if(!el)return;const L=bomList(),n=L.filter(r=>r.cat!=='점퍼선'&&r.cat!=='브레드보드').reduce((a,r)=>a+r.qty,0);
+  el.innerHTML=`<details open><summary><b>사용된 부품 목록</b> <span class="cnt">${n}개</span><button class="btn" id="bomCsv" title="부품 목록을 CSV(엑셀에서 열림)로 받아요">CSV로 받기</button></summary>`+(L.length?`<table class="bom"><thead><tr><th>분류</th><th>부품·값</th><th>수량</th><th>이름표</th></tr></thead><tbody>${L.map(r=>`<tr><td>${esc(r.cat)}</td><td>${esc(r.val)}${r.pkg?`<small>${esc(r.pkg)}</small>`:''}</td><td class="n">${r.qty}</td><td class="r">${esc(r.refs.join(' '))}</td></tr>`).join('')}</tbody></table>`:'<p class="desc">보드에 부품이 없어요.</p>')+'</details>';
+  const b=$('bomCsv');if(b)b.onclick=e=>{e.preventDefault();saveTextFile((curName||'회로')+'-부품목록.csv',bomCSV(),'text/csv','CSV 파일','.csv');};}
 document.querySelector('[data-tab="obj"]').addEventListener('click',()=>renderObjs());
 /* 라이브러리 검색 */
 
@@ -7084,7 +7109,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-03 · 74HC 빠진 번호 채우고 74HCT(TTL 입력 문턱) 56종 추가';
+const APP_VER='2026-12-03 · 74HCT 56종 + 예제 ⑫ 74HC vs 74HCT + 사용된 부품 목록(객체 창, CSV)';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -8583,6 +8608,15 @@ Object.assign(EXAMPLES,ICEX);
    방향(보드 2): 푸시 버튼 → 74LS74 1번 플립플롭(~1Q를 1D로 되돌려 누를 때마다 뒤집힘, 1Q = 1이면 내려 세기) → 2번 플립플롭이 클럭이 올라갈 때 받아 옮김(클럭이 HIGH일 때만 방향이 바뀌어 헛셈 없음)
    74LS00: ~CLK = NAND(CLK,CLK), UP = NAND(~2Q, ~CLK), DOWN = NAND(2Q, ~CLK) — 고르지 않은 쪽은 HIGH로 머물고 고른 쪽에만 클럭이 들어간다
    일의 자리 점(dp) = 클럭, 십의 자리 점 = 내려 세는 중 */
+// ⑫ 예제: 74HC vs 74HCT 입력 문턱. 가변저항 와이퍼(0~5V)를 74HC04와 74HCT04 입력에 똑같이 넣고, 인버터 두 번(→ 같은 값)으로 LED를 켠다.
+// 74HCT는 2.0V 위면 HIGH(TTL과 같음), 74HC는 3.5V 위여야 HIGH. 그 사이(예: 74LS 출력 HIGH 2.4~3.4V)에서는 74HCT만 확실히 켜진다. 멀티미터로 입력 전압을 본다
+EXAMPLES.hct=()=>{const K=ledKit(1),VR=K.px('pot9',1,'c',3,{pos:.56,taper:'B'});K.gnd(VR(0));K.vcc(VR(2));
+  const A=K.chip('74HC04',14,1),B=K.chip('74HCT04',32,1);K.pwr(A,CHIPS['74HC04']);K.pwr(B,CHIPS['74HCT04']);
+  const LA=K.led(1,24,{color:'green'}),LB=K.led(1,42,{color:'green'});K.gnd(LA.k);K.gnd(LB.k);
+  K.link(VR(1),A('1A'),0,'#E8B820');K.link(VR(1),B('1A'),0,'#E8B820');
+  for(const [P,L_] of [[A,LA],[B,LB]]){K.link(P('1Y'),P('2A'));K.link(P('2Y'),L_.a,330);for(const n of ['3A','4A','5A','6A'])K.gnd(P(n));}   // 안 쓰는 CMOS 입력은 GND로(떠 있으면 값이 정해지지 않음)
+  const out=K.fin(),w=K.hole(A('1A'));out.comps.push({t:'dmm',k:9,mode:'v',x:40,y:470},{t:'wire',pins:['@9:1',w],color:'#E5484D'},{t:'wire',pins:['@9:0',K.rail(1,'bn',3)],color:'#24282D'});
+  return out;};
 EXAMPLES.cnt555=()=>{const K=ledKit(3),T=K.chip('NE555',2,1),C=K.chip('74LS193',9,1),D=K.chip('74LS139',21,1),A=K.chip('74LS83',33,1);
   const F=K.chip('74LS74',10,2),N=K.chip('74LS00',22,2),B10=K.chip('74LS47',4,3),B1=K.chip('74LS47',16,3),L=K.seg7(3,30,true),Rg=K.seg7(3,37,true);
   for(const [P,n] of [[T,'NE555'],[C,'74LS193'],[D,'74LS139'],[A,'74LS83'],[F,'74LS74'],[N,'74LS00'],[B10,'74LS47'],[B1,'74LS47']])K.pwr(P,CHIPS[n]);
@@ -9658,6 +9692,7 @@ AI 회로	AI circuit	AI回路	AI 电路	Circuito IA
 ⑩ 계측기: 함수 발생기 + RC 회로를 오실로스코프로 보기	⑩ Instruments: function generator + RC circuit on an oscilloscope	⑩ 計測器: ファンクションジェネレータ + RC回路をオシロで観測	⑩ 仪器: 函数发生器 + RC 电路用示波器观察	⑩ Instrumentos: generador de funciones + circuito RC en el osciloscopio
 ⑦ 10진 카운터 (74LS90 → 74LS47 → 7세그)	⑦ Decade counter (74LS90 → 74LS47 → 7-seg)	⑦ 10進カウンタ (74LS90 → 74LS47 → 7セグ)	⑦ 十进制计数器 (74LS90 → 74LS47 → 七段)	⑦ Contador decimal (74LS90 → 74LS47 → 7 seg)
 ⑪ 555 클럭 → 74LS193 업/다운 카운터(푸시 버튼으로 방향) → 7세그먼트 2개에 0~15 숫자 (74LS139·83·47)	⑪ 555 clock → 74LS193 up/down counter (push button toggles direction) → 0–15 on two 7-seg digits (74LS139·83·47)	⑪ 555クロック → 74LS193 アップ/ダウンカウンタ(押しボタンで方向切替) → 7セグ2桁に0~15 (74LS139·83·47)	⑪ 555 时钟 → 74LS193 加/减计数器(按钮切换方向) → 两位七段显示 0~15 (74LS139·83·47)	⑪ Reloj 555 → contador ascendente/descendente 74LS193 (el pulsador cambia el sentido) → 0–15 en dos dígitos de 7 seg (74LS139·83·47)
+⑫ 74HC와 74HCT 입력 문턱 비교: 가변저항으로 입력 전압을 바꾸면 2.0~3.5V에서는 74HCT만 HIGH로 읽어요	⑫ 74HC vs 74HCT input thresholds: turn the pot — between 2.0 and 3.5 V only the 74HCT reads HIGH	⑫ 74HCと74HCTの入力しきい値比較: 可変抵抗で入力電圧を変えると2.0~3.5Vでは74HCTだけがHIGHと読みます	⑫ 74HC 与 74HCT 输入阈值比较: 转动电位器改变输入电压, 在 2.0~3.5V 之间只有 74HCT 读为 HIGH	⑫ Umbrales de entrada 74HC vs 74HCT: gira el potenciómetro — entre 2,0 y 3,5 V solo el 74HCT lee HIGH
 Ⓛ1 낱개 LED 모양 14가지 · 렌즈 4가지 (켜짐·꺼짐 비교)	Ⓛ1 14 single-LED shapes · 4 lenses (on vs off)	Ⓛ1 単体LEDの形14種 · レンズ4種 (点灯・消灯の比較)	Ⓛ1 14 种单颗 LED 外形 · 4 种透镜 (亮灭对比)	Ⓛ1 14 formas de LED · 4 lentes (encendido vs apagado)
 Ⓛ2 다색·기능 내장 LED (점멸·양극성·2색·RGB 색 섞기·스마트)	Ⓛ2 Multicolor & built-in-function LEDs (blink · bipolar · bicolor · RGB mixing · smart)	Ⓛ2 多色・機能内蔵LED (点滅・両極性・2色・RGB混色・スマート)	Ⓛ2 多色及功能内置 LED (闪烁·双极性·双色·RGB混色·智能)	Ⓛ2 LED multicolor y con funciones (parpadeo · bipolar · bicolor · mezcla RGB · inteligente)
 Ⓛ3 기판 표시등(CBI) · 패널 (가로 4연은 2진수로 세기)	Ⓛ3 Circuit board indicators (CBI) · panels (row of 4 counts in binary)	Ⓛ3 基板表示灯(CBI) · パネル (横4連で2進カウント)	Ⓛ3 板载指示灯(CBI) · 面板 (横排4连按二进制计数)	Ⓛ3 Indicadores de placa (CBI) · paneles (fila de 4 cuenta en binario)
