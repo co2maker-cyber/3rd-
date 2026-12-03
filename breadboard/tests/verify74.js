@@ -573,6 +573,8 @@ function inPage() {
     }
   });
 
+  // 74HC·74HCT는 같은 번호의 74LS(또는 74HC)와 핀 배치·동작이 같다(데이터시트 공통) → 같은 기준 모델로 검사
+  for (const n of Object.keys(CHIPS)) { const m = /^74(HCT|HC|LS)(\d+)$/.exec(n); if (!m || REF[n]) continue; const r = REF['74HC' + m[2]] || REF['74LS' + m[2]]; if (r) REF[n] = r; }
   /* ───────────── run ───────────── */
   const norm = s => String(s).replace(/\s/g, '');
   // LED 표시 소자(disp)와 표시 소자 드라이버(ledcat)는 74계열이 아닌 표시용 부품이라 74계열 기준 모델 검사에서 뺀다(브라우저 UI 시험에서 따로 확인)
@@ -589,7 +591,7 @@ function inPage() {
     if (gp !== r.gnd) res.pin.push(`supply −: datasheet pin ${r.gnd}, simulator uses pin ${gp} (${d.gnd})`);
     const outsHave = [...d.outs].map(n => d.idx[n] + 1).sort((a, b) => a - b).join(','), outsWant = [...r.outs].sort((a, b) => a - b).join(',');
     if (outsHave !== outsWant) res.pin.push(`output pin set: datasheet {${outsWant}}, simulator outs {${outsHave}}`);
-    const wantTtl = /^74LS/.test(name); if (/^(74HC|CD)/.test(name) && d.ttl) res.pin.push('CMOS part is flagged ttl (floating input would read HIGH)'); if (wantTtl && !d.ttl) res.pin.push('74LS part is not flagged ttl (floating input should read HIGH)');
+    const wantTtl = /^74LS/.test(name); if (/^(74HC|74HCT|CD)/.test(name) && d.ttl) res.pin.push('CMOS part is flagged ttl (floating input would read HIGH)'); if (wantTtl && !d.ttl) res.pin.push('74LS part is not flagged ttl (floating input should read HIGH)');
     // function
     const sig = d.pins.map((_, i) => i + 1).filter(p => p !== r.vcc && p !== r.gnd && !(r.ioPins || []).includes(p));
     const T = { d, ev: mkEv(d), sig, note: m => res.notes.push(m), sub(title, tag, fn) { const s = { title, tag, n: 0, msgs: [] }; res.subs.push(s); try { fn(m => { if (s.n++ < 4) s.msgs.push(m); }); } catch (e) { s.n++; s.msgs.push('EXCEPTION: ' + (e && e.stack || e)); } } };

@@ -1569,6 +1569,7 @@ B 형식으로 만들게 할 때는 이것도 덧붙이세요.
 
 `이름 | 1번 핀부터 순서대로의 핀 이름`. `~`가 붙은 핀은 Low일 때 동작해요. A 형식에서는 번호 대신 이 이름을 써도 돼요.
 (표시 소자·드라이버는 이 CAD가 자체로 정한 핀 배치예요.)
+`74HCT…`와 표에 없는 `74HC…`는 같은 번호의 `74HC`·`74LS` 줄과 핀 순서가 같아요(예: `74HCT00` = `74HC00`, `74HC174` = `74LS174`).
 
 | 이름 | 핀 | 핀 순서 (1 → n) |
 |---|---|---|
@@ -3724,12 +3725,23 @@ document.addEventListener('pointerdown',e=>{const el=$('valPop');if(el&&!el.cont
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeValPop();});
 const capPol=c=>c.dk?CAPDK[c.dk][1]===1:c.farad>=1e-6;
 
+/* ── 74HC 빠진 번호 채우기 + 74HCT 판 ──
+   74HC: 74LS와 핀 배치·동작이 같은 CMOS 판(떠 있는 입력은 X). 74LS46·47·48(높은 전압 표시 드라이버)은 CMOS 판이 없어 뺀다.
+   74HCT: 74HC와 같은 CMOS 칩이지만 입력 문턱이 TTL과 같다(0.8V / 2.0V). fam으로 입력 문턱을 고른다(시뮬레이션 g) */
+['03','05','07','09','75','76','83','90','93','174'].forEach(n=>{if(CHIPS['74LS'+n]&&!CHIPS['74HC'+n]){hcClone('74LS'+n,'74HC'+n);const d=CHIPS['74HC'+n],f=t=>t.replace(/74LS(\d)/g,'74HC$1').replace(/오픈 컬렉터/g,'오픈 드레인');d.title=f(d.title);d.desc=f(d.desc);}});
+const HCN=' 74HC(CMOS)는 입력 문턱이 전원 전압에 비례해요(5V에서 1.5V 아래 LOW, 3.5V 위 HIGH, 그 사이는 정해지지 않음). 입력을 비워 두면 값이 정해지지 않으니 꼭 연결하세요.';
+const HCTN=' 74HCT는 74HC와 같은 CMOS 칩이지만 입력 문턱이 TTL과 같아요(0.8V 아래 LOW, 2.0V 위 HIGH). 그래서 74LS 출력이나 5V TTL 신호를 그대로 받을 수 있어요. 출력은 74HC처럼 0V~5V까지 꽉 차게 나오고, 비워 둔 입력은 74HC처럼 값이 정해지지 않아요.';
+Object.keys(CHIPS).filter(n=>/^74HC\d/.test(n)).forEach(n=>{const h=CHIPS[n];h.fam='hc';if(['14','132'].includes(n.slice(4)))h.schm=true;   // 슈미트 입력은 문턱 사이에서도 이전 값을 지킴 → 기존 2.5V 판정 그대로
+  
+  def(Object.assign({},h,{name:'74HCT'+n.slice(4),fam:'hct',ttl:false,outs:[...h.outs],roles:Object.assign({},h.roles),desc:h.desc+HCTN}));h.desc+=HCN;});
 const CATS=[['gate','게이트'],['ff','플립플롭·래치'],['shift','시프트 레지스터'],['cnt','카운터'],['mux','디코더·인코더·멀티플렉서'],['math','연산·비교'],['buf','버퍼'],['disp','7세그먼트 디코더'],['ledx','LED 표시 소자'],['timer','타이머']];
 const CATMAP={'00':'gate','02':'gate','04':'gate','08':'gate','10':'gate','11':'gate','14':'gate','20':'gate','21':'gate','27':'gate','30':'gate','32':'gate','86':'gate',
   '03':'gate','05':'gate','09':'gate','132':'gate','07':'buf','126':'buf','240':'buf','244':'buf',
   '74':'ff','75':'ff','76':'ff','112':'ff','175':'ff','73':'ff','109':'ff','273':'ff','373':'ff','374':'ff','164':'shift','165':'shift','194':'shift','595':'shift','163':'cnt','393':'cnt','42':'mux','148':'mux','158':'mux','83':'math','688':'math','90':'cnt','93':'cnt','161':'cnt','192':'cnt','193':'cnt','138':'mux','139':'mux','151':'mux','153':'mux','157':'mux',
   '283':'math','85':'math','125':'buf','4511':'disp','47':'disp','46':'disp','48':'disp','NE555':'timer'};
-const chipNum=n=>n.replace(/^(74HC|74LS|CD|NE)/,'');
+/* CMOS 칩 입력 문턱: 저항·커패시터를 거친(아날로그) 줄의 전압으로 LOW/HIGH/정해지지 않음(X)을 고른다. 74HC는 전원의 30%·70%, 74HCT는 TTL과 같은 0.8V·2.0V */
+function famLv(d,v,vcc){const vc=vcc==null?5:vcc,[lo,hi]=d.fam==='hct'?[0.8,2.0]:[0.3*vc,0.7*vc];return v<=lo?L:v>=hi?Hh:X;}
+const chipNum=n=>n.replace(/^(74HCT|74HC|74LS|CD|NE)/,'');
 Object.values(CHIPS).forEach(d=>d.cat=d.disp||d.ledcat?'ledx':CATMAP[chipNum(d.name)]||CATMAP[d.name]||'gate');
 const SEG7PINS=['e','d','COM','c','dp','b','a','COM','f','g'];
 /* 단독 기본 게이트 (전원 연결 없이 동작하는 이상적인 게이트 모듈) */
@@ -4320,8 +4332,8 @@ function settle(){
       const pw=S.power&&(d.free||(lv(d.idx[d.vcc])===Hh&&lv(d.idx[d.gnd])===L));
       let out=null;
       if(pw){if(!r.st)r.st=d.init?d.init():{};
-        const g=nm=>{const v=lv(d.idx[nm]);return v===L||v===Hh?v:(d.ttl&&v===Z)?Hh:X;};
         const va=nm=>vOf(netOf[hs[d.idx[nm]]]);
+        const g=nm=>{const k=d.idx[nm],v=lv(k);if(d.fam&&(v===L||v===Hh)&&volt.has(netOf[hs[k]])&&!d.schm)return famLv(d,volt.get(netOf[hs[k]]),va(d.vcc));return v===L||v===Hh?v:(d.ttl&&v===Z)?Hh:X;};
         const o=d.eval(g,r.st,va);out=d.pins.map(p=>p in o?o[p]:Z);}
       else r.st=null;
       const prev=r.out;
@@ -5716,7 +5728,7 @@ function itemBtn([k,b,sm,kb],ico){return`<button class="it" data-tool="${k}" ari
 const gIco=k=>`<svg width="30" height="16" viewBox="20 -10 64 30">${gateSVG(k,(k==='NOT'?[0,80]:[0,20,80]).map(x=>({x,y:30})),0,null,false).replace(/<rect[^>]*\/>/,'')}</svg>`;
 
 /* 부품 리본: 분류 탭 + 가로 목록 */
-const CATALOG=(()=>{const fam=d=>d.name.startsWith('74LS')?1:d.name.startsWith('74HC')?0:2,sorted=Object.values(CHIPS).sort((a,b)=>(+chipNum(a.name)-+chipNum(b.name))||fam(a)-fam(b));
+const CATALOG=(()=>{const fam=d=>d.name.startsWith('74LS')?2:d.name.startsWith('74HCT')?1:d.name.startsWith('74HC')?0:3,sorted=Object.values(CHIPS).sort((a,b)=>(+chipNum(a.name)-+chipNum(b.name))||fam(a)-fam(b));
   const tabs=[{k:'basic',label:'도구·부품',items:[...TOOLS,...PARTS].map(t=>({t,ico:ICO[t[0]]}))},
     {k:'inst',label:'계측기·전원',items:[['psu','파워 서플라이','직류 전원 3채널 · −100 ~ 100V',''],['bat','건전지','1.5V ~ 9V',''],['fg','함수 발생기','3채널 · 구형·사인·삼각파 · 위상',''],['osc','오실로스코프','4채널 · 4분할 그래프 · 위상',''],['dmm','멀티미터','전압·전류·저항',''],['spa','스펙트럼 분석기','주파수별 신호 세기 (dBm)','']].map(t=>({t,ico:ICO[t[0]]}))},
     {k:'gates',label:'기본 게이트',items:Object.values(GATES).map(d=>({t:['gate:'+d.name,d.name,'Y = '+d.expr,''],ico:gIco(d.name)}))}];
@@ -6856,7 +6868,7 @@ function normPart(type,value){const ty=String(type||'').trim(),T=ty.toUpperCase(
   const k=Object.keys(CHIPS).find(n=>n.toUpperCase()===T);if(k)return{t:'ic',chip:k};
   if(/555/.test(T))return{t:'ic',chip:'NE555'};
   if(/4511/.test(T))return{t:'ic',chip:'CD4511'};
-  const m=T.match(/^(?:SN|DM|MC)?74(LS|HC|HCT|ALS|AS|F|S|AC|ACT)?(\d+)/);if(m){const num=m[2],fam=m[1]==='LS'||!m[1]?['74LS','74HC']:['74HC','74LS'];
+  const m=T.match(/^(?:SN|DM|MC)?74(LS|HC|HCT|ALS|AS|F|S|AC|ACT)?(\d+)/);if(m){const num=m[2],fam=m[1]==='LS'||!m[1]?['74LS','74HC']:/^(HCT|ACT)$/.test(m[1])?['74HCT','74HC','74LS']:['74HC','74LS'];
     for(const f of fam)if(CHIPS[f+num])return{t:'ic',chip:f+num};const any=Object.keys(CHIPS).find(n=>chipNum(n)===num);if(any)return{t:'ic',chip:any};}
   return null;}
 function pinIndex(_,c,pin){let P_=String(pin).trim(),U=P_.toUpperCase();
@@ -7072,7 +7084,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-03 · 예제를 열면 겹친 부품을 같은 줄의 빈 구멍으로 옮겨 겹치지 않게';
+const APP_VER='2026-12-03 · 74HC 빠진 번호 채우고 74HCT(TTL 입력 문턱) 56종 추가';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
