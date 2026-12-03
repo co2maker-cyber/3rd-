@@ -758,6 +758,7 @@ select.ex.lang{max-width:110px;height:28px}
       <button class="tbtn pwr" id="sPwr" aria-pressed="true" title="회로도 전원 켜기/끄기"><span class="led"></span><span id="sPwrTx">전원 ON</span></button>
       <button class="tbtn" id="sChk" aria-pressed="false" title="실제로 만들 때: 이은 선을 누르면 ✓ 표시가 붙어요(다시 누르면 지워져요)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12l3.5 3.5L17 9"/></svg><span id="sChkTx">연결 체크</span></button>
       <button class="tbtn" id="sColM" title="선 색 보기 바꾸기: 기능별(전원·접지·클럭·입력·출력·신호) ↔ 신호(HIGH 빨강·LOW 파랑)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16" stroke="#D93A3A"/><path d="M4 12h16" stroke="#2E9E5B"/><path d="M4 17h16" stroke="#2F6FDB"/></svg><span id="sColMTx">선 색: 기능별</span></button>
+      <button class="tbtn" id="sFlow" aria-pressed="true" title="신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요(칩 출력·전원·클럭에서 출발해 칩을 하나씩 건너가요) · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h14"/><path d="M14 8l4 4-4 4"/><circle cx="7" cy="12" r="2.2" fill="currentColor"/></svg><span>신호 흐름</span></button>
       <button class="tbtn" id="sErc" title="전기 규칙 검사(ERC): 빈 입력 핀, 출력끼리 묶임, 전원 단락, 저항 없는 LED·베이스, 한 곳뿐인 넷 이름표 등"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l2 2 4-4"/><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>ERC</button>
       <button class="tbtn" id="sAnno" title="부품 번호 다시 매기기: 위→아래, 왼쪽→오른쪽 순서로 R1, R2… U1, U2…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h3M4 12h3M4 18h3"/><path d="M10 6h10M10 12h10M10 18h10"/></svg>번호 정리</button>
       <button class="tbtn" id="sFit" title="화면에 맞춤 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg>맞춤</button>
@@ -7238,7 +7239,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-03 · 계측기를 실제 장비처럼(케이스·베젤·노브·키·BNC·바나나 단자), 스펙트럼 분석기 트레이스·검파기·마커·UNCAL';
+const APP_VER='2026-12-03 · 회로도에서도 신호 흐름(값이 바뀐 선을 따라 빛, 칩을 하나씩 건너감, O 키 슬로우)';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -8275,9 +8276,70 @@ function schSettle(){const N=schNets(true),now=simNow(),dioS=SCH.parts.filter(p=
     const on=!!SCH.power&&(T.t==='npn'?g===Hh||g===X:T.t==='pnp'?g===L||g===X:T.t==='nmos'?g===Hh||g===X:g===L||g===X);if(!!r.on!==on){r.on=on;rch=true;}}
   if(rch&&(SIM_S.rd|0)<5){SIM_S.rd=(SIM_S.rd|0)+1;try{schSettle();}finally{SIM_S.rd--;}}}
 const sLvlOfPin=(id,k)=>{if(!SIM_S.net)return Z;const v=SIM_S.lvl.get(SIM_S.net.net(id,k));return v===undefined?Z:v;};
+/* ── 회로도 신호 흐름 ──
+   값이 바뀐 줄(net)마다, 그 줄을 움직이는 핀(칩 출력·VCC·GND·클럭, 없으면 저항 끝)에서 출발해 선을 따라 몇 번째로 닿는지(BFS 깊이)를 구한다.
+   칩 출력이 움직인 줄은 그 칩의 입력 줄이 다 흐른 다음에 출발 → 신호가 칩을 하나씩 건너가는 순서로 빛이 흐른다.
+   출력이 바뀐 칩은 주황 테두리가 깜박인다. 슬로우(O)면 더 천천히 */
+let schFlowOn=store.get('schFlow',true);const SFL={lv:new Map(),out:new Map(),g:null,fl:[],raf:0};
+function schFlowG(){if(!SFL.g){SFL.g=document.createElementNS('http://www.w3.org/2000/svg','g');SFL.g.setAttribute('pointer-events','none');SFL.g.setAttribute('class','sflow');}return SFL.g;}
+function schFlowClear(){SFL.fl=[];if(SFL.g)SFL.g.innerHTML='';}
+function schFlowScan(){const N=SIM_S.net;if(!N)return;const live=schFlowOn&&SCH.power,chg=new Map(),chips=[];
+  if(SFL.fl.length){const ids=new Set(SCH.wires.map(w=>w.id)),ps=new Set(SCH.parts);SFL.fl=SFL.fl.filter(f=>{if(f.chip?ps.has(f.part):ids.has(f.wid))return true;(f.chip?[f.chip]:[f.p,f.glow,f.dot]).forEach(e=>e.remove());return false;});}
+  for(const w of SCH.wires){if(!spart(w.a.p)||!spart(w.b.p))continue;const n=N.net(w.a.p,w.a.k),v=SIM_S.lvl.get(n)??Z,seen=SFL.lv.has(w.id),pv=SFL.lv.get(w.id);SFL.lv.set(w.id,v);
+    if(live&&seen&&pv!==v&&v!==Z)chg.set(n,v);}
+  for(const p of SCH.parts)if(p.t==='ic'||p.t==='gate'){const o=srt(p).out,k=o?o.join(','):'',pk=SFL.out.get(p.id);SFL.out.set(p.id,k);if(live&&pk!==undefined&&pk!==k&&o)chips.push(p);}
+  if(!chg.size)return chips.length?schFlowLaunch([],chips.map(p=>({p,at:0})),1):undefined;
+  const pinsOf=p=>{const d=sdef(p);return d?d.pins.map((_,i)=>i):p.t==='seg7'?[0,1,2,3,4,5,6,7,8,9]:symOf(p).pins.map(q=>q.k);};
+  const info=new Map();   // net → {dep: 핀 → 깊이, max, drv: 이 줄을 움직이는 칩들}
+  for(const [n] of chg){const adj=new Map(),lk=(a,b,c)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push([b,c]);},key=(id,k)=>id+':'+k;
+    const src=new Set(),weak=new Set(),drv=[];
+    for(const p of SCH.parts){const ks=pinsOf(p).filter(k=>N.net(p.id,k)===n);if(!ks.length)continue;
+      if(p.t==='lbl'||p.t==='vcc'||p.t==='gnd'){const vk=p.t==='lbl'?'L:'+lblName(p.name):p.t==='vcc'?'L:VCC':'L:GND';for(const k of ks){lk(key(p.id,k),vk,0);lk(vk,key(p.id,k),0);}}
+      else for(let i=1;i<ks.length;i++){lk(key(p.id,ks[0]),key(p.id,ks[i]),0);lk(key(p.id,ks[i]),key(p.id,ks[0]),0);}
+      if(p.t==='vcc'||p.t==='gnd'||p.t==='clk')ks.forEach(k=>src.add(key(p.id,k)));
+      if(p.t==='ic'||p.t==='gate'){const o=srt(p).out;const ok=ks.filter(k=>o&&o[k]!==undefined&&o[k]!==Z);if(ok.length){ok.forEach(k=>src.add(key(p.id,k)));drv.push(p);}}
+      if(p.t==='res'||(p.t==='px'&&PX[p.kind]&&PX[p.kind].res))ks.forEach(k=>weak.add(key(p.id,k)));}
+    const W=SCH.wires.filter(w=>spart(w.a.p)&&spart(w.b.p)&&N.net(w.a.p,w.a.k)===n);
+    for(const w of W){const a=key(w.a.p,w.a.k),b=key(w.b.p,w.b.k);lk(a,b,1);lk(b,a,1);}
+    const S0=src.size?src:weak.size?weak:new Set(W.length?[key(W[0].a.p,W[0].a.k)]:[]);
+    const dep=new Map(),dq=[];S0.forEach(x=>{dep.set(x,0);dq.push(x);});
+    while(dq.length){const x=dq.shift(),d=dep.get(x);for(const [y,c] of adj.get(x)||[]){const nd=d+c;if(!dep.has(y)||nd<dep.get(y)){dep.set(y,nd);c?dq.push(y):dq.unshift(y);}}}
+    const items=W.map(w=>{const da=dep.get(key(w.a.p,w.a.k)),db=dep.get(key(w.b.p,w.b.k));return{w,rev:(db??1e9)<(da??1e9),order:Math.min(da??0,db??0)};});
+    info.set(n,{items,max:Math.max(0,...items.map(x=>x.order))+1,drv});}
+  // 줄이 언제 출발하나: 그 줄을 움직이는 칩의 (바뀐) 입력 줄이 다 흐른 다음
+  const st=new Map(),busy=new Set();
+  const start=n=>{if(st.has(n))return st.get(n);if(busy.has(n))return 0;busy.add(n);let s=0;
+    for(const p of info.get(n).drv){const o=srt(p).out||[];for(const k of pinsOf(p)){if(o[k]!==undefined&&o[k]!==Z)continue;const m=N.net(p.id,k);if(m!==n&&info.has(m))s=Math.max(s,start(m)+info.get(m).max);}}
+    busy.delete(n);st.set(n,s);return s;};
+  const items=[];let end=1;for(const [n,I] of info){const s=start(n);end=Math.max(end,s+I.max);for(const it of I.items)items.push({w:it.w,rev:it.rev,at:s+it.order,v:chg.get(n)});}
+  const ch=chips.map(p=>{let at=1e9;for(const [n,I] of info)if(I.drv.includes(p))at=Math.min(at,st.get(n));return{p,at:at===1e9?0:at};});
+  schFlowLaunch(items,ch,end);}
+function schFlowLaunch(items,chips,end){const g=schFlowG(),NS='http://www.w3.org/2000/svg',t0=performance.now();
+  // 한 칸(선 하나) 지나는 시간: 보통 0.16초, 슬로우면 느리게. 전체가 너무 길면 줄인다
+  let dur=SLOW.on?Math.min(520,110/SLOW.rate):160;if(end*dur>2600)dur=Math.max(45,2600/end);
+  const mk=(tag,at)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);g.appendChild(e);return e;};
+  for(const it of items){const id=it.w.id;if(SFL.fl.some(f=>f.wid===id&&performance.now()<f.t0+f.dur))continue;   // 아직 흐르는 중인 선은 그대로 둔다
+    SFL.fl=SFL.fl.filter(f=>{if(f.wid!==id)return true;[f.p,f.glow,f.dot].forEach(e=>e.remove());return false;});
+    const r=wireRoute(it.w);if(!r)continue;const d=wirePath(r.A,r.B,r.pts),col=LVCOL[it.v]||'var(--hi)';
+    const glow=mk('path',{d,fill:'none',stroke:col,'stroke-width':9,'stroke-opacity':.3,'stroke-linecap':'round','stroke-linejoin':'round'});
+    const p=mk('path',{d,fill:'none',stroke:col,'stroke-width':3.6,'stroke-linecap':'round','stroke-linejoin':'round'});
+    const dot=mk('circle',{r:4.2,fill:'#fff',stroke:col,'stroke-width':2.2,opacity:0});
+    const L=p.getTotalLength()||1;[p,glow].forEach(e=>{e.setAttribute('stroke-dasharray',`${L} ${L}`);e.setAttribute('opacity',0);});
+    SFL.fl.push({wid:id,p,glow,dot,L,rev:it.rev,t0:t0+it.at*dur,dur,end:t0+(end+2.5)*dur});}
+  for(const c of chips){const b=partBox(c.p);const e=mk('rect',{x:b.x0-4,y:b.y0-4,width:b.x1-b.x0+8,height:b.y1-b.y0+8,rx:6,fill:'none',stroke:'#F5A524','stroke-width':2.6,opacity:0});
+    SFL.fl.push({chip:e,part:c.p,t0:t0+Math.max(0,c.at-.6)*dur,dur:dur*2.4,end:t0+Math.max(0,c.at-.6)*dur+dur*2.4});}
+  if(!SFL.raf)SFL.raf=requestAnimationFrame(schFlowTick);}
+function schFlowTick(){SFL.raf=0;const t=performance.now();
+  SFL.fl=SFL.fl.filter(f=>{const els=f.chip?[f.chip]:[f.p,f.glow,f.dot];if(t>=f.end){els.forEach(e=>e.remove());return false;}
+    if(f.chip){const k=(t-f.t0)/f.dur;f.chip.setAttribute('opacity',k<0?0:Math.min(1,(1-k)*1.6));return true;}
+    const k=Math.min(1,Math.max(0,(t-f.t0)/f.dur)),x=k*f.L,o=f.rev?x-f.L:f.L-x,fade=Math.min(1,Math.max(0,(f.end-t)/(f.dur*2)));
+    f.p.setAttribute('stroke-dashoffset',o);f.glow.setAttribute('stroke-dashoffset',o);
+    const pt=f.p.getPointAtLength(f.rev?f.L-x:x);f.dot.setAttribute('cx',pt.x);f.dot.setAttribute('cy',pt.y);
+    f.dot.setAttribute('opacity',k>0&&k<1?1:0);[f.p,f.glow].forEach(e=>e.setAttribute('opacity',k>0?fade:0));return true;});
+  if(SFL.fl.length)SFL.raf=requestAnimationFrame(schFlowTick);}
 
 /* ── 그리기 ── */
-function renderSch(){const g=schSvg();if(!g||VM!=='sch')return;schSettle();const LB=schLabels();
+function renderSch(){const g=schSvg();if(!g||VM!=='sch')return;schSettle();schFlowScan();const LB=schLabels();
   const FN=scolMode==='fn'?schFnNets(schNets(false)):null,NF=FN&&schNets(false),used=new Set();
   const wires=SCH.wires.map(w=>{const r=wireRoute(w);if(!r)return'';const lv=SCH.power?sLvlOfPin(w.a.p,w.a.k):Z,sel=ssel&&ssel.type==='wire'&&ssel.id===w.id;
     const fk=FN?FN.get(NF.net(w.a.p,w.a.k))||'sig':null;if(fk&&!w.col)used.add(fk);
@@ -8303,6 +8365,7 @@ function renderSch(){const g=schSvg();if(!g||VM!=='sch')return;schSettle();const
   g.setAttribute('viewBox',`${sv.x} ${sv.y} ${w/sv.s} ${h/sv.s}`);
   g.innerHTML=`<defs><pattern id="sgrid" width="${SG*2}" height="${SG*2}" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".9" class="sgd"/></pattern></defs><rect x="${sv.x-2000}" y="${sv.y-2000}" width="${w/sv.s+4000}" height="${h/sv.s+4000}" fill="url(#sgrid)"/>`
     +`<g>${wires}</g><g>${parts}</g><g>${dones}</g><g pointer-events="none">${ov}</g>`;
+  g.appendChild(schFlowG());
   if(!SCH.parts.length)g.innerHTML+=`<text x="${sv.x+w/sv.s/2}" y="${sv.y+h/sv.s/2}" class="sempty">[부품]을 눌러 기호를 놓고, 핀을 차례로 눌러 선으로 이으세요</text>`;
   renderSfbar();schChkLabel();$('sColMTx').textContent=scolMode==='fn'?'선 색: 기능별':'선 색: 신호';
   const lg=$('sLeg');lg.hidden=!(FN&&used.size);if(FN)lg.innerHTML=FNO.filter(k=>used.has(k)).map(k=>`<span><i style="background:${FNC[k][0]}"></i>${FNC[k][1]}</span>`).join('');$('sSim').textContent=!SCH.power?'● 전원 꺼짐':SIM_S.unstable?'● 발진 중':'● 회로도 계산 중';$('sCount').textContent='부품 '+SCH.parts.length;$('sZoom').textContent=Math.round(sv.s*100)+'%';}
@@ -8629,6 +8692,8 @@ if(c.t==='seg7'&&k===7)return;const i=hix(id);if(i<0)return;addTo(netOf[i],{p,k}
   $('sParts').onclick=openParts;$('sRot').onclick=schRotSel;$('sDel').onclick=schDelSel;$('sUndo').onclick=sUndo;$('sRedo').onclick=sRedo;
   $('sPwr').onclick=()=>{SCH.power=!SCH.power;$('sPwr').setAttribute('aria-pressed',SCH.power);$('sPwrTx').textContent=SCH.power?'전원 ON':'전원 OFF';if(!SCH.power)SRT.clear();renderSch();};
   $('sColM').onclick=()=>{scolMode=scolMode==='fn'?'sig':'fn';store.set('schCol',scolMode);renderSch();toast(scolMode==='fn'?'선 색: 기능별 — 전원 빨강 · 접지 검정 · 클럭 노랑 · 입력 초록 · 출력 표시 주황 · 신호 파랑':'선 색: 신호 — HIGH 빨강 · LOW 파랑 (직접 고른 색은 그대로)');};$('schk2').onclick=()=>$('sChk').click();$('scbEnd').onclick=()=>$('sChk').click();$('scbReset').onclick=()=>chkReset('s');$('sChk').onclick=()=>{schk=!schk;ssel=null;renderSch();toast(schk?'연결 체크: 브레드보드에 실제로 이은 선을 누르면 ✓ 표시가 붙어요 · 아직 안 이은 선은 점선이에요':'연결 체크를 껐어요 · ✓ 표시는 그대로 남아요');};$('sFit').onclick=schFit;$('szi').onclick=()=>schZoom(1.25);$('szo').onclick=()=>schZoom(1/1.25);$('sfit2').onclick=schFit;
+  const sFlowUI=()=>{$('sFlow').setAttribute('aria-pressed',schFlowOn);$('sFlow').classList.toggle('pri',schFlowOn);};sFlowUI();
+  $('sFlow').onclick=()=>{schFlowOn=!schFlowOn;store.set('schFlow',schFlowOn);sFlowUI();if(!schFlowOn)schFlowClear();renderSch();toast(schFlowOn?'신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요 · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우':'신호 흐름을 껐어요');};
   $('sToBB').onclick=schToBoard;$('sFromBB').onclick=boardToSch;$('sErc').onclick=openERC;$('sAnno').onclick=schAnnotate;
   $('ercX').onclick=()=>{$('ercDlg').hidden=true;};$('ercDlg').addEventListener('pointerdown',e=>{if(e.target===$('ercDlg'))$('ercDlg').hidden=true;});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ercDlg').hidden){e.stopImmediatePropagation();$('ercDlg').hidden=true;}},true);
@@ -8642,6 +8707,7 @@ if(c.t==='seg7'&&k===7)return;const i=hix(id);if(i<0)return;addTo(netOf[i],{p,k}
     if(e.key==='Escape'){if(stool||spend){stool=null;spend=null;schHint();renderSch();}else if(ssel){ssel=null;renderSch();}return;}
     if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();schDelSel();return;}
     if(k==='r'&&!e.ctrlKey&&!e.metaKey){schRotSel();return;}
+    if(k==='o'&&!e.ctrlKey&&!e.metaKey){toggleSlow();if(VM==='sch')renderSch();return;}
     if(k==='+'||k==='='){schZoom(1.2);return;}if(k==='-'){schZoom(1/1.2);return;}if(k==='f'){schFit();return;}},true);
   setInterval(()=>{if(VM==='sch'&&SCH.power&&!sdrag&&SCH.parts.some(p=>p.t==='clk'))renderSch();},50);
   window.addEventListener('resize',()=>{if(VM==='sch')renderSch();});
@@ -9828,7 +9894,11 @@ const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':'
    새로 그려지는 창·목록은 MutationObserver로 바로 바꾼다. 브레드보드 그림(#bb)과 자세한 사용법(.help)·안내서 문서는 그대로(한국어).
    표에 번역이 하나만 있으면(영어) 다른 언어도 영어를 쓴다 */
 const LANGS=[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español'],['ru','Русский'],['uk','Українська'],['de','Deutsch'],['fr','Français']],LIDX={en:0,ja:1,zh:2,es:3,ru:4,uk:5,de:6,fr:7};
-const I18N_SRC=`트레이스 (여러 번 훑은 결과를 어떻게 남길지)	Trace (how repeated sweeps are kept)	トレース(繰り返し掃引の結果の残し方)	迹线(多次扫描结果的保留方式)	Traza (cómo se conservan los barridos repetidos)	Трасса (как сохранять повторные развёртки)	Траса (як зберігати повторні розгортки)	Spur (wie wiederholte Sweeps behalten werden)	Trace (conservation des balayages répétés)
+const I18N_SRC=`신호 흐름	Signal flow	信号の流れ	信号流动	Flujo de señal	Поток сигнала	Потік сигналу	Signalfluss	Flux du signal
+신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요(칩 출력·전원·클럭에서 출발해 칩을 하나씩 건너가요) · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우	Signal flow: light travels along wires whose value changed (starting from chip outputs · power · clocks and hopping chip to chip) · chips whose output changed get an orange outline · O for slow motion	信号の流れ: 値が変わった線に沿って光が流れます(チップ出力・電源・クロックから出発し、チップを一つずつ渡ります) · 出力が変わったチップはオレンジ枠 · O キーでスロー	信号流动: 光沿着值改变的导线流动(从芯片输出·电源·时钟出发, 逐个芯片传递) · 输出改变的芯片显示橙色边框 · 按 O 慢速	Flujo de señal: la luz recorre los cables cuyo valor cambió (desde salidas de chips · alimentación · relojes, pasando de chip en chip) · los chips cuya salida cambió llevan borde naranja · O para cámara lenta	Поток сигнала: свет бежит по проводам, где сменилось значение (от выходов микросхем · питания · тактов, от микросхемы к микросхеме) · микросхемы со сменившимся выходом обводятся оранжевым · O — замедление	Потік сигналу: світло біжить дротами, де змінилося значення (від виходів мікросхем · живлення · тактів, від мікросхеми до мікросхеми) · мікросхеми зі зміненим виходом обводяться помаранчевим · O — сповільнення	Signalfluss: Licht läuft entlang der Leitungen, deren Wert sich geändert hat (ab Chip-Ausgängen · Versorgung · Takten, von Chip zu Chip) · Chips mit geändertem Ausgang bekommen einen orangen Rahmen · O für Zeitlupe	Flux du signal : la lumière parcourt les fils dont la valeur a changé (depuis les sorties de puces · l'alimentation · les horloges, de puce en puce) · les puces dont la sortie a changé ont un contour orange · O pour le ralenti
+신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요 · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우	Signal flow: light travels along wires whose value changed · chips whose output changed get an orange outline · O for slow motion	信号の流れ: 値が変わった線に沿って光が流れます · 出力が変わったチップはオレンジ枠 · O キーでスロー	信号流动: 光沿着值改变的导线流动 · 输出改变的芯片显示橙色边框 · 按 O 慢速	Flujo de señal: la luz recorre los cables cuyo valor cambió · los chips cuya salida cambió llevan borde naranja · O para cámara lenta	Поток сигнала: свет бежит по проводам, где сменилось значение · микросхемы со сменившимся выходом обводятся оранжевым · O — замедление	Потік сигналу: світло біжить дротами, де змінилося значення · мікросхеми зі зміненим виходом обводяться помаранчевим · O — сповільнення	Signalfluss: Licht läuft entlang der Leitungen, deren Wert sich geändert hat · Chips mit geändertem Ausgang bekommen einen orangen Rahmen · O für Zeitlupe	Flux du signal : la lumière parcourt les fils dont la valeur a changé · les puces dont la sortie a changé ont un contour orange · O pour le ralenti
+신호 흐름을 껐어요	Signal flow is off	信号の流れをオフにしました	已关闭信号流动	Flujo de señal desactivado	Поток сигнала выключен	Потік сигналу вимкнено	Signalfluss ist aus	Flux du signal désactivé
+트레이스 (여러 번 훑은 결과를 어떻게 남길지)	Trace (how repeated sweeps are kept)	トレース(繰り返し掃引の結果の残し方)	迹线(多次扫描结果的保留方式)	Traza (cómo se conservan los barridos repetidos)	Трасса (как сохранять повторные развёртки)	Траса (як зберігати повторні розгортки)	Spur (wie wiederholte Sweeps behalten werden)	Trace (conservation des balayages répétés)
 매번 새로	Clear/write	毎回新しく	每次重画	Borrar/escribir	Каждый раз заново	Щоразу заново	Löschen/Schreiben	Effacer/écrire
 최대값 유지	Max hold	最大値ホールド	最大值保持	Retención de máximo	Удержание максимума	Утримання максимуму	Max-Hold	Maintien du max
 최소값 유지	Min hold	最小値ホールド	最小值保持	Retención de mínimo	Удержание минимума	Утримання мінімуму	Min-Hold	Maintien du min
