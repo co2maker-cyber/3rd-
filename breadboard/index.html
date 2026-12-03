@@ -3658,7 +3658,10 @@ function instSpec(c,key){const [t,a,b]=key.split(':'),N=(l,get,set,min,max,step,
       N('위상 이동 (+ 앞섬)',()=>num(c['ph'+n],0),v=>{c['ph'+n]=v;},-360,360,1,'°',[0,90,120,180,-90,-120]),...(c.split===false?[N('0V 자리 (위에서)',()=>num(c['pos'+n],OSC_POS[k]),v=>{c['pos'+n]=v;},0,8,.25,'칸',[1.75,3.75,5.75,7.75])]:[])]};}
   if(t==='dmm'){if(a==='m')return{direct:()=>{c.mode=b;}};const rd=String((rt(c).rd||{}).t||'---').split(' ');return{title:'멀티미터',lcd:{l:DMM_MODES[c.mode||'v'],v:rd[0],u:rd[1]||''},f:[{k:'seg',l:'측정 모드',opts:Object.entries(DMM_MODES),get:()=>c.mode||'v',set:v=>{c.mode=v;}},...(rt(c).fuse?[{k:'btn',l:'퓨즈 갈기',act:()=>{delete rt(c).fuse;}}]:[])]};}
   if(t==='spa'){const hz=v=>v>=1000?v/1000+'k':v+'';return{title:'스펙트럼 분석기',f:[N('가운데 주파수',()=>num(c.cf,1000),v=>{c.cf=v;},0,100000,.01,'Hz'),N('스팬 (화면 폭)',()=>num(c.span,2000),v=>{c.span=v;},10,50000,10,'Hz',[10,100,1000,2000,10000,50000]),
-    N('기준 레벨',()=>num(c.ref,20),v=>{c.ref=v;},-40,30,10,'dBm',[20,0,-20]),TG('스윕',()=>c.run!==false,v=>{c.run=v;},'실행','정지'),{k:'btn',l:'신호 찾아 맞추기',act:()=>spaAuto(c)}]};}
+    N('기준 레벨',()=>num(c.ref,20),v=>{c.ref=v;},-40,30,10,'dBm',[20,0,-20]),
+    {k:'seg',l:'트레이스',opts:Object.entries(SPA_TM),get:()=>spaTm(c),set:v=>{c.tm=v;delete c.hold;}},{k:'seg',l:'검파기',opts:Object.entries(SPA_DET),get:()=>spaDet(c),set:v=>{c.det=v;}},
+    {k:'seg',l:'마커',opts:[['pk','피크'],['next','다음 피크'],['off','끄기']],get:()=>spaMk(c),set:v=>{c.mk=v;}},
+    TG('스윕',()=>c.run!==false,v=>{c.run=v;},'실행','정지'),{k:'btn',l:'신호 찾아 맞추기',act:()=>spaAuto(c)},{k:'btn',l:'마커 → 가운데',act:()=>{const mk=spaMarker(c);if(mk)c.cf=Math.max(num(c.span,2000)/2,+mk.f.toPrecision(4));}}]};}
   return null;}
 /* 계측기 앞판: 실제 장비처럼 한 판에 — 왼쪽 LCD(모든 설정 값, 고른 값은 크게) · 오른쪽 숫자 키패드·노브(±)·빠른 값 · 아래 하드 키(파형·출력 등) · 위 채널 키
    - LCD 줄이나 값 이름을 누르면 그 값을 고르고, 키패드(또는 키보드 숫자)로 치고 [입력]/Enter, 노브를 돌리거나(휠·끌기) ± 단추로 한 칸씩
@@ -4587,6 +4590,20 @@ const svg=document.getElementById('bb');
 
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 const DEFS=`<defs>${MGDEFS}<filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter>
+  <linearGradient id="iqCase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#454B55"/><stop offset=".12" stop-color="#30353C"/><stop offset="1" stop-color="#22262B"/></linearGradient>
+  <linearGradient id="iqCaseL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EBEE"/><stop offset=".12" stop-color="#D3D7DC"/><stop offset="1" stop-color="#B9BEC5"/></linearGradient>
+  <linearGradient id="iqBez" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121417"/><stop offset="1" stop-color="#3A3F47"/></linearGradient>
+  <linearGradient id="iqGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".38" stop-color="#fff" stop-opacity=".03"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="iqKnob" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#727983"/><stop offset=".55" stop-color="#2F3339"/><stop offset="1" stop-color="#15171A"/></radialGradient>
+  <radialGradient id="iqCap" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#F7F8F9"/><stop offset=".55" stop-color="#AEB4BB"/><stop offset="1" stop-color="#6C727A"/></radialGradient>
+  <radialGradient id="iqMet" cx=".35" cy=".3" r=".95"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#C8CCD1"/><stop offset="1" stop-color="#737981"/></radialGradient>
+  <linearGradient id="iqKey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F8FA"/><stop offset="1" stop-color="#BFC4CB"/></linearGradient>
+  <linearGradient id="iqKeyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A616B"/><stop offset="1" stop-color="#2B2F35"/></linearGradient>
+  <linearGradient id="iqHol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD84A"/><stop offset="1" stop-color="#D4A000"/></linearGradient>
+  <linearGradient id="iqLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFD9BE"/><stop offset="1" stop-color="#A8B496"/></linearGradient>
+  <linearGradient id="iqBat9" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B414B"/><stop offset="1" stop-color="#161A1F"/></linearGradient>
+  <linearGradient id="iqCell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2D6A4F"/><stop offset=".45" stop-color="#52B788"/><stop offset="1" stop-color="#1B4332"/></linearGradient>
+  <filter id="iqGlow" x="-.3" y="-.6" width="1.6" height="2.2"><feGaussianBlur stdDeviation="1.6"/></filter>
   <linearGradient id="icg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34383E"/><stop offset="1" stop-color="#1D2024"/></linearGradient>
   <pattern id="gmin" width="20" height="20" patternUnits="userSpaceOnUse" x="${X0}" y="${ROWY.a}"><path d="M20 0H0V20" fill="none" class="gmin"/></pattern>
   <pattern id="gmaj" width="100" height="100" patternUnits="userSpaceOnUse" x="${X0}" y="${ROWY.a}"><rect width="100" height="100" fill="url(#gmin)"/><path d="M100 0H0V100" fill="none" class="gmaj"/></pattern></defs>
@@ -4684,7 +4701,11 @@ const spaRng=c=>{const sp=Math.max(1,num(c.span,2000)),cf=Math.max(sp/2,num(c.cf
 const spaRbw=c=>{const r=num(c.rbw,0);if(r>0)return r;const {sp}=spaRng(c);const L=[0.01,0.03,0.1,0.3,1,3,10,30,100,300,1000,3000];return L.find(x=>x>=sp/100)||3000;};
 const spaVbw=c=>num(c.vbw,0)>0?num(c.vbw,0):spaRbw(c);
 const spaAtt=c=>num(c.att,-1)>=0?num(c.att,-1):Math.max(0,Math.min(70,Math.round((num(c.ref,30)+10)/10)*10));
-const spaSwt=c=>num(c.swt,0)>0?num(c.swt,0):Math.max(.2,Math.min(5,2*spaRng(c).sp/spaRbw(c)**2));
+const spaSwtNeed=c=>Math.max(.2,Math.min(5,2*spaRng(c).sp/spaRbw(c)**2));   // 이 RBW·스팬에서 신호를 제대로 잴 수 있는 가장 짧은 스윕 시간
+const spaSwt=c=>num(c.swt,0)>0?num(c.swt,0):spaSwtNeed(c);
+const spaUncal=c=>num(c.swt,0)>0&&num(c.swt,0)<spaSwtNeed(c)*.999;   // 너무 빨리 훑으면 실제 장비는 신호가 낮게 보일 수 있다고 UNCAL로 알린다(여기서는 경고만, 값은 그대로)
+const spaTm=c=>c.tm||(num(c.hold,0)?'max':'clr'),spaDet=c=>c.det||'avg',spaMk=c=>c.mk||'pk';
+const SPA_TM={clr:'CLR/WR',max:'MAX HOLD',min:'MIN HOLD',avg:'AVERAGE'},SPA_DET={avg:'RMS',pk:'PEAK',samp:'SAMPLE'};
 // 입력 신호: {fn(t) 또는 buf, how}
 // 주기 신호의 선 스펙트럼(푸리에 급수): [{f, a(진폭 V)}]. 구형파는 듀티에 따라 고조파 크기가 바뀐다(50%면 홀수만)
 function spaLines(kind,f0,vpp,duty,lo,fmax){const L=[],n1=Math.max(1,Math.min(4000,Math.floor(fmax/f0)+2));let dc=lo;
@@ -4709,43 +4730,63 @@ function spaSpec(c,now){const src=spaSrc(c);if(!src)return null;let x,fs,N;
   const P=new Float64Array(N/2);for(let k=0;k<N/2;k++){const a=Math.hypot(re[k],im[k])/(N*.5)*(k?2:1),vr=k?a/Math.SQRT2:a;P[k]=vr*vr/50*1000;}
   return{P,df:fs/N,how:src.how,dc:mean};}
 // 화면 점 하나(주파수 f)의 dBm
-function spaPoint(c,S_,f,rbw){const att=spaAtt(c),nf=-112+10*Math.log10(Math.max(rbw,.01))+att;let p=Math.pow(10,nf/10)*(-Math.log(1-Math.random()*.999));
-  if(S_&&S_.lines){for(const l of S_.lines){const d=(l.f-f)/rbw;if(d*d<40)p+=l.P*Math.exp(-4*Math.LN2*d*d);}}
+function spaPoint(c,S_,f,rbw,g=1){const att=spaAtt(c),nf=-112+10*Math.log10(Math.max(rbw,.01))+att;let p=Math.pow(10,nf/10)*(-Math.log(1-Math.random()*.999));
+  if(S_&&S_.lines){for(const l of S_.lines){const d=(l.f-f)/rbw;if(d*d<40)p+=g*l.P*Math.exp(-4*Math.LN2*d*d);}}
   else if(S_&&S_.P){const bw=Math.max(rbw,2*S_.df),k0=Math.max(0,Math.floor((f-3*bw)/S_.df)),k1=Math.min(S_.P.length-1,Math.ceil((f+3*bw)/S_.df));let s=0;
-    for(let k=k0;k<=k1;k++){const d=(k*S_.df-f)/bw;s+=S_.P[k]*Math.exp(-4*Math.LN2*d*d);}p+=s/1.5;}
+    for(let k=k0;k<=k1;k++){const d=(k*S_.df-f)/bw;s+=S_.P[k]*Math.exp(-4*Math.LN2*d*d);}p+=g*s/1.5;}
   let db=10*Math.log10(p);const mix=db-att;if(mix>-10)db=-10+att+(mix+10)*.3;return db;}
 function spaTick(now){for(const c of S.comps){if(c.t!=='spa')continue;const r=rt(c);
     // 표본 기록(신호원이 없을 때 씀)
     const id=c.pins&&c.pins[0];if(id&&HOLES.has(id)&&SIM.netOf){const lv=levelOfHole(id);const v=lv.volt!=null?lv.volt:lv.v===Hh?5:lv.v===L?0:0;(r.buf||(r.buf=[])).push({t:now,v});if(r.buf.length>4096)r.buf.splice(0,r.buf.length-4096);}
     if(c.run===false)continue;
-    const key=[c.cf,c.span,c.rbw,c.vbw,c.att,c.ref,c.swt,c.hold,c.cal].join('|');if(r.key!==key||!r.tr){r.key=key;r.tr=new Float64Array(SPA_N).fill(NaN);r.mx=null;r.i=0;r.t0=now;}
+    const key=[c.cf,c.span,c.rbw,c.vbw,c.att,c.ref,c.swt,c.hold,c.cal,c.tm,c.det].join('|');if(r.key!==key||!r.tr){r.key=key;r.tr=new Float64Array(SPA_N).fill(NaN);r.mx=null;r.i=0;r.t0=now;r.nsw=0;}
     const swt=spaSwt(c),want=Math.min(SPA_N,Math.floor((now-r.t0)/swt*SPA_N));if(want<=r.i&&want<SPA_N)continue;
     if(!r.sp||now-r.spT>.1){r.sp=spaSpec(c,now);r.spT=now;}
     const {f0,f1}=spaRng(c),rbw=spaRbw(c),avg=Math.max(1,Math.min(30,Math.round(rbw/spaVbw(c))));
-    for(let i=r.i;i<Math.min(want,SPA_N);i++){const f=f0+(f1-f0)*i/(SPA_N-1);let s=0;for(let a=0;a<avg;a++)s+=Math.pow(10,spaPoint(c,r.sp,f,rbw)/10);let db=10*Math.log10(s/avg);
-      if(num(c.hold,0)&&r.mx&&Number.isFinite(r.mx[i]))db=Math.max(db,r.mx[i]);r.tr[i]=db;}
+    const tm=spaTm(c),det=spaDet(c),g=1,na=Math.min(16,(r.nsw||0)+1);
+    for(let i=r.i;i<Math.min(want,SPA_N);i++){const f=f0+(f1-f0)*i/(SPA_N-1);let db;
+      // 검파기: RMS(구간 평균 전력) · PEAK(구간에서 가장 큰 값) · SAMPLE(한 점만)
+      if(det==='samp')db=spaPoint(c,r.sp,f,rbw,g);
+      else if(det==='pk'){db=-1e9;for(let a=0;a<avg;a++)db=Math.max(db,spaPoint(c,r.sp,f,rbw,g));}
+      else{let s=0;for(let a=0;a<avg;a++)s+=Math.pow(10,spaPoint(c,r.sp,f,rbw,g)/10);db=10*Math.log10(s/avg);}
+      // 트레이스: 매번 새로(CLR/WR) · 최대 유지 · 최소 유지 · 여러 번 평균(최대 16번)
+      const pv=r.mx&&Number.isFinite(r.mx[i])?r.mx[i]:null;
+      if(pv!=null){if(tm==='max')db=Math.max(db,pv);else if(tm==='min')db=Math.min(db,pv);else if(tm==='avg')db=10*Math.log10(((na-1)*Math.pow(10,pv/10)+Math.pow(10,db/10))/na);}
+      r.tr[i]=db;}
     r.i=want;r.how=r.sp?r.sp.how:'입력 없음 (RF IN 단자를 회로에 이어요)';
-    if(r.i>=SPA_N){r.mx=Float64Array.from(r.tr);r.done=Float64Array.from(r.tr);r.i=0;r.t0=now;}
+    if(r.i>=SPA_N){r.mx=Float64Array.from(r.tr);r.done=Float64Array.from(r.tr);r.i=0;r.t0=now;r.nsw=(r.nsw||0)+1;}
     spaDraw(c);}}
 function spaGeo(c){const x=c.x+12,y=c.y+34;return{x,y,w:240,h:160};}
 function spaPath(c){const r=rt(c),G=spaGeo(c),ref=num(c.ref,30),dbd=num(c.dbd,10);if(!r.tr)return'';let d='',pen=false;
   for(let i=0;i<SPA_N;i++){const v=r.tr[i];if(!Number.isFinite(v)){pen=false;continue;}const yy=G.y+Math.max(0,Math.min(G.h,(ref-v)/dbd*20)),xx=G.x+G.w*i/(SPA_N-1);d+=(pen?'L':'M')+xx.toFixed(1)+' '+yy.toFixed(1);pen=true;}return d;}
 function spaMarker(c){const r=rt(c),t=r.done||r.tr;if(!t)return null;const {f0,f1}=spaRng(c),skip=Math.max(1.2*spaRbw(c),(f1-f0)*.012);let bi=-1,bv=-1e9;   // 0Hz(직류) 근처는 건너뜀
-  for(let i=0;i<SPA_N;i++){const f=f0+(f1-f0)*i/(SPA_N-1);if(f<skip)continue;if(Number.isFinite(t[i])&&t[i]>bv){bv=t[i];bi=i;}}if(bi<0)return null;return{i:bi,f:f0+(f1-f0)*bi/(SPA_N-1),db:bv};}
-function spaInfo(c){const mk=spaMarker(c),{cf,sp}=spaRng(c);return{top:`REF ${num(c.ref,30).toFixed(1)} dBm  ATT ${spaAtt(c)} dB  ${num(c.dbd,10)} dB/`,mk:mk?`MKR ${spaHz(mk.f)}  ${mk.db.toFixed(1)} dBm`:'MKR —',
+  const mm=spaMk(c);if(mm==='off')return null;
+  for(let i=0;i<SPA_N;i++){const f=f0+(f1-f0)*i/(SPA_N-1);if(f<skip)continue;if(Number.isFinite(t[i])&&t[i]>bv){bv=t[i];bi=i;}}if(bi<0)return null;
+  if(mm==='next'){   // 다음 피크: 가장 센 봉우리에서 RBW 3배 넘게 떨어진, 주변보다 높은 점 가운데 가장 센 것
+    const gap=Math.max(3,Math.round(3*spaRbw(c)/((f1-f0)/(SPA_N-1)))),w=Math.max(2,Math.round(gap/3));let ni=-1,nv=-1e9;
+    for(let i=w;i<SPA_N-w;i++){const f=f0+(f1-f0)*i/(SPA_N-1);if(f<skip||Math.abs(i-bi)<=gap||!Number.isFinite(t[i]))continue;let pk=true;for(let d=1;d<=w&&pk;d++)if(!(t[i]>=t[i-d]&&t[i]>=t[i+d]))pk=false;if(pk&&t[i]>nv){nv=t[i];ni=i;}}
+    if(ni<0)return null;return{i:ni,f:f0+(f1-f0)*ni/(SPA_N-1),db:nv,next:true};}
+  return{i:bi,f:f0+(f1-f0)*bi/(SPA_N-1),db:bv};}
+function spaInfo(c){const mk=spaMarker(c),{cf,sp,f0,f1}=spaRng(c);return{top:`REF ${num(c.ref,30).toFixed(1)} dBm  ATT ${spaAtt(c)} dB  ${num(c.dbd,10)} dB/`,mk:mk?`${mk.next?'MKR NXT':'MKR1'} ${spaHz(mk.f)}  ${mk.db.toFixed(1)} dBm`:'MKR —',
+  st:`START ${spaHz(f0)}`,sp_:`STOP ${spaHz(f1)}`,unc:spaUncal(c),mode:`${SPA_DET[spaDet(c)]} · ${SPA_TM[spaTm(c)]}`,
   bot:`CENTER ${spaHz(cf)}   SPAN ${spaHz(sp)}`,bw:`RBW ${spaHz(spaRbw(c))}  VBW ${spaHz(spaVbw(c))}  SWP ${spaSwt(c).toFixed(2)} s`,mkO:mk};}
 function spaDraw(c){const g=document.querySelector(`#bb g[data-id="${c.id}"]`);if(!g)return;const I=spaInfo(c),G=spaGeo(c),ref=num(c.ref,30),dbd=num(c.dbd,10);
   const set=(q,f)=>{const el=g.querySelector(q);if(el)f(el);};set('.satr',el=>el.setAttribute('d',spaPath(c)));set('.samk',el=>el.textContent=I.mk);set('.sahow',el=>el.textContent=t_(rt(c).how||''));
   set('.sadot',el=>{if(!I.mkO){el.setAttribute('opacity',0);return;}el.setAttribute('opacity',1);el.setAttribute('transform',`translate(${(G.x+G.w*I.mkO.i/(SPA_N-1)).toFixed(1)} ${(G.y+Math.max(0,Math.min(G.h,(ref-I.mkO.db)/dbd*20))).toFixed(1)})`);});}
-function spaSVG(c){const G=spaGeo(c),I=spaInfo(c),on=S.power,x=c.x,y=c.y,id=c.id;let g='';for(let i=1;i<10;i++)g+=`M${G.x+i*24} ${G.y}V${G.y+G.h}`;for(let i=1;i<8;i++)g+=`M${G.x} ${G.y+i*20}H${G.x+G.w}`;
+function spaSVG(c){const G=spaGeo(c),I=spaInfo(c),on=S.power,x=c.x,y=c.y,id=c.id,AH=44;let g='';for(let i=1;i<10;i++)g+=`M${G.x+i*24} ${G.y}V${G.y+G.h}`;for(let i=1;i<8;i++)g+=`M${G.x} ${G.y+i*20}H${G.x+G.w}`;
   const T=(tx,ty,t,sz,col,cls,anc='start')=>`<text${cls?` class="${cls}"`:''} x="${tx}" y="${ty}" font-size="${sz}" font-weight="700" fill="${col}" text-anchor="${anc}" font-family="var(--mono)" pointer-events="none">${esc(t)}</text>`;
-  return`<clipPath id="sac${id}"><rect x="${G.x}" y="${G.y}" width="${G.w}" height="${G.h}"/></clipPath><rect x="${G.x-2}" y="${G.y-2}" width="${G.w+4}" height="${G.h+4}" rx="4" fill="#041008" stroke="#000"/>
-    <path d="${g}" stroke="#16402A" stroke-width=".8" fill="none"/>${T(G.x+3,G.y+9,I.top,7,'#7EE7A0')}${T(G.x+G.w-3,G.y+9,I.mk,7,'#FFD84A','samk','end')}
+  // 오른쪽 소프트 키(실제 분석기처럼 화면 옆): 이름 + 지금 값
+  const SK=[['ATT',spaAtt(c)+' dB','#DDE1E7'],['RBW',spaHz(spaRbw(c)).replace(' ',''),'#DDE1E7'],['TRACE',SPA_TM[spaTm(c)],'#DDE1E7'],['DET',SPA_DET[spaDet(c)],'#DDE1E7'],['INPUT',num(c.cal,0)?'CAL':'RF IN',num(c.cal,0)?'#FFB648':'#7EE787']];
+  const keys=SK.map(([l,v,col],i)=>iKey(x+258,y+34+i*28,46,24,'',{dark:true})+T(x+281,y+44+i*28,l,5.5,'#9AA1AB',null,'middle')+T(x+281,y+54+i*28,v,6.5,col,null,'middle')).join('');
+  return`<clipPath id="sac${id}"><rect x="${G.x}" y="${G.y}" width="${G.w}" height="${G.h}"/></clipPath>${iBez(G.x,G.y,G.w,G.h+AH)}<rect x="${G.x}" y="${G.y}" width="${G.w}" height="${G.h+AH}" rx="2" fill="#03100A"/>
+    <path d="${g}" stroke="#16402A" stroke-width=".8" fill="none"/><path d="M${G.x} ${G.y+G.h}H${G.x+G.w}" stroke="#2C6A46" stroke-width="1"/>${T(G.x+3,G.y+9,I.top,7,'#7EE7A0')}${T(G.x+G.w-3,G.y+9,I.mk,7,'#FFD84A','samk','end')}
+    ${I.unc?T(G.x+G.w-3,G.y+19,'UNCAL',7.5,'#FF5C5C',null,'end'):''}${T(G.x+3,G.y+19,I.mode,6,'#5FAF7E')}
     <g clip-path="url(#sac${id})"><path class="satr" d="${spaPath(c)}" fill="none" stroke="${on?'#5CFF8F':'#2A5A3A'}" stroke-width="1.3" stroke-linejoin="round"/><path class="sadot" d="M0 -5L4 0L0 5L-4 0Z" fill="#FFD84A" opacity="0"/></g>
-    ${T(G.x+3,G.y+G.h+12,I.bot,7.5,'#C9D6CE')}${T(G.x+3,G.y+G.h+23,I.bw,7,'#9FB3A6')}${T(G.x+3,G.y+G.h+34,rt(c).how||'',6.5,'#7C8B82','sahow')}
-    ${T(x+258,y+48,'감쇠기',7,'#8A9099')}${T(x+258,y+60,spaAtt(c)+' dB',8,'#DDE1E7')}${T(x+258,y+80,'RBW',7,'#8A9099')}${T(x+258,y+92,spaHz(spaRbw(c)).replace(' ',''),7.5,'#DDE1E7')}
-    ${T(x+258,y+112,'트레이스',7,'#8A9099')}${T(x+258,y+124,num(c.hold,0)?'최대 유지':'다시 그림',7.5,'#DDE1E7')}${T(x+258,y+144,'입력',7,'#8A9099')}${T(x+258,y+156,num(c.cal,0)?'교정':'RF IN',7.5,num(c.cal,0)?'#FFB648':'#7EE787')}
-    ${T(x+258,y+176,c.run===false?'정지':'스윕',8,c.run===false?'#E5484D':'#4BE38A')}`;}
+    ${T(G.x+3,G.y+G.h+10,I.st,6.5,'#9FB3A6')}${T(G.x+G.w-3,G.y+G.h+10,I.sp_,6.5,'#9FB3A6',null,'end')}
+    ${T(G.x+3,G.y+G.h+21,I.bot,7.5,'#C9D6CE')}${T(G.x+3,G.y+G.h+31,I.bw,7,'#9FB3A6')}${T(G.x+3,G.y+G.h+41,rt(c).how||'',6.5,'#7C8B82','sahow')}${iGlass(G.x,G.y,G.w,G.h+AH)}
+    ${keys}${iKey(x+258,y+176,46,14,c.run===false?'STOP':'SWEEP',{lit:c.run===false?'#E5484D':'#4BE38A',fs:6.5})}
+    ${iKnob(x+281,y+214,13,(num(c.cf,1000)/Math.max(1,num(c.span,2000))*90)%360)}${T(x+281,y+236,'FREQ',5,'#5B616B',null,'middle')}
+    ${T(x+46,y+27,'50Ω · MAX +30 dBm',5,'#5B616B')}`;}
 // 신호 찾아 맞추기: 넓게 훑어 가장 센 신호의 기본 주파수가 화면 왼쪽 1/10쯤, 고조파 9개가 보이게
 function spaAuto(c){const nowT=simNow(),src=spaSrc(c);if(!src){toast('RF IN 단자를 재고 싶은 구멍에 먼저 이어요');return;}
   const save={cf:c.cf,span:c.span};c.cf=25000;c.span=50000;let S_=spaSpec(c,nowT);if(src.buf){c.cf=12.5;c.span=25;S_=spaSpec(c,nowT);}
@@ -4762,26 +4803,73 @@ function spaAuto(c){const nowT=simNow(),src=spaSrc(c);if(!src){toast('RF IN 단�
 /* 계측기 앞면 글자 번역: 브레드보드 그림(#bb)은 자동 번역에서 빠지므로, 그린 SVG의 한국어 글자 조각(<text>·<title> 안)만 골라 바꾼다 */
 function svgTr(s){if(typeof LANG==='undefined'||LANG==='ko'||typeof trK!=='function')return s;
   return s.replace(/>([^<>]*[가-힣][^<>]*)</g,(m,x)=>{const raw=x.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>'),core=raw.trim(),r=trK(core);return r==null?m:'>'+esc(raw.replace(core,r))+'<';});}
+/* 계측기 그림 도우미(실제 계측기처럼): 노브·키·화면 테두리·유리 반사·나사·BNC·바나나 단자·건전지 스냅. 좌표는 화면 절대 좌표 */
+function iKnob(cx,cy,r,a){let k='';for(let i=0;i<28;i++){const t=i/28*2*Math.PI;k+=`M${(cx+Math.cos(t)*r*.78).toFixed(1)} ${(cy+Math.sin(t)*r*.78).toFixed(1)}L${(cx+Math.cos(t)*r).toFixed(1)} ${(cy+Math.sin(t)*r).toFixed(1)}`;}
+  const t=(a-90)*Math.PI/180;
+  return`<g pointer-events="none"><circle cx="${cx+.8}" cy="${cy+1.6}" r="${r+.6}" fill="#000" opacity=".35"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#iqKnob)" stroke="#0B0C0E" stroke-width=".8"/><path d="${k}" stroke="#000" stroke-opacity=".45" stroke-width=".7"/>`
+    +`<circle cx="${cx}" cy="${cy}" r="${(r*.6).toFixed(1)}" fill="url(#iqCap)" stroke="#555B63" stroke-width=".5"/><path d="M${cx} ${cy}L${(cx+Math.cos(t)*r*.72).toFixed(1)} ${(cy+Math.sin(t)*r*.72).toFixed(1)}" stroke="#F3F4F6" stroke-width="1.6" stroke-linecap="round"/></g>`;}
+function iDial(cx,cy,r,a){const t=a*Math.PI/180,px=Math.cos(t),py=Math.sin(t);
+  return`<g pointer-events="none"><circle cx="${cx+.8}" cy="${cy+1.8}" r="${r}" fill="#000" opacity=".4"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#iqKnob)" stroke="#0B0C0E"/>`
+    +`<path d="M${(cx-px*r*.9).toFixed(1)} ${(cy-py*r*.9).toFixed(1)}L${(cx+px*r*.98).toFixed(1)} ${(cy+py*r*.98).toFixed(1)}" stroke="#3A3F47" stroke-width="${(r*.62).toFixed(1)}" stroke-linecap="round"/>`
+    +`<path d="M${(cx-px*r*.9).toFixed(1)} ${(cy-py*r*.9).toFixed(1)}L${(cx+px*r*.98).toFixed(1)} ${(cy+py*r*.98).toFixed(1)}" stroke="#555C66" stroke-width="${(r*.4).toFixed(1)}" stroke-linecap="round"/>`
+    +`<path d="M${cx} ${cy}L${(cx+px*r*.9).toFixed(1)} ${(cy+py*r*.9).toFixed(1)}" stroke="#F2C230" stroke-width="2" stroke-linecap="round"/></g>`;}
+function iKey(x,y,w,h,label,o={}){const d=o.dark;let g=`<g pointer-events="none"><rect x="${x}" y="${y+1.2}" width="${w}" height="${h}" rx="2.5" fill="#000" opacity=".35"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="url(#${d?'iqKeyD':'iqKey'})" stroke="${d?'#0E1013':'#8E949C'}" stroke-width=".6"/>`;
+  if(o.lit)g+=`<rect x="${x+1.5}" y="${y+1.5}" width="${w-3}" height="${h-3}" rx="1.8" fill="${o.lit}" opacity="${d?.28:.85}"/>`;
+  if(o.stripe)g+=`<rect x="${x+1.5}" y="${y+1.5}" width="3" height="${h-3}" rx="1" fill="${o.stripe}"/>`;
+  if(label)g+=`<text x="${x+w/2}" y="${y+h/2+(o.fs||7)*.36}" font-size="${o.fs||7}" font-weight="700" fill="${o.lit&&!d?'#10140F':d?'#E8EAED':'#2A2E34'}" text-anchor="middle" font-family="var(--sans)">${esc(label)}</text>`;
+  return g+'</g>';}
+const iBez=(x,y,w,h)=>`<rect x="${x-3.5}" y="${y-3.5}" width="${w+7}" height="${h+7}" rx="5" fill="url(#iqBez)" stroke="#07080A" stroke-width=".8" pointer-events="none"/>`;
+const iGlass=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#iqGlass)" pointer-events="none"/>`;
+const iScrew=(cx,cy)=>`<g pointer-events="none"><circle cx="${cx}" cy="${cy}" r="2.3" fill="url(#iqMet)" stroke="#4A505A" stroke-width=".5"/><path d="M${cx-1.5} ${cy+.8}L${cx+1.5} ${cy-.8}" stroke="#3A3F47" stroke-width=".7"/></g>`;
+function iBNC(cx,cy,col){return`<g pointer-events="none"><circle cx="${cx}" cy="${cy}" r="11.5" fill="none" stroke="${col}" stroke-width="1.6" opacity=".9"/><circle cx="${cx+.6}" cy="${cy+1.4}" r="9.5" fill="#000" opacity=".35"/>`
+  +`<circle cx="${cx}" cy="${cy}" r="9.5" fill="url(#iqMet)" stroke="#5F656D" stroke-width=".7"/><circle cx="${cx}" cy="${cy}" r="7" fill="none" stroke="#8A9099" stroke-width="1"/>`
+  +`<circle cx="${cx-9.2}" cy="${cy}" r="1.5" fill="#E6E8EB" stroke="#6C727A" stroke-width=".4"/><circle cx="${cx+9.2}" cy="${cy}" r="1.5" fill="#E6E8EB" stroke="#6C727A" stroke-width=".4"/>`
+  +`<circle cx="${cx}" cy="${cy}" r="4.3" fill="#EDEAE0" stroke="#9A968A" stroke-width=".5"/><circle cx="${cx}" cy="${cy}" r="1.5" fill="#D4A017"/></g>`;}
+function iBanana(cx,cy,col){return`<g pointer-events="none"><circle cx="${cx+.6}" cy="${cy+1.4}" r="8.5" fill="#000" opacity=".35"/><circle cx="${cx}" cy="${cy}" r="8.5" fill="${col}" stroke="#000" stroke-opacity=".5" stroke-width=".8"/>`
+  +`<circle cx="${cx}" cy="${cy}" r="8.5" fill="url(#iqGlass)"/><circle cx="${cx}" cy="${cy}" r="4.4" fill="url(#iqMet)" stroke="#3A3F47" stroke-width=".5"/><circle cx="${cx}" cy="${cy}" r="2" fill="#111316"/></g>`;}
+function iSnap(cx,cy,plus){return`<g pointer-events="none"><circle cx="${cx+.5}" cy="${cy+1.2}" r="7.5" fill="#000" opacity=".35"/>`+(plus
+  ?`<circle cx="${cx}" cy="${cy}" r="6.5" fill="url(#iqMet)" stroke="#5F656D"/><circle cx="${cx}" cy="${cy}" r="3.2" fill="#C8CCD1" stroke="#7D838B" stroke-width=".6"/>`
+  :`<path d="M${cx-7} ${cy}L${cx-3.5} ${cy-6}H${cx+3.5}L${cx+7} ${cy}L${cx+3.5} ${cy+6}H${cx-3.5}Z" fill="url(#iqMet)" stroke="#5F656D"/><circle cx="${cx}" cy="${cy}" r="3.4" fill="#2A2E34"/>`)
+  +`<circle cx="${cx}" cy="${cy}" r="7.8" fill="none" stroke="${plus?'#E5484D':'#59606B'}" stroke-width="1.4"/></g>`;}
 function instSVG(c,ph,isSel,one){if(ARDX[c.t])return ardExtSVG(c,isSel);const id=c.id,[w,h]=ISZ[c.t],x=c.x,y=c.y,J=IJACK[c.t],on=S.power;let s=`<g class="c" data-id="${id}">`;
   if(isSel)s+=`<rect x="${x-4}" y="${y-4}" width="${w+8}" height="${h+8}" rx="11" fill="none" stroke="#1F8FFF" stroke-width="2.5" stroke-opacity=".8"/>`;
-  s+=`<rect x="${x+3}" y="${y+5}" width="${w}" height="${h}" rx="8" fill="#000" opacity=".25"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#2A2E35" stroke="#0E1013" stroke-width="1.2"/>
-    <rect x="${x+1.5}" y="${y+1.5}" width="${w-3}" height="26" rx="6.5" fill="#363B44"/>
-    <text x="${x+(c.t==='osc'?w-58:w/2)}" y="${y+19}" font-size="10.5" font-weight="700" fill="#DDE1E7" text-anchor="middle" pointer-events="none">${TNAME[c.t]}</text>`;
+  // 실제 계측기처럼: 바깥 틀(케이스) → 앞판 → 화면 테두리(베젤)·유리 → 노브·키 → 단자(BNC·바나나·스냅). 크기와 단자 자리는 예전 그대로(전선·파일 호환)
+  const LIGHT=c.t==='osc'||c.t==='spa'||c.t==='fg',ink=LIGHT?'#2A2E34':'#DDE1E7',sub=LIGHT?'#5B616B':'#8A9099';
+  if(c.t==='bat'){}
+  else if(c.t==='dmm'){s+=`<rect x="${x+2}" y="${y+5}" width="${w}" height="${h}" rx="16" fill="#000" opacity=".3"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="url(#iqHol)" stroke="#8A6A00" stroke-width="1.2"/>
+      <rect x="${x+6}" y="${y+6}" width="${w-12}" height="${h-12}" rx="10" fill="url(#iqCase)" stroke="#0E1013"/>`
+    +[[10,10],[w-10,10],[10,h-10],[w-10,h-10]].map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="2.6" fill="#B88A00" opacity=".6"/>`).join('')
+    +`<text x="${x+w/2}" y="${y+21}" font-size="9" font-weight="700" fill="#DDE1E7" text-anchor="middle" pointer-events="none">${TNAME[c.t]}</text><text x="${x+w/2}" y="${y+30}" font-size="5.5" fill="#8A9099" text-anchor="middle" letter-spacing=".8" pointer-events="none">TRUE RMS · 4000 COUNT</text>`;}
+  else{s+=`<rect x="${x+3}" y="${y+6}" width="${w}" height="${h}" rx="9" fill="#000" opacity=".3"/>`
+    // 고무 받침(아래 양쪽)
+    +`<rect x="${x+14}" y="${y+h-3}" width="26" height="6" rx="2.5" fill="#15171A"/><rect x="${x+w-40}" y="${y+h-3}" width="26" height="6" rx="2.5" fill="#15171A"/>`
+    +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="#2B2F35" stroke="#0E1013" stroke-width="1.2"/>`
+    +`<rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" rx="6.5" fill="url(#${LIGHT?'iqCaseL':'iqCase'})"/>`
+    +`<rect x="${x+3}" y="${y+3}" width="${w-6}" height="25" rx="6.5" fill="${LIGHT?'#000':'#fff'}" opacity="${LIGHT?.05:.05}"/>`
+    +[[9,9],[w-9,9],[9,h-9],[w-9,h-9]].map(([a,b])=>iScrew(x+a,y+b)).join('')
+    +`<text x="${x+(c.t==='osc'?w-58:c.t==='spa'?w-90:w/2)}" y="${y+16}" font-size="9.5" font-weight="700" fill="${ink}" text-anchor="middle" pointer-events="none">${TNAME[c.t]}</text>`
+    +`<text x="${x+(c.t==='osc'?w-58:c.t==='spa'?w-90:w/2)}" y="${y+25}" font-size="5.5" fill="${sub}" text-anchor="middle" letter-spacing=".8" pointer-events="none">${{psu:'TRIPLE OUTPUT · 0–30V',fg:'3CH ARBITRARY WAVEFORM',osc:'4CH DIGITAL STORAGE',spa:'SWEPT SPECTRUM · 50Ω'}[c.t]}</text>`;}
   const IED=(ix,iy,iw,ih,k,tt='누르면 값을 바꿔요')=>`<rect data-ied="${k}" x="${x+ix}" y="${y+iy}" width="${iw}" height="${ih}" rx="4" fill="transparent"><title>${tt}</title></rect>`;
-  const T=(tx,ty,t,sz,col,anc='middle',fam='var(--mono)')=>`<text x="${x+tx}" y="${y+ty}" font-size="${sz}" font-weight="700" fill="${col}" text-anchor="${anc}" font-family="${fam}">${t}</text>`;
+  const T=(tx,ty,t,sz,col,anc='middle',fam='var(--mono)')=>`<text x="${x+tx}" y="${y+ty}" font-size="${sz}" font-weight="700" fill="${col}" text-anchor="${anc}" font-family="${fam}" pointer-events="none">${t}</text>`;
   if(c.t==='psu')for(const q of psuChs(c)){const ry=34+q.i*38,live=on&&q.on,vt=(Math.round(q.v*100)/100).toFixed(Math.round(q.v*10)===q.v*10?1:2);
-    s+=`<rect x="${x+30}" y="${y+ry}" width="${w-60}" height="34" rx="4" fill="#07140D" stroke="#000"/>`+T(37,ry+12,'CH'+(q.i+1),8,live?'#9FE8BD':'#8A9099','start','var(--sans)')
-      +T(w/2+8,ry+26,live?vt+' V':'OFF',18,live?'#4BE38A':'#2F5B40')+T(w-37,ry+12,live?'ON':'OFF',7.5,live?'#9FE8BD':'#8A9099','end','var(--sans)');}
+    s+=iBez(x+30,y+ry,104,34)+`<rect x="${x+30}" y="${y+ry}" width="104" height="34" rx="2" fill="#061009"/>`+T(34,ry+10,'CH'+(q.i+1),6.5,live?'#9FE8BD':'#5D6068','start','var(--sans)')+T(130,ry+10,'CV',6.5,live?'#4BE38A':'#2F3B33','end','var(--sans)')
+      +T(82,ry+28,live?vt+'V':'OFF',17,live?'#4BE38A':'#24412F')+(live?T(82,ry+28,vt+'V',17,'#4BE38A').replace('<text','<text filter="url(#iqGlow)" opacity=".55"'):'')+iGlass(x+30,y+ry,104,34)
+      +iKnob(x+150,y+ry+12,8.5,-140+Math.min(1,q.v/30)*280)+iKey(x+141,y+ry+23,19,9,'OUT',{lit:live?'#4BE38A':null,fs:5.5});}
   if(c.t==='fg')for(const ch of fgChs(c)){const q=ch.q,ry=34+ch.i*38,live=on&&ch.on,du=Math.min(.95,Math.max(.05,num(q.duty,50)/100)),lo=num(q.off,0),
       wv=q.wave==='sin'?'M0 8Q6 -6 12 8T24 8T36 8':q.wave==='tri'?'M0 14L6 2L12 14L18 2L24 14L30 2L36 14':q.wave==='saw'?'M0 14L12 2V14L24 2V14L36 2':`M0 14V2H${(18*du).toFixed(1)}V14H18V2H${(18+18*du).toFixed(1)}V14H36`;
-    s+=`<rect x="${x+30}" y="${y+ry}" width="${w-60}" height="34" rx="4" fill="#0B1322" stroke="#000"/><path d="${wv}" transform="translate(${x+36} ${y+ry+11}) scale(.8)" fill="none" stroke="${live?'#FFB648':'#5C4A2A'}" stroke-width="2" stroke-linejoin="round"/>`
-      +T(70,ry+12,'CH'+(ch.i+1)+(live?'':' OFF'),8,live?'#FFD08A':'#8A9099','start','var(--sans)')+T(70,ry+27,WAVES[q.wave]||'',7.5,live?'#AEB4BD':'#5D6068','start','var(--sans)')
-      +T(w-36,ry+14,num(q.hz,1)+' Hz',11,live?'#FFD08A':'#6B5A3C','end')+T(w-36,ry+28,num(q.vpp,5)+'Vpp '+(lo?(lo>0?'+':'')+lo+'V ':'')+'φ'+num(q.ph,0)+'°',7.5,live?'#C9A56A':'#5C4A2A','end');}
+    s+=iBez(x+30,y+ry,128,34)+`<rect x="${x+30}" y="${y+ry}" width="128" height="34" rx="2" fill="${live?'#0D2340':'#0B1322'}"/><path d="${wv}" transform="translate(${x+35} ${y+ry+11}) scale(.75)" fill="none" stroke="${live?'#FFD08A':'#3E4A5C'}" stroke-width="2" stroke-linejoin="round"/>`
+      +T(66,ry+11,'CH'+(ch.i+1)+(live?'':' OFF'),7,live?'#9CC9FF':'#5D6068','start','var(--sans)')+T(66,ry+27,WAVES[q.wave]||'',7,live?'#C9D6E6':'#5D6068','start','var(--sans)')
+      +T(154,ry+14,num(q.hz,1)+' Hz',10.5,live?'#FFFFFF':'#4A5568','end')+T(154,ry+28,num(q.vpp,5)+'Vpp '+(lo?(lo>0?'+':'')+lo+'V ':'')+'φ'+num(q.ph,0)+'°',7,live?'#9CC9FF':'#3E4A5C','end')+iGlass(x+30,y+ry,128,34)
+      +iKey(x+164,y+ry+4,22,11,'CH'+(ch.i+1),{fs:5.5})+iKey(x+164,y+ry+19,22,11,'ON',{lit:live?'#4BE38A':null,fs:5.5});}
   if(c.t==='spa')s+=spaSVG(c)+IED(36,30,w-40,h-34,'spa');
-  if(c.t==='dmm'){const rd=rt(c).rd||{},m=c.mode||'v',bad=rd.t==='FUSE'||rd.t==='OL',parts=String(rd.t||'---').split(' ');
-    s+=`<rect x="${x+10}" y="${y+34}" width="${w-20}" height="54" rx="4" fill="#B8C4A8" stroke="#000"/>`+T(w-18,71,parts[0],24,bad?'#8B1E1E':'#16200F','end')+T(w-18,84,parts[1]||'',9,'#2F3A26','end','var(--sans)')+T(16,46,{v:'DC V',a:'DC A',o:'Ω'}[m],8,'#2F3A26','start','var(--sans)')
-      +[['v','V⎓'],['a','A⎓'],['o','Ω']].map(([k,t],i)=>`<rect x="${x+12+i*43}" y="${y+98}" width="39" height="20" rx="10" fill="${k===m?'#F2C230':'#3A3F47'}"/>`+T(31.5+i*43,112,t,10,k===m?'#1A1C1F':'#AEB4BD')).join('')
-      +`<circle cx="${x+w/2}" cy="${y+148}" r="20" fill="#1E2126" stroke="#4A505A" stroke-width="2"/><path d="M${x+w/2} ${y+148}L${x+w/2+16*Math.cos((-150+60*'vao'.indexOf(m))*Math.PI/180)} ${y+148+16*Math.sin((-150+60*'vao'.indexOf(m))*Math.PI/180)}" stroke="#F2C230" stroke-width="3" stroke-linecap="round"/>`;}
+  if(c.t==='dmm'){const rd=rt(c).rd||{},m=c.mode||'v',bad=rd.t==='FUSE'||rd.t==='OL',parts=String(rd.t||'---').split(' '),a=-150+60*'vao'.indexOf(m);
+    s+=iBez(x+14,y+36,w-28,50)+`<rect x="${x+14}" y="${y+36}" width="${w-28}" height="50" rx="3" fill="url(#iqLcd)"/>`
+      +T(w-20,71,parts[0],24,bad?'#8B1E1E':'#16200F','end')+T(w-20,83,parts[1]||'',8.5,'#2F3A26','end','var(--sans)')
+      +T(19,46,{v:'DC V',a:'DC A',o:'Ω'}[m],7.5,'#2F3A26','start','var(--sans)')+T(19,82,'AUTO',6,'#2F3A26','start','var(--sans)')+iGlass(x+14,y+36,w-28,50)
+      +[['v','V⎓'],['a','A⎓'],['o','Ω']].map(([k,t],i)=>iKey(x+14+i*42,y+95,38,16,t,{dark:k!==m,lit:k===m?'#F2C230':null,fs:8.5})).join('')
+      // 돌림 선택 스위치: 둘레 글자 + 손잡이
+      +['V⎓','A⎓','Ω'].map((t,i)=>{const r=(-150+60*i)*Math.PI/180;return T(75+29*Math.cos(r),150+29*Math.sin(r)+3,t,7.5,'vao'[i]===m?'#F2C230':'#AEB4BD');}).join('')
+      +`<circle cx="${x+w/2}" cy="${y+150}" r="21" fill="#15171A" stroke="#3A3F47" stroke-width="1.5"/>`+iDial(x+w/2,y+150,17,a);}
   if(c.t==='osc'){const sx=x+12,sy=y+34,o=oscTrace(c),split=c.split!==false;let g='',g2='',tick='',clip='',tr='';
     for(let i=1;i<10;i++)g+=`M${sx+i*20} ${sy}V${sy+160}`;
     if(split){for(let i=1;i<16;i++)if(i%4)g+=`M${sx} ${sy+i*10}H${sx+200}`;else g2+=`M${sx} ${sy+i*10}H${sx+200}`;}else for(let i=1;i<8;i++)g+=`M${sx} ${sy+i*20}H${sx+200}`;
@@ -4789,26 +4877,35 @@ function instSVG(c,ph,isSel,one){if(ARDX[c.t])return ardExtSVG(c,isSel);const id
       clip+=`<clipPath id="oc${id}_${k}"><rect x="${sx}" y="${split?sy+k*40:sy}" width="200" height="${split?40:160}"/></clipPath>`;
       tr+=`<path class="tr${k+1}" d="${o.d[k]}" stroke="${OSC_COL[k]}" clip-path="url(#oc${id}_${k})"/>`;
       if(split)tick+=`<text x="${sx+197}" y="${sy+k*40+9}" font-size="7.5" font-weight="700" fill="${OSC_COL[k]}" text-anchor="end" font-family="var(--mono)" opacity="${off?.4:.9}">CH${k+1}</text>`;}
-    s+=clip+`<rect x="${sx}" y="${sy}" width="200" height="160" rx="3" fill="#06110C" stroke="#000"/><path d="${g}" stroke="#1E3A2C" stroke-width=".8" fill="none"/><path d="${g2}" stroke="#2C5440" stroke-width="1.1" fill="none"/>
-      <path d="M${sx+100} ${sy}V${sy+160}" stroke="#2C5440" stroke-width="1" fill="none"/>${tick}<g fill="none" stroke-width="1.6" stroke-linejoin="round">${tr}</g>`
-      +T(218,48,(c.tdiv<1?c.tdiv*1000+'ms':c.tdiv+'s'),9.5,'#DDE1E7','start')+T(218,59,'/칸',8,'#8A9099','start','var(--sans)')
-      +[0,1,2,3].map(k=>T(218,78+k*12,oscVd(c,k)+'V',9.5,c['on'+(k+1)]===false?'#5D6068':OSC_COL[k],'start')).join('')+T(218,134,'/칸',8,'#8A9099','start','var(--sans)')
-      +T(218,154,split?'4분할':'겹침',9,'#AEB4BD','start','var(--sans)')+T(218,170,c.run===false?'정지':'실행',9.5,c.run===false?'#E5484D':'#4BE38A','start','var(--sans)')
+    let mt='';for(let i=0;i<=40;i++)mt+=`M${sx+i*5} ${sy+80-(i%5?1.5:3)}v${i%5?3:6}`;for(let i=0;i<=32;i++)mt+=`M${sx+100-(i%4?1.5:3)} ${sy+i*5}h${i%4?3:6}`;
+    s+=clip+iBez(sx,sy,200,160)+`<rect x="${sx}" y="${sy}" width="200" height="160" rx="2" fill="#050B08"/><path d="${g}" stroke="#1E3A2C" stroke-width=".7" stroke-dasharray="1 2" fill="none"/><path d="${g2}" stroke="#2C5440" stroke-width="1" fill="none"/>
+      <path d="${mt}" stroke="#2C5440" stroke-width=".8" fill="none"/>${tick}<g fill="none" stroke-width="1.6" stroke-linejoin="round">${tr}</g>`+iGlass(sx,sy,200,160)
+      // 오른쪽 조작부: 시간/칸 노브, 채널 키 4개(채널 색으로 켜짐), 화면 키, RUN/STOP 키
+      +iKnob(x+228,y+50,10,-140+OSC_T.indexOf(+c.tdiv)/Math.max(1,OSC_T.length-1)*280)+T(244,48,(c.tdiv<1?c.tdiv*1000+'ms':c.tdiv+'s'),8.5,ink,'start')+T(244,58,'/칸',6.5,sub,'start','var(--sans)')
+      +[0,1,2,3].map(k=>{const off=c['on'+(k+1)]===false;return iKey(x+216,y+69+k*12,70,10.5,'',{dark:true,lit:off?null:OSC_COL[k],stripe:OSC_COL[k]})+T(226,77+k*12,'CH'+(k+1),6.5,off?'#7A808A':'#F3F4F6','start')+T(283,77+k*12,oscVd(c,k)+'V',7,off?'#7A808A':OSC_COL[k],'end');}).join('')
+      +iKey(x+216,y+120,70,14,split?'4분할':'겹침',{fs:7})+iKey(x+216,y+140,70,22,c.run===false?'STOP':'RUN',{lit:c.run===false?'#E5484D':'#4BE38A',fs:9})+T(251,172,'RUN / STOP',5.5,sub,'middle','var(--sans)')
+      +`<rect x="${x+8}" y="${y+198}" width="${w-16}" height="${h-202}" rx="4" fill="#0A0D10" stroke="#000"/>`
       +[0,1,2,3].map(k=>`<text class="om${k+1}" x="${x+12}" y="${y+208+k*12}" font-size="8.5" font-weight="700" fill="${OSC_COL[k]}" font-family="var(--mono)">CH${k+1} ${o.meas[k]}</text>`).join('');}
   if(c.t==='bat'){const nine=+c.v===9,n=Math.round(c.v/1.5);
-    s+=`<rect x="${x+12}" y="${y+32}" width="${w-24}" height="32" rx="${nine?4:8}" fill="${nine?'#1F2937':'#B45309'}" stroke="#000"/><rect x="${x+12}" y="${y+32}" width="${nine?26:18}" height="32" rx="${nine?4:8}" fill="${nine?'#C2410C':'#1F2937'}"/>`
-      +T(w/2+8,54,(+c.v)+' V',17,'#FFF7E6');
-    if(!nine)for(let i=1;i<n;i++)s+=`<path d="M${x+12+(w-24)*i/n} ${y+33}v30" stroke="#000" stroke-opacity=".45" stroke-width="1.2"/>`;}
+    s+=`<rect x="${x+14}" y="${y+36}" width="${w-24}" height="32" rx="${nine?4:8}" fill="#000" opacity=".3"/>`;
+    if(nine){s+=`<rect x="${x+12}" y="${y+32}" width="${w-24}" height="32" rx="4" fill="url(#iqBat9)" stroke="#000"/><rect x="${x+12}" y="${y+32}" width="30" height="32" rx="4" fill="#C2410C"/><rect x="${x+38}" y="${y+32}" width="4" height="32" fill="#E8EAED" opacity=".85"/>`
+        +`<rect x="${x+12}" y="${y+33}" width="${w-24}" height="6" rx="3" fill="#fff" opacity=".1"/>`+T(w/2+14,53,(+c.v)+' V',16,'#FFF7E6')+T(w/2+14,61,'ALKALINE',5,'#C9CDD3')
+        // 스냅 단자 받침
+        +`<rect x="${x+8}" y="${y+22}" width="20" height="12" rx="2" fill="#4A505A"/><rect x="${x+102}" y="${y+22}" width="20" height="12" rx="2" fill="#4A505A"/>`;}
+    else{s+=`<rect x="${x+12}" y="${y+32}" width="${w-24}" height="32" rx="5" fill="#1B1E22" stroke="#000"/>`;
+      for(let i=0;i<n;i++){const cw=(w-28)/n,cx0=x+14+i*cw;s+=`<rect x="${cx0+1}" y="${y+35}" width="${cw-2}" height="26" rx="10" fill="url(#iqCell)" stroke="#000" stroke-width=".6"/><rect x="${cx0+cw-5}" y="${y+43}" width="3" height="10" rx="1" fill="url(#iqMet)"/>`;}
+      s+=`<rect x="${x+8}" y="${y+22}" width="20" height="12" rx="2" fill="#4A505A"/><rect x="${x+102}" y="${y+22}" width="20" height="12" rx="2" fill="#4A505A"/>`+T(w/2,30,(+c.v)+' V · '+n+'×1.5V',7,'#AEB4BD');}}
   // 표시 창: 누르면 그 자리에서 값을 바꾸는 창이 열린다(data-ied)
   if(c.t==='psu')for(let i=0;i<3;i++)s+=IED(30,34+i*38,w-60,34,'psu:'+i,`CH${i+1} 전압·출력 바꾸기`);
   if(c.t==='fg')for(let i=0;i<3;i++)s+=IED(30,34+i*38,w-60,34,'fg:'+i,`CH${i+1} 파형·주파수·크기·위상 바꾸기`);
   if(c.t==='bat')s+=IED(12,32,w-24,32,'bat','전압 바꾸기');
-  if(c.t==='osc'){s+=IED(12,34,200,160,'osc:t','시간/칸·화면 바꾸기')+IED(214,36,w-218,28,'osc:t','시간/칸·화면 바꾸기')+IED(214,140,w-218,36,'osc:t','시간/칸·화면 바꾸기');for(let k=0;k<4;k++)s+=IED(214,68+k*12,w-218,12,'osc:'+k,`CH${k+1} 전압/칸·위상 바꾸기`)+IED(8,198+k*12,w-16,12,'osc:'+k,`CH${k+1} 전압/칸·위상 바꾸기`);}
-  if(c.t==='dmm'){s+=IED(10,34,w-20,54,'dmm','측정 모드 바꾸기')+IED(w/2-22,126,44,44,'dmm','측정 모드 바꾸기');['v','a','o'].forEach((k,i)=>{s+=IED(12+i*43,98,39,20,'dmm:m:'+k,DMM_MODES[k]+'로 바꾸기');});}
-  // 단자: 여기서 구멍까지 끌어서 전선을 잇는다
-  J.forEach(([jx,jy,col,nm,left,nolab],k)=>{const j={x:x+jx,y:y+jy};
-    s+=`<circle cx="${j.x}" cy="${j.y}" r="8" fill="#15171A" stroke="${col}" stroke-width="2.6" style="cursor:crosshair"><title>${nm} 단자 · 여기서 구멍까지 끌면 전선이 이어져요</title></circle><circle cx="${j.x}" cy="${j.y}" r="3" fill="${col}" pointer-events="none"/>
-      ${nolab?`<text x="${j.x}" y="${j.y-10}" font-size="7.5" font-weight="700" fill="#DDE1E7" font-family="var(--mono)" text-anchor="middle" pointer-events="none">${nm.replace(/^CH\d /,'').replace(/\d$/,'')}</text>`:`<text x="${j.x+(left?-12:12)}" y="${j.y+3.5}" font-size="9" font-weight="700" fill="#DDE1E7" font-family="var(--mono)"${left?' text-anchor="end"':''} pointer-events="none">${nm}</text>`}`;});
+  if(c.t==='osc'){s+=IED(12,34,200,160,'osc:t','시간/칸·화면 바꾸기')+IED(214,36,w-218,28,'osc:t','시간/칸·화면 바꾸기')+IED(214,118,w-218,46,'osc:t','시간/칸·화면 바꾸기');for(let k=0;k<4;k++)s+=IED(214,68+k*12,w-218,12,'osc:'+k,`CH${k+1} 전압/칸·위상 바꾸기`)+IED(8,198+k*12,w-16,12,'osc:'+k,`CH${k+1} 전압/칸·위상 바꾸기`);}
+  if(c.t==='dmm'){s+=IED(10,34,w-20,54,'dmm','측정 모드 바꾸기')+IED(w/2-22,128,44,44,'dmm','측정 모드 바꾸기');['v','a','o'].forEach((k,i)=>{s+=IED(14+i*42,95,38,16,'dmm:m:'+k,DMM_MODES[k]+'로 바꾸기');});}
+  // 단자: 여기서 구멍까지 끌어서 전선을 잇는다(BNC·바나나·건전지 스냅 모양으로 그리고, 잡는 자리는 예전 원 그대로)
+  J.forEach(([jx,jy,col,nm,left,nolab],k)=>{const j={x:x+jx,y:y+jy},bnc=c.t==='osc'||c.t==='spa'||(c.t==='fg'&&k%2===0);
+    s+=(c.t==='bat'?iSnap(j.x,j.y,k===0):bnc?iBNC(j.x,j.y,col):iBanana(j.x,j.y,col))
+      +`<circle cx="${j.x}" cy="${j.y}" r="${bnc?10:8}" fill="#000" fill-opacity="0" stroke="none" style="cursor:crosshair"><title>${nm} 단자 · 여기서 구멍까지 끌면 전선이 이어져요</title></circle>
+      ${nolab?`<text x="${j.x}" y="${j.y-(bnc?14:11)}" font-size="7" font-weight="700" fill="${c.t==='dmm'?'#DDE1E7':ink}" font-family="var(--mono)" text-anchor="middle" pointer-events="none">${nm.replace(/^CH\d /,'').replace(/\d$/,'')}</text>`:`<text x="${j.x+(left?-13:bnc?12.5:13)}" y="${j.y+3}" font-size="${bnc?7:8.5}" font-weight="700" fill="${c.t==='bat'?'#DDE1E7':ink}" font-family="var(--mono)"${left?' text-anchor="end"':''} pointer-events="none">${nm}</text>`}`;});
   s+='</g>';return s;}
 function twoTerm(a,b){const dx=b.x-a.x,dy=b.y-a.y;return{mx:(a.x+b.x)/2,my:(a.y+b.y)/2,len:Math.hypot(dx,dy),ang:Math.atan2(dy,dx)*180/Math.PI};}
 function compSVG(c,now){
@@ -5490,8 +5587,10 @@ function instProps0(c){const P=(l,h)=>`<div class="prop"><label>${l}</label>${h}
     +P('분해능 대역폭 RBW (좁을수록 가까운 신호가 갈라지고 느려져요)',segBtns('rbw',[0,0.03,0.1,0.3,1,3,10,30,100,300],num(c.rbw,0),v=>v?hz(v)+'Hz':'자동 '+spaHz(spaRbw(c)).replace(' ','')))
     +P('비디오 대역폭 VBW (좁을수록 잡음이 매끈)',segBtns('vbw',[0,0.03,0.3,3,30,300],num(c.vbw,0),v=>v?hz(v)+'Hz':'자동'))
     +P('입력 감쇠기',segBtns('att',[-1,0,10,20,30,40,50,60,70],num(c.att,-1),v=>v<0?'자동 '+spaAtt(c)+'dB':v+'dB'))
-    +P('스윕 시간',segBtns('swt',[0,0.2,0.5,1,2,5],num(c.swt,0),v=>v?v+'s':'자동 '+spaSwt(c).toFixed(1)+'s'))
-    +P('트레이스',segBtns('hold',[0,1],num(c.hold,0),v=>v?'최대값 유지':'매번 다시 그림'))+P('입력',segBtns('cal',[0,1],num(c.cal,0),v=>v?'내부 교정 신호 (1kHz, −10dBm)':'RF IN 단자'))
+    +P('스윕 시간',segBtns('swt',[0,0.2,0.5,1,2,5],num(c.swt,0),v=>v?v+'s':'자동 '+spaSwtNeed(c).toFixed(1)+'s')+(spaUncal(c)?`<p class="desc" style="color:var(--bad,#D9534F)">UNCAL — 이 RBW·스팬에서는 적어도 ${spaSwtNeed(c).toFixed(2)}초가 필요해요. 실제 장비는 더 빨리 훑으면 필터가 다 차오르지 못해 신호가 낮게 보일 수 있어서 UNCAL로 알려요(이 시뮬레이션은 경고만 하고 값은 그대로예요).</p>`:''))
+    +P('트레이스 (여러 번 훑은 결과를 어떻게 남길지)',segBtns('tm',['clr','max','min','avg'],spaTm(c),v=>({clr:'매번 새로',max:'최대값 유지',min:'최소값 유지',avg:'평균(16번)'})[v]))
+    +P('검파기 (한 점에 여러 표본이 들어올 때)',segBtns('det',['avg','pk','samp'],spaDet(c),v=>({avg:'평균 전력(RMS)',pk:'가장 큰 값(PEAK)',samp:'한 표본(SAMPLE)'})[v]))
+    +P('마커',segBtns('mk',['pk','next','off'],spaMk(c),v=>({pk:'가장 센 피크',next:'다음 피크',off:'끄기'})[v]))+P('입력',segBtns('cal',[0,1],num(c.cal,0),v=>v?'내부 교정 신호 (1kHz, −10dBm)':'RF IN 단자'))
     +P('스윕',segBtns('run',[1,0],c.run===false?0:1,v=>v?'실행':'정지'))+`<p class="desc">신호 받는 방식: ${esc(rt(c).how||'(스윕 시작 전)')}</p>`;}
   {const k=instSel(c,4),n=k+1,vk=k?'vdiv'+n:'vdiv',split=c.split!==false;
   return P('시간 / 칸 (0.01 ~ 5초)',numIn('tdiv',+c.tdiv,0.01,5,0.01,'초')+segBtns('tdiv',OSC_T,+c.tdiv,v=>v<1?v*1000+'ms':v+'s'))
@@ -5606,7 +5705,7 @@ function propEditor(c){
   return'';}
 function bindProps(c){
   if(INST.has(c.t)){$('info').querySelectorAll('[data-f] button').forEach(b=>b.onclick=()=>{pushHist();const f=b.closest('[data-f]').dataset.f,v=b.dataset.v;
-      const [o,key]=instObj(c,f);if(key==='wave'||key==='mode')o[key]=v;else if(['on','run','on1','on2','on3','on4','split'].includes(key))o[key]=v==='1';else o[key]=+v;commit(true);});
+      const [o,key]=instObj(c,f);if(key==='wave'||key==='mode'||(c.t==='spa'&&['tm','det','mk'].includes(key))){o[key]=v;if(key==='tm')delete o.hold;}else if(['on','run','on1','on2','on3','on4','split'].includes(key))o[key]=v==='1';else o[key]=+v;commit(true);});
     {const ip=$('instPanel');if(ip)ip.onclick=e=>{e.stopPropagation();const r=ip.getBoundingClientRect(),k={psu:'psu:'+instSel(c,3),fg:'fg:'+instSel(c,3),osc:'osc:'+instSel(c,4)}[c.t]||c.t;setTimeout(()=>openInstPop(c,k,Math.min(r.left,innerWidth-300),r.bottom),0);};}
     {const fz=$('dmmFuse');if(fz)fz.onclick=()=>{pushHist();delete rt(c).fuse;commit(true);toast('퓨즈를 갈았어요');};}
     $('info').querySelectorAll('#chSel [data-ch]').forEach(b=>b.onclick=()=>{INSTSEL.set(c.id,+b.dataset.ch);renderInfo();});
@@ -7139,7 +7238,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-03 · AI 바로 연결: [AI에게 바로 만들기]로 Claude 답을 실시간으로 보고 바로 보드에 배치';
+const APP_VER='2026-12-03 · 계측기를 실제 장비처럼(케이스·베젤·노브·키·BNC·바나나 단자), 스펙트럼 분석기 트레이스·검파기·마커·UNCAL';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9729,7 +9828,23 @@ const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':'
    새로 그려지는 창·목록은 MutationObserver로 바로 바꾼다. 브레드보드 그림(#bb)과 자세한 사용법(.help)·안내서 문서는 그대로(한국어).
    표에 번역이 하나만 있으면(영어) 다른 언어도 영어를 쓴다 */
 const LANGS=[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español'],['ru','Русский'],['uk','Українська'],['de','Deutsch'],['fr','Français']],LIDX={en:0,ja:1,zh:2,es:3,ru:4,uk:5,de:6,fr:7};
-const I18N_SRC=`AI에게 바로 만들기	Build it with AI now	AIにすぐ作ってもらう	让 AI 直接生成	Crear ahora con IA	Создать с ИИ сейчас	Створити з ШІ зараз	Jetzt mit KI erstellen	Créer maintenant avec l’IA
+const I18N_SRC=`트레이스 (여러 번 훑은 결과를 어떻게 남길지)	Trace (how repeated sweeps are kept)	トレース(繰り返し掃引の結果の残し方)	迹线(多次扫描结果的保留方式)	Traza (cómo se conservan los barridos repetidos)	Трасса (как сохранять повторные развёртки)	Траса (як зберігати повторні розгортки)	Spur (wie wiederholte Sweeps behalten werden)	Trace (conservation des balayages répétés)
+매번 새로	Clear/write	毎回新しく	每次重画	Borrar/escribir	Каждый раз заново	Щоразу заново	Löschen/Schreiben	Effacer/écrire
+최대값 유지	Max hold	最大値ホールド	最大值保持	Retención de máximo	Удержание максимума	Утримання максимуму	Max-Hold	Maintien du max
+최소값 유지	Min hold	最小値ホールド	最小值保持	Retención de mínimo	Удержание минимума	Утримання мінімуму	Min-Hold	Maintien du min
+평균(16번)	Average (16)	平均(16回)	平均(16 次)	Promedio (16)	Среднее (16)	Середнє (16)	Mittelwert (16)	Moyenne (16)
+검파기 (한 점에 여러 표본이 들어올 때)	Detector (when several samples fall on one point)	検波器(1点に複数のサンプルが入るとき)	检波器(一个点有多个样本时)	Detector (cuando varias muestras caen en un punto)	Детектор (когда на одну точку приходится несколько отсчётов)	Детектор (коли на одну точку припадає кілька відліків)	Detektor (wenn mehrere Abtastwerte auf einen Punkt fallen)	Détecteur (quand plusieurs échantillons tombent sur un point)
+평균 전력(RMS)	Average power (RMS)	平均電力(RMS)	平均功率(RMS)	Potencia media (RMS)	Средняя мощность (RMS)	Середня потужність (RMS)	Mittlere Leistung (RMS)	Puissance moyenne (RMS)
+가장 큰 값(PEAK)	Largest value (PEAK)	最大値(PEAK)	最大值(PEAK)	Valor máximo (PEAK)	Наибольшее значение (PEAK)	Найбільше значення (PEAK)	Größter Wert (PEAK)	Valeur maximale (PEAK)
+한 표본(SAMPLE)	Single sample (SAMPLE)	1サンプル(SAMPLE)	单个样本(SAMPLE)	Una muestra (SAMPLE)	Один отсчёт (SAMPLE)	Один відлік (SAMPLE)	Einzelwert (SAMPLE)	Un échantillon (SAMPLE)
+마커	Marker	マーカー	标记	Marcador	Маркер	Маркер	Marker	Marqueur
+가장 센 피크	Highest peak	最大ピーク	最高峰值	Pico más alto	Наибольший пик	Найбільший пік	Höchster Peak	Pic le plus haut
+다음 피크	Next peak	次のピーク	下一个峰值	Siguiente pico	Следующий пик	Наступний пік	Nächster Peak	Pic suivant
+피크	Peak	ピーク	峰值	Pico	Пик	Пік	Peak	Pic
+끄기	Off	オフ	关闭	Apagado	Выкл.	Вимк.	Aus	Désactivé
+검파기	Detector	検波器	检波器	Detector	Детектор	Детектор	Detektor	Détecteur
+마커 → 가운데	Marker → center	マーカー → 中心	标记 → 中心	Marcador → centro	Маркер → центр	Маркер → центр	Marker → Mitte	Marqueur → centre
+AI에게 바로 만들기	Build it with AI now	AIにすぐ作ってもらう	让 AI 直接生成	Crear ahora con IA	Создать с ИИ сейчас	Створити з ШІ зараз	Jetzt mit KI erstellen	Créer maintenant avec l’IA
 지금 보드 회로를 고치기	Edit the circuit on the board	今のボードの回路を直す	修改当前面包板上的电路	Modificar el circuito de la placa	Изменить схему на плате	Змінити схему на платі	Schaltung auf dem Steckbrett ändern	Modifier le circuit sur la plaque
 AI 연결을 확인하고 있어요…	Checking the AI connection…	AI接続を確認しています…	正在检查 AI 连接…	Comprobando la conexión con la IA…	Проверяем подключение к ИИ…	Перевіряємо підключення до ШІ…	KI-Verbindung wird geprüft …	Vérification de la connexion à l’IA…
 AI 연결 설정 (API 키)	AI connection settings (API key)	AI接続設定(APIキー)	AI 连接设置(API 密钥)	Ajustes de conexión con la IA (clave API)	Настройки подключения к ИИ (ключ API)	Налаштування підключення до ШІ (ключ API)	KI-Verbindung (API-Schlüssel)	Connexion à l’IA (clé API)
@@ -11435,7 +11550,8 @@ fr:{b:`<li>Dans la barre d'outils, choisissez un <b>IC</b> dans <b>[Choisir des 
  l:`<p class="legal"><b>Avis</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} Ce simulateur est un outil d'expérimentation virtuel destiné à l'apprentissage. Il ne remplace pas entièrement les caractéristiques électriques, l'échauffement ni les spécifications détaillées propres à chaque fabricant des composants réels. Les noms comme 74LS00·74HC00·NE555·CD4511 sont des références génériques largement répandues ; ce logiciel n'est ni un produit officiel d'un fabricant, ni affilié à un fabricant, ni approuvé par lui. Les marques de chaque société appartiennent à leurs titulaires respectifs. Les brochages et les descriptions ont été dessinés et rédigés par nos soins à partir de spécifications standard publiques (numéros de broches, tables de vérité). Les polices utilisées sont celles installées par défaut sur l'appareil ; aucune police, bibliothèque ou image externe n'est utilisée. Les fichiers d'export PCB sont une aide à la conception : vérifiez-les toujours avec une visionneuse Gerber externe avant de commander.</p>`},
 };
 const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
-const I18N_RX=[[/^API 키로 연결해요 · (.+)$/,['Connecting with API key · $1','APIキーで接続 · $1','使用 API 密钥连接 · $1','Conexión con clave API · $1','Подключение по ключу API · $1','Підключення за ключем API · $1','Verbindung per API-Schlüssel · $1','Connexion par clé API · $1']],
+const I18N_RX=[[/^UNCAL — 이 RBW·스팬에서는 적어도 ([\d.]+)초가 필요해요\. 실제 장비는 더 빨리 훑으면 필터가 다 차오르지 못해 신호가 낮게 보일 수 있어서 UNCAL로 알려요\(이 시뮬레이션은 경고만 하고 값은 그대로예요\)\.$/,['UNCAL — this RBW and span need at least $1 s. On a real analyzer a faster sweep leaves the filter no time to settle, so signals can read low (this simulation only warns; values are unchanged).','UNCAL — このRBW・スパンでは少なくとも$1秒必要です。実機では速く掃引するとフィルタが応答しきれず信号が低く見えることがあります(このシミュレーションは警告のみで値は変わりません)。','UNCAL — 此 RBW 和扫宽至少需要 $1 秒。在真实仪器上扫描过快时滤波器来不及响应,信号可能显得偏低(本仿真只警告,数值不变)。','UNCAL — con esta RBW y span se necesitan al menos $1 s. En un analizador real, un barrido más rápido no deja asentarse al filtro y las señales pueden verse bajas (esta simulación solo avisa; los valores no cambian).','UNCAL — при этих RBW и полосе нужно не меньше $1 с. На реальном приборе при более быстрой развёртке фильтр не успевает установиться и сигналы могут выглядеть ниже (здесь только предупреждение, значения не меняются).','UNCAL — для цих RBW і смуги потрібно щонайменше $1 с. На реальному приладі за швидшої розгортки фільтр не встигає встановитися й сигнали можуть виглядати нижчими (тут лише попередження, значення не змінюються).','UNCAL — bei dieser RBW und Spanne sind mindestens $1 s nötig. Am echten Gerät kann das Filter bei schnellerem Sweep nicht einschwingen und Signale erscheinen zu niedrig (diese Simulation warnt nur, Werte bleiben gleich).','UNCAL — avec cette RBW et cette plage, il faut au moins $1 s. Sur un vrai analyseur, un balayage plus rapide empêche le filtre de se stabiliser et les signaux peuvent paraître faibles (cette simulation avertit seulement ; les valeurs ne changent pas).']],
+  [/^API 키로 연결해요 · (.+)$/,['Connecting with API key · $1','APIキーで接続 · $1','使用 API 密钥连接 · $1','Conexión con clave API · $1','Подключение по ключу API · $1','Підключення за ключем API · $1','Verbindung per API-Schlüssel · $1','Connexion par clé API · $1']],
   [/^(CH\d) 신호 없음$/,['$1 no signal','$1 信号なし','$1 无信号','$1 sin señal','$1 нет сигнала','$1 немає сигналу','$1 kein Signal','$1 pas de signal']],
   [/^(CH\d) 꺼짐$/,['$1 off','$1 オフ','$1 关闭','$1 apagado','$1 выкл.','$1 вимк.','$1 aus','$1 éteint']],
   [/^CH1보다 (\d+)° 앞섬$/,['$1° ahead of CH1','CH1より $1° 進み','超前 CH1 $1°','$1° adelantado a CH1','опережает CH1 на $1°','випереджає CH1 на $1°','$1° vor CH1','$1° en avance sur CH1']],
