@@ -5178,6 +5178,50 @@ function segHitsRect(a,b,r,pad){let t0=0,t1=1;const dx=b.x-a.x,dy=b.y-a.y;
   return true;}
 function fitsHere(test,o,rects){if(pinHoles(test).some(id=>!HOLES.has(id)||o.has(id)))return false;const r=bodyRect(test);
   return!!r&&!rects.some(q=>rectHit(r,q)&&(!q.seg||segHitsRect(q.seg[0],q.seg[1],r,6)));}
+/* 두 선분 사이 가장 짧은 거리(교차하면 0) */
+function segSegDist(a,b,c,d){const cr=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+  if(cr(a,b,c)*cr(a,b,d)<0&&cr(c,d,a)*cr(c,d,b)<0)return 0;
+  const pd=(p,u,v)=>{const dx=v.x-u.x,dy=v.y-u.y,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p.x-u.x)*dx+(p.y-u.y)*dy)/L)):0;return Math.hypot(p.x-u.x-t*dx,p.y-u.y-t*dy);};
+  return Math.min(pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b));}
+/* 겹친 부품 쌍 찾기: 보드 위 부품 몸통끼리(다리 둘 부품은 선분으로), 계측기끼리, 계측기와 보드. 이름 목록을 돌려준다 */
+const bodyHit=(a,b)=>rectHit(a,b)&&(a.seg&&b.seg?segSegDist(a.seg[0],a.seg[1],b.seg[0],b.seg[1])<8:a.seg?segHitsRect(a.seg[0],a.seg[1],b,0):b.seg?segHitsRect(b.seg[0],b.seg[1],a,0):true);
+function bodyPairs(){const L=S.comps.map(c=>[c,bodyRect(c)]).filter(x=>x[1]),out=[];
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(bodyHit(L[i][1],L[j][1]))out.push([L[i][0],L[j][0]]);return out;}
+function overlapPairs(){const nm=c=>(c.ref||c.chip||TNAME[c.t]||c.t)+'#'+c.id,out=bodyPairs().map(([a,b])=>nm(a)+'↔'+nm(b));
+  const I=S.comps.filter(c=>INST.has(c.t)),BX=S.boards.map(B=>[B,boardBox(B)]);
+  for(let i=0;i<I.length;i++){const a=instRect(I[i]);for(let j=i+1;j<I.length;j++)if(rectHit(a,instRect(I[j])))out.push(nm(I[i])+'↔'+nm(I[j]));
+    for(const [B,b] of BX)if(rectHit(a,{x0:b.x0,y0:b.y0-24,x1:b.x1,y1:b.y1}))out.push(nm(I[i])+'↔보드'+B.id);}
+  return out;}
+/* 겹친 부품 풀기: 다리 둘인 부품(저항·LED·커패시터…)을 같은 전기 줄(세로 5칸 묶음·레일)의 다른 빈 구멍으로 옮겨
+   회로는 그대로 두고 몸통이 다른 부품과 겹치지 않게 한다. 원래 자리와 길이에 가까운 곳부터. 옮긴 부품 수를 돌려준다 */
+function unOverlap(){let moved=0;const tried=new Set();
+  for(let it=0;it<3000;it++){const n2=c=>c.t!=="wire"&&!INST.has(c.t)&&Array.isArray(c.pins)&&c.pins.length===2,P=bodyPairs().filter(([a,b])=>n2(a)||n2(b));if(!P.length)break;
+    let done=false;
+    for(const [a,b] of P){const cand=[a,b].filter(c=>n2(c)&&!tried.has(c.id)).sort((x,y)=>(y.t==='res')-(x.t==='res')||y.id-x.id);
+      for(const c of cand){if(moveOff(c)){moved++;done=true;break;}tried.add(c.id);}if(done)break;}
+    if(!done)break;}
+  return moved;}
+function moveOff(c){const h0=c.pins.map(id=>HOLES.get(id));if(h0.some(h=>!h||h.b==null||isTerm(h.id)))return false;
+  const o=occ(c.id),others=S.comps.filter(x=>x!==c).map(bodyRect).filter(Boolean),L0=Math.hypot(h0[0].x-h0[1].x,h0[0].y-h0[1].y),minL=c.t==='res'?40:20;
+  const pool=h=>HL.filter(x=>baseRep[x.i]===baseRep[h.i]&&x.b===h.b&&!o.has(x.id));const A=pool(h0[0]),B=pool(h0[1]);
+  let best=null,bs=1e18;const sv=c.pins.slice();
+  for(const a of A)for(const b of B){const L=Math.hypot(a.x-b.x,a.y-b.y);if(L<minL||L>Math.max(L0,60)+60)continue;
+    const sc=Math.hypot(a.x-h0[0].x,a.y-h0[0].y)+Math.hypot(b.x-h0[1].x,b.y-h0[1].y)+Math.abs(L-L0)*.5+(a.x!==b.x&&a.y!==b.y?15:0);if(sc>=bs)continue;
+    c.pins=[a.id,b.id];const r=bodyRect(c);c.pins=sv;if(r&&!others.some(q=>bodyHit(r,q))){bs=sc;best=[a.id,b.id];}}
+  if(!best)return split2(c,o,others);c.pins=best;return true;}
+/* 옮길 자리가 없으면: 빈 줄 두 개(같은 보드·같은 쪽, 3~4칸 떨어짐)에 저항을 짧게 가로로 꽂고 원래 두 구멍에서 전선 두 가닥으로 잇는다 */
+function split2(c,o,others){const h0=c.pins.map(id=>HOLES.get(id)),b0=h0[0].b,B0=bCtr(boardById(b0));
+  for(const B of [...S.boards].sort((p,q)=>{const P=bCtr(p),Q=bCtr(q);return Math.hypot(P.x-B0.x,P.y-B0.y)-Math.hypot(Q.x-B0.x,Q.y-B0.y);}))if(split2b(c,o,others,B.id,h0))return true;return false;}
+function split2b(c,o,others,bid,h0){
+  const g=new Map();for(const x of HL){if(x.b!==bid||!'abcdefghij'.includes(x.r))continue;const k=baseRep[x.i];if(!g.has(k))g.set(k,[]);g.get(k).push(x);}
+  const free=[...g.values()].filter(L=>L.length===5&&L.every(x=>!o.has(x.id)&&!others.some(q=>q.x0<=x.x&&x.x<=q.x1&&q.y0<=x.y&&x.y<=q.y1)));const byKey=new Map(free.map(L=>[(L[0].r<='e'?'t':'b')+L[0].c,L]));
+  const mx=(h0[0].x+h0[1].x)/2,my=(h0[0].y+h0[1].y)/2,sv=c.pins;let best=null,bs=1e18;
+  for(const L of free){const top=L[0].r<='e';for(const d of [3,4]){const M=byKey.get((top?'t':'b')+(L[0].c+d));if(!M)continue;
+    for(const r of top?['b','c','d','a']:['h','i','g','j']){const a=L.find(x=>x.r===r),b=M.find(x=>x.r===r);c.pins=[a.id,b.id];const R_=bodyRect(c);c.pins=sv;
+      if(!R_||others.some(q=>bodyHit(R_,q)))continue;const sc=Math.hypot(a.x-mx,a.y-my)+d;if(sc<bs){bs=sc;best=[a,b,L,M];}break;}}}
+  if(!best)return false;const [a,b,L,M]=best,pick=(G,not)=>G.find(x=>x!==not&&x.r!=='a'&&x.r!=='j'&&x.id!==not.id)||G.find(x=>x!==not);
+  const wa=pick(L,a),wb=pick(M,b);c.pins=[a.id,b.id];
+  S.comps.push({t:'wire',pins:[sv[0],wa.id],color:'#2F6FDB',id:S.nextId++},{t:'wire',pins:[sv[1],wb.id],color:'#2F6FDB',id:S.nextId++});return true;}
 /* 가리킨 보드부터, 그다음 나머지 보드 순서 */
 function boardsFrom(pt){const first=boardAt(pt);return[first,...S.boards.filter(B=>B!==first)];}
 /* 누른 구멍이 차 있으면, 전기적으로 같은 줄(세로 5칸 묶음·전원 레일)에서 가장 가까운 빈 구멍을 대신 쓴다 */
@@ -6661,7 +6705,7 @@ $('ex').onchange=()=>{const k=$('ex').value;$('ex').value='';if(!k)return;
   if(k==='__add'){myExOpen(true);return;}
   if(k.startsWith('my:')){myExLoad(+k.slice(3));return;}
   const nm=(([...$('ex').options].find(o=>o.value===k)||{}).textContent||k).split(':')[0];
-  curName='';store.set('name','');S.power=true;{const ex=EXAMPLES[k]();loadComps(Array.isArray(ex)?ex:ex.comps,false,Array.isArray(ex)?null:ex.boards);if(!ex.noRoute)orthoWires();}commit(true);
+  curName='';store.set('name','');S.power=true;{const ex=EXAMPLES[k]();loadComps(Array.isArray(ex)?ex:ex.comps,false,Array.isArray(ex)?null:ex.boards);unOverlap();if(!ex.noRoute)orthoWires();}commit(true);
   if(plcOn&&plcStart(nm))return;fitView();toast('예제를 불러왔어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');};
 /* ───────── 내 예제 · 배치 모드 ─────────
    내 예제: 지금 회로(circuitData)를 이름과 함께 이 브라우저(store 'myEx')에 넣고 [예제 불러오기…] 맨 위에 보여 준다. mode 'place'면 배치 모드로 연다
@@ -7028,7 +7072,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-03 · 예제 ⑪ 555 → 74LS193 업/다운(푸시 버튼) → 7세그 숫자 0~15';
+const APP_VER='2026-12-03 · 예제를 열면 겹친 부품을 같은 줄의 빈 구멍으로 옮겨 겹치지 않게';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -7361,7 +7405,7 @@ const EXAMPLES={
 };
 /* ── LED · 표시 소자 예제: 하위 분류마다 하나씩, 부품의 특징(색 섞기·깜빡임·멀티플렉싱·카운터로 움직이기)이 보이게 ──
    보드 여러 장을 쓰므로 {comps, boards}를 돌려준다. 구멍은 도우미가 빈 곳을 골라 겹치지 않게 한다 */
-function ledKit(nb){const Lst=[],used=new Set(),boards=rng(nb,i=>({id:i+1,type:'std',x:0,y:i*460})),Q=[];
+function ledKit(nb){const Lst=[],used=new Set(),span=new Set(),boards=rng(nb,i=>({id:i+1,type:'std',x:0,y:i*460})),Q=[];
   /* 현실적으로 꽂기: 부품을 모두 꽂은 뒤(fin) 연결을 정한다. 부품 몸통 아래 구멍은 쓰지 않는다.
      저항은 레일 바로 위(같은 열·옆 열)면 세워 꽂고, 아니면 같은 줄에서 3~4칸만 가로로 걸친 다음 나머지는 전선으로 */
   const H=(b,r,c)=>pref(b)+r+c,take=id=>{used.add(id);return id;},ROWT='abcde',ROWB='fghij';
@@ -7383,7 +7427,10 @@ function ledKit(nb){const Lst=[],used=new Set(),boards=rng(nb,i=>({id:i+1,type:'
     for(const d of [0,1,-1,2,-2])if(stripFree(p.b,!p.top,p.col+d))return at(p.b,!p.top,p.col+d);   // 홈을 건너 세워 꽂기
     if(far)for(const d of [7,-7,8,-8,9,-9,10,-10,12,-12])if(stripFree(p.b,p.top,p.col+d))return at(p.b,p.top,p.col+d);throw new Error('no free strip near '+JSON.stringify(p));};
   const nearG=p=>{for(const r of p.top?['d','c','b','a']:['g','h','i','j']){const id=H(p.b,r,p.col);if(!used.has(id))return take(id);}throw new Error('hole');};
-  const rowBoth=(p,q)=>{if(p.top!==q.top){const a=nearG(p),b=nearG(q);return[a,b];}for(const r of p.top?['b','c','a','d']:['h','i','g','j']){const a=H(p.b,r,p.col),b=H(q.b,r,q.col);if(!used.has(a)&&!used.has(b)){take(a);take(b);return[a,b];}}return null;};
+  const rowBoth=(p,q)=>{if(p.top!==q.top){const a=nearG(p),b=nearG(q);return[a,b];}const c0=Math.min(p.col,q.col),c1=Math.max(p.col,q.col);
+    for(const r of p.top?['b','c','a','d']:['h','i','g','j']){const a=H(p.b,r,p.col),b=H(q.b,r,q.col);if(used.has(a)||used.has(b))continue;
+      let ok=true;for(let c=c0;c<=c1;c++)if(span.has(H(p.b,r,c))){ok=false;break;}if(!ok)continue;   // 같은 줄의 다른 가로 저항과 몸통이 겹치지 않게
+      for(let c=c0;c<=c1;c++)span.add(H(p.b,r,c));take(a);take(b);return[a,b];}return null;};
   const resH=(p,q,ohm)=>{const hs=rowBoth(p,q);if(!hs)return false;Lst.push(R(hs[0],hs[1],ohm));return true;};   // 같은 줄 가로 저항
   const resVia=(p,ohm,far)=>{const s=nearStrip(p,far);if(!resH(p,s,ohm))throw new Error('resVia');return s;};          // 짧은 저항으로 옆 빈 줄까지
   // 붐빌 때: 빈 줄(그 열의 레일 구멍도 빈 곳)을 찾아 전선으로 옮겨 가서 거기서 짧게 꽂는다
@@ -7768,9 +7815,9 @@ Object.assign(EXAMPLES,{
   // Ⓟ11 스펙트럼 분석기 한 대로 재기: 함수 발생기 구형파 2Hz → SA1(홀수 고조파) / 사인파 3Hz → SA2(선 하나)
   pspec:()=>{const K=ledKit(1);const L1=K.led(1,20,{color:'yellow'});K.gnd(L1.k);const L2=K.led(1,36,{color:'green'});K.gnd(L2.k);
     const out=K.fin(),cs=out.comps;
-    cs.push({t:'fg',k:6,wave:'sq',hz:2,vpp:5,off:0,duty:50,x:0,y:470},{t:'spa',k:7,x:200,y:460,cf:12.5,span:25,ref:20,run:true},
+    cs.push({t:'fg',k:6,wave:'sq',hz:2,vpp:5,off:0,duty:50,x:0,y:470},{t:'spa',k:7,x:240,y:460,cf:12.5,span:25,ref:20,run:true},
       {t:'res',pins:['c17','c20'],ohms:330},{t:'wire',pins:['@6:0','a17'],color:'#E57A1F'},{t:'wire',pins:['@6:1','tn16'],color:'#24282D'},{t:'wire',pins:['@7:0','b17'],color:'#2FBF71'});
-    cs.push({t:'fg',k:8,wave:'sin',hz:3,vpp:4,off:0.5,duty:50,x:530,y:470},{t:'spa',k:9,x:730,y:460,cf:12.5,span:25,ref:20,run:true},
+    cs.push({t:'fg',k:8,wave:'sin',hz:3,vpp:4,off:0.5,duty:50,x:580,y:470},{t:'spa',k:9,x:820,y:460,cf:12.5,span:25,ref:20,run:true},
       {t:'res',pins:['c33','c36'],ohms:330},{t:'wire',pins:['@8:0','a33'],color:'#E57A1F'},{t:'wire',pins:['@8:1','tn32'],color:'#24282D'},{t:'wire',pins:['@9:0','b33'],color:'#2FBF71'});
     return out;},
 });
