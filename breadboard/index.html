@@ -382,7 +382,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .navhud button{width:30px;height:30px;border-radius:5px;border:1px solid var(--line);background:var(--panel);font-size:15px;line-height:1;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .navhud button:hover{border-color:var(--accent)}
 .sbadge{position:absolute;left:12px;top:10px;z-index:4;display:flex;align-items:center;gap:3px;font-size:12px;color:#fff;background:#B45309;border-radius:6px;padding:3px 4px 3px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-.sbadge b{margin-right:4px}.sbadge button{min-width:26px;height:22px;border:0;border-radius:4px;background:rgba(255,255,255,.16);color:#fff;font:700 13px var(--sans,inherit);cursor:pointer;padding:0 5px}
+.sbadge.sb2{top:auto;bottom:36px}.sbadge b{margin-right:4px}.sbadge button{min-width:26px;height:22px;border:0;border-radius:4px;background:rgba(255,255,255,.16);color:#fff;font:700 13px var(--sans,inherit);cursor:pointer;padding:0 5px}
 .sbadge button.on{background:#fff;color:#B45309}.sbadge button:hover{background:rgba(255,255,255,.32)}.sbadge button.on:hover{background:#fff}
 .pbadge{position:absolute;right:12px;top:10px;z-index:4;font-size:12px;font-weight:700;color:#fff;background:#C2410C;border-radius:6px;padding:4px 10px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .numin{display:inline-flex;align-items:center;gap:5px;margin:0 8px 6px 0}.numin input{width:86px;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--fg);font:600 13px var(--mono)}
@@ -761,6 +761,7 @@ select.ex.lang{max-width:110px;height:28px}
       <button class="tbtn" id="sChk" aria-pressed="false" title="실제로 만들 때: 이은 선을 누르면 ✓ 표시가 붙어요(다시 누르면 지워져요)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12l3.5 3.5L17 9"/></svg><span id="sChkTx">연결 체크</span></button>
       <button class="tbtn" id="sColM" title="선 색 보기 바꾸기: 기능별(전원·접지·클럭·입력·출력·신호) ↔ 신호(HIGH 빨강·LOW 파랑)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16" stroke="#D93A3A"/><path d="M4 12h16" stroke="#2E9E5B"/><path d="M4 17h16" stroke="#2F6FDB"/></svg><span id="sColMTx">선 색: 기능별</span></button>
       <button class="tbtn" id="sFlow" aria-pressed="true" title="신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요(칩 출력·전원·클럭에서 출발해 칩을 하나씩 건너가요) · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h14"/><path d="M14 8l4 4-4 4"/><circle cx="7" cy="12" r="2.2" fill="currentColor"/></svg><span>신호 흐름</span></button>
+      <button class="tbtn" id="sSlow" aria-pressed="false" title="슬로우 모드 (O): 슬로우 비디오처럼 느리게 돌리면서 신호가 선을 따라 칩을 하나씩 건너가는 모습을 천천히 보여 줘요(½ · ¼ · ⅒배)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 13V8.5M12 13l3 2M10 2.5h4"/></svg><span>슬로우</span></button>
       <button class="tbtn" id="sErc" title="전기 규칙 검사(ERC): 빈 입력 핀, 출력끼리 묶임, 전원 단락, 저항 없는 LED·베이스, 한 곳뿐인 넷 이름표 등"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l2 2 4-4"/><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>ERC</button>
       <button class="tbtn" id="sAnno" title="부품 번호 다시 매기기: 위→아래, 왼쪽→오른쪽 순서로 R1, R2… U1, U2…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h3M4 12h3M4 18h3"/><path d="M10 6h10M10 12h10M10 18h10"/></svg>번호 정리</button>
       <button class="tbtn" id="sFit" title="화면에 맞춤 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg>맞춤</button>
@@ -794,6 +795,7 @@ select.ex.lang{max-width:110px;height:28px}
     </div>
     <div class="grp">
       <button class="tbtn" id="pFlow" aria-pressed="true" title="신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요(칩 출력·전원·클럭에서 출발해 칩을 하나씩 건너가요) · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h14"/><path d="M14 8l4 4-4 4"/><circle cx="7" cy="12" r="2.2" fill="currentColor"/></svg><span>신호 흐름</span></button>
+      <button class="tbtn" id="pSlow" aria-pressed="false" title="슬로우 모드 (O): 슬로우 비디오처럼 느리게 돌리면서 신호가 선을 따라 칩을 하나씩 건너가는 모습을 천천히 보여 줘요(½ · ¼ · ⅒배)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 13V8.5M12 13l3 2M10 2.5h4"/></svg><span>슬로우</span></button>
       <button class="tbtn" id="pStackB" title="층 쌓기: 1·2·4·6층, 안쪽 층(신호·GND 판·VCC 판), 보드 두께, 층 보이기·감추기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg><span id="pStackN">2층</span></button>
       <button class="tbtn" id="pSide" aria-pressed="true" title="보드 크기·선 굵기·점검(DRC) 창 열기/닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>점검</button>
       <button class="tbtn" id="pFit" title="화면에 맞춤 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg>맞춤</button>
@@ -843,6 +845,7 @@ select.ex.lang{max-width:110px;height:28px}
     <svg id="sch" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="fbar" id="sfbar" hidden></div>
     <div class="vlabel">회로도 · 기호</div>
+    <div class="sbadge sb2" id="sbadgeS" hidden><b>슬로우</b><button data-rate="0.5" title="2배 느리게">½</button><button data-rate="0.25" class="on" title="4배 느리게">¼</button><button data-rate="0.1" title="10배 느리게">⅒</button><button data-x title="슬로우 끄기">✕</button></div>
     <div id="sLeg" hidden></div>
     <div class="cbar" id="scbar" hidden role="status"><span>✓ 연결 체크</span><b id="scbTx">0/0</b><span class="cbprog"><i id="scbFill"></i></span><button class="bad" id="scbReset" title="✓ 표시를 모두 지워요(두 번 눌러요, 실행 취소 가능)">초기화</button><button id="scbEnd" title="연결 체크 끝내기(✓ 표시는 남아요)">끝내기</button></div>
     <div class="navhud"><button id="schk2" class="chk" aria-pressed="false" title="연결 체크: 실제로 이은 선에 ✓ 표시" aria-label="연결 체크">✓</button><button id="szi" title="확대" aria-label="확대">+</button><button id="szo" title="축소" aria-label="축소">−</button><button id="sfit2" title="화면에 맞춤" aria-label="화면에 맞춤">⤢</button></div>
@@ -855,6 +858,7 @@ select.ex.lang{max-width:110px;height:28px}
     <svg id="pcb" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="playbar" id="pLbar" role="toolbar" aria-label="층별로 보기"></div>
     <aside class="pside" id="pside" aria-label="PCB 층·보드 설정과 점검"><div class="phead"><span>PCB · 층·보드·점검</span><button id="psideX" title="닫기" aria-label="닫기">✕</button></div><div class="pbody"></div></aside>
+    <div class="sbadge sb2" id="sbadgeP" hidden><b>슬로우</b><button data-rate="0.5" title="2배 느리게">½</button><button data-rate="0.25" class="on" title="4배 느리게">¼</button><button data-rate="0.1" title="10배 느리게">⅒</button><button data-x title="슬로우 끄기">✕</button></div>
     <div class="vlabel">PCB · 위에서 본 모습 · <span class="pstat" id="pStat"></span></div>
     <div class="navhud"><button id="pzi" title="확대" aria-label="확대">+</button><button id="pzo" title="축소" aria-label="축소">−</button><button id="pfit2" title="화면에 맞춤" aria-label="화면에 맞춤">⤢</button></div>
   </main>
@@ -4585,7 +4589,8 @@ function tickFlows(){flowRAF=0;const t=performance.now();
     f.dot.setAttribute('opacity',k>0&&k<1?1:0);[f.p,f.glow].forEach(e=>e.setAttribute('opacity',k>0?fade:0));return true;});
   if(FLOWS.length)flowRAF=requestAnimationFrame(tickFlows);}
 function setSlow(on,rate){rebaseTime();if(rate)SLOW.rate=rate;SLOW.on=on;SLOW.last=0;if(!on)clearFlows();
-  const b=$('slow');if(b)b.setAttribute('aria-pressed',on);const sb=$('sbadge');if(sb){sb.hidden=!on;sb.querySelectorAll('[data-rate]').forEach(x=>x.classList.toggle('on',+x.dataset.rate===SLOW.rate));}
+  for(const id of ['slow','sSlow','pSlow']){const b=$(id);if(b){b.setAttribute('aria-pressed',on);b.classList.toggle('pri',id!=='slow'&&on);}}document.querySelectorAll('.sbadge').forEach(sb=>{sb.hidden=!on;sb.querySelectorAll('[data-rate]').forEach(x=>x.classList.toggle('on',+x.dataset.rate===SLOW.rate));});
+  if(typeof VM!=='undefined'){if(VM==='sch'&&typeof renderSch==='function')renderSch();else if(VM==='pcb'&&typeof pcbFlowRun==='function'){PFL.sig='';pcbFlowRun(true);}}
   settle();render();}
 const levelOfHole=id=>{if(!SIM.netOf)return Z;const net=SIM.netOf[HOLES.get(id).i];const v=SIM.lvl.get(net);return{v:v===undefined?Z:v,w:SIM.weak.has(net),net,a:SIM.volt&&SIM.volt.has(net),volt:SIM.vOf?SIM.vOf(net):null};};
 
@@ -6711,10 +6716,10 @@ document.addEventListener('keydown',e=>{if((e.target.matches&&e.target.matches('
 document.addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;svg.style.cursor='';}});
 function togglePause(){setPaused(!paused);toast(paused?'일시 정지했어요 · 시간이 멈춰 있어요. 스위치나 배선은 그대로 바꿀 수 있어요':'다시 실행해요');}
 $('pause').onclick=togglePause;
-function toggleSlow(){setSlow(!SLOW.on);toast(SLOW.on?`슬로우 모드: ${({0.5:'2',0.25:'4',0.1:'10'})[SLOW.rate]}배 느리게 돌려요. 신호가 지나가는 전선은 빛이 흐르고, 출력이 바뀐 칩은 주황 테두리가 깜박여요`:'보통 속도로 돌아왔어요');}
+function toggleSlow(){setSlow(!SLOW.on);const n=({0.5:'2',0.25:'4',0.1:'10'})[SLOW.rate];toast(!SLOW.on?'보통 속도로 돌아왔어요':VM!=='bb'?`슬로우 모드: ${n}배 느리게 돌려요. 클럭이 느려지고, 신호 빛과 흐름 점이 칩을 하나씩 건너가며 천천히 흘러요`:`슬로우 모드: ${n}배 느리게 돌려요. 신호가 지나가는 전선은 빛이 흐르고, 출력이 바뀐 칩은 주황 테두리가 깜박여요`);}
 $('slow').onclick=toggleSlow;
-$('sbadge').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset){toggleSlow();return;}
-  setSlow(true,+b.dataset.rate);toast(`${({0.5:'2',0.25:'4',0.1:'10'})[SLOW.rate]}배 느리게 돌려요`);});
+document.querySelectorAll('.sbadge').forEach(el=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset){toggleSlow();return;}
+  setSlow(true,+b.dataset.rate);toast(`${({0.5:'2',0.25:'4',0.1:'10'})[SLOW.rate]}배 느리게 돌려요`);}));
 function syncPower(){$('pwr').setAttribute('aria-pressed',S.power);$('pwrTx').textContent=S.power?'전원 ON':'전원 OFF';}
 $('pwr').onclick=()=>{S.power=!S.power;if(!S.power)for(const r of RT.values()){r.st=null;r.out=null;}commit(true);};
 $('undo').onclick=undo;
@@ -7242,7 +7247,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-03 · 신호 흐름 애니메이션: 회로도·PCB에 흐름 점(늘)과 바뀜 빛(칩을 하나씩 건너감), O 키 슬로우';
+const APP_VER='2026-12-03 · 회로도·PCB 슬로우 모션([슬로우]·½·¼·⅒): 클럭·흐름 점·바뀜 빛이 함께 느려짐';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -8286,6 +8291,7 @@ const sLvlOfPin=(id,k)=>{if(!SIM_S.net)return Z;const v=SIM_S.lvl.get(SIM_S.net.
 let schFlowOn=store.get('schFlow',true);const SFL={lv:new Map(),out:new Map(),g:null,fl:[],raf:0};
 const flowMk=(g,tag,at)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in at)e.setAttribute(k,at[k]);g.appendChild(e);return e;};
 const flowDelay=ms=>`animation-delay:-${((performance.now()%ms)/1000).toFixed(3)}s`;   // 다시 그려도 흐름 점이 끊기지 않게
+const flowMs=()=>SLOW.on?Math.round(700/SLOW.rate):700;   // 흐름 점 한 바퀴 시간(슬로우면 그만큼 느리게)
 const flowCol=v=>v===Hh?'#FF5A4E':v===L?'#5AB8FF':'#F5A524';
 const pFlowCol=v=>v===Hh?'#FFE45C':v===L?'#6FF0FF':'#F5A524';   // PCB: 앞면 빨강·뒷면 파랑 구리와 헷갈리지 않게 HIGH 노랑 · LOW 하늘
 // 0-1 BFS: adj = 노드 → [[다음, 비용, 닿는 점]], 출발 노드들에서 깊이(dep)와 들어온 점(via)
@@ -8334,7 +8340,7 @@ function schFlowScan(){const N=SIM_S.net;SFL.dirs=null;if(!N)return;const live=s
   flowLaunch(SFL,schFlowG(),items.map(it=>{const r=wireRoute(it.w);return r&&{id:it.w.id,d:wirePath(r.A,r.B,r.pts),rev:it.rev,at:it.at,v:it.v};}).filter(Boolean),ch,end,{w:3.6,glow:9,dot:4.2,ds:2.2,pad:4,cw:2.6,rx:6});}
 // 흐름 점(늘 흐름): 회로도 선 위에 얹을 SVG
 function schMarch(w,d){const D=SFL.dirs;if(!D)return'';const x=D.wd.get(w.id);if(!x||D.pw.has(x.n))return'';const v=SIM_S.lvl.get(x.n);if(v!==Hh&&v!==L)return'';
-  return`<path d="${d}" class="sfm${x.rev?' r':''}" style="stroke:${flowCol(v)};${flowDelay(700)}"/>`;}
+  return`<path d="${d}" class="sfm${x.rev?' r':''}" style="stroke:${flowCol(v)};animation-duration:${flowMs()}ms;${flowDelay(flowMs())}"/>`;}
 /* 바뀜 빛 띄우기(회로도·PCB 함께): items = [{id, d(길), rev, at(몇 번째 칸), v}], chips = [{p, box, at}] */
 function flowLaunch(F,g,items,chips,end,Z_){const t0=performance.now();
   let dur=SLOW.on?Math.min(520,110/SLOW.rate):(Z_.hop||160);if(end*dur>2600)dur=Math.max(40,2600/end);
@@ -8715,7 +8721,7 @@ if(c.t==='seg7'&&k===7)return;const i=hix(id);if(i<0)return;addTo(netOf[i],{p,k}
   $('sColM').onclick=()=>{scolMode=scolMode==='fn'?'sig':'fn';store.set('schCol',scolMode);renderSch();toast(scolMode==='fn'?'선 색: 기능별 — 전원 빨강 · 접지 검정 · 클럭 노랑 · 입력 초록 · 출력 표시 주황 · 신호 파랑':'선 색: 신호 — HIGH 빨강 · LOW 파랑 (직접 고른 색은 그대로)');};$('schk2').onclick=()=>$('sChk').click();$('scbEnd').onclick=()=>$('sChk').click();$('scbReset').onclick=()=>chkReset('s');$('sChk').onclick=()=>{schk=!schk;ssel=null;renderSch();toast(schk?'연결 체크: 브레드보드에 실제로 이은 선을 누르면 ✓ 표시가 붙어요 · 아직 안 이은 선은 점선이에요':'연결 체크를 껐어요 · ✓ 표시는 그대로 남아요');};$('sFit').onclick=schFit;$('szi').onclick=()=>schZoom(1.25);$('szo').onclick=()=>schZoom(1/1.25);$('sfit2').onclick=schFit;
   const sFlowUI=()=>{for(const id of ['sFlow','pFlow']){const b=$(id);if(b){b.setAttribute('aria-pressed',schFlowOn);b.classList.toggle('pri',schFlowOn);}}};sFlowUI();
   $('sFlow').onclick=()=>{schFlowOn=!schFlowOn;store.set('schFlow',schFlowOn);sFlowUI();if(!schFlowOn){schFlowClear();if(typeof pcbFlowClear==='function')pcbFlowClear();}renderSch();if(VM==='pcb')renderPcb();toast(schFlowOn?'신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요 · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우':'신호 흐름을 껐어요');};
-  $('sToBB').onclick=schToBoard;$('sFromBB').onclick=boardToSch;$('sErc').onclick=openERC;$('sAnno').onclick=schAnnotate;
+  $('sSlow').onclick=toggleSlow;$('sToBB').onclick=schToBoard;$('sFromBB').onclick=boardToSch;$('sErc').onclick=openERC;$('sAnno').onclick=schAnnotate;
   $('ercX').onclick=()=>{$('ercDlg').hidden=true;};$('ercDlg').addEventListener('pointerdown',e=>{if(e.target===$('ercDlg'))$('ercDlg').hidden=true;});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ercDlg').hidden){e.stopImmediatePropagation();$('ercDlg').hidden=true;}},true);
   $('sClr').onclick=()=>{if(!SCH.parts.length)return;const b=$('sClr');if(!b.dataset.sure){b.dataset.sure='1';b.querySelector('span').textContent='정말?';setTimeout(()=>{delete b.dataset.sure;b.querySelector('span').textContent='새로';},3000);return;}
@@ -9794,12 +9800,12 @@ function pcbFlowRun(force){const g=pcbSvg();if(!g||VM!=='pcb')return;if(!schFlow
   for(const [n,v] of S_.lv){const seen=PFL.lv.has(n),pv=PFL.lv.get(n);if(seen&&pv!==v)chg.set(n,v);}
   for(const n of PFL.lv.keys())if(!S_.lv.has(n))PFL.lv.delete(n);for(const [n,v] of S_.lv)PFL.lv.set(n,v);
   for(const P of C.parts){const p=P.p;if(!p||(p.t!=='ic'&&p.t!=='gate'))continue;const o=srt(p).out,k=o?o.join(','):'',pk=PFL.out.get(P.key);PFL.out.set(P.key,k);if(pk!==undefined&&pk!==k&&o)chips.push(P);}
-  const sig=[...S_.lv].map(x=>x.join(':')).join(',')+'|'+PCB.tr.length+'|'+C.rats.length;
+  const sig=[...S_.lv].map(x=>x.join(':')).join(',')+'|'+PCB.tr.length+'|'+C.rats.length+'|'+flowMs();
   if(!force&&!chg.size&&!chips.length&&sig===PFL.sig&&PFL.C===C)return;
   const D=pcbFlowDirs(C,G);PFL.sig=sig;
   // 흐름 점(늘 흐름)
   let m='';for(const x of D.segs){if(S_.pw.has(x.net))continue;const v=S_.lv.get(x.net);if(v!==Hh&&v!==L)continue;
-    m+=`<line class="pfm" x1="${x.a.x}" y1="${x.a.y}" x2="${x.b.x}" y2="${x.b.y}" style="stroke:${pFlowCol(v)};stroke-width:${r3(Math.max(.32,Math.min(.6,x.w*.9)))};${flowDelay(700)}"/>`;}
+    m+=`<line class="pfm" x1="${x.a.x}" y1="${x.a.y}" x2="${x.b.x}" y2="${x.b.y}" style="stroke:${pFlowCol(v)};stroke-width:${r3(Math.max(.32,Math.min(.6,x.w*.9)))};animation-duration:${flowMs()}ms;${flowDelay(flowMs())}"/>`;}
   pcbFlowG();PFL.m.innerHTML=m;
   if(!chg.size&&!chips.length)return;
   const info=new Map();for(const [n] of chg)info.set(n,{max:D.max.get(n)||1,drv:D.drv.get(n)||[]});
@@ -9854,7 +9860,7 @@ function pcbEnter(){pcache=null;   // 브레드보드·회로도에서 연결이
     if(k==='o'){toggleSlow();return;}if(k==='r')pRot();else if(k==='t'||k==='w')setPTool('route');else if(k==='s'||k==='v'&&!proute)setPTool('select');else if(k==='e')setPTool('erase');
     if(/^[0-9]$/.test(k)){const LS=pLayers();if(k==='0')pSetView('all');else if(LS[+k-1])pSetView(LS[+k-1]);return;}
     if(k==='v'&&proute)routeVia();else if(k==='l'){if(proute&&(proute.n||proute.pts.length>1))routeVia();else pNextLayer();if(pview!=='all'&&pSig().includes(player))pview=player;renderPcb();}else if(k==='f')pcbFit();else if(k==='a'){e.preventDefault();openParts();}},true);
-  $('pFlow').onclick=()=>$('sFlow').click();
+  $('pFlow').onclick=()=>$('sFlow').click();$('pSlow').onclick=toggleSlow;
   setInterval(()=>{if(VM!=='pcb'||!schFlowOn||!SCH.power||document.hidden||pdrag||pbox||proute)return;const t=performance.now();if(!SCH.parts.some(p=>p.t==='clk')&&t-PFL.t<400)return;PFL.t=t;pcbFlowRun();},50);
   window.addEventListener('resize',()=>{if(VM==='pcb')renderPcb();});
   pcbLoad(store.get('pcb',null));})();
@@ -9967,7 +9973,10 @@ const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':'
    새로 그려지는 창·목록은 MutationObserver로 바로 바꾼다. 브레드보드 그림(#bb)과 자세한 사용법(.help)·안내서 문서는 그대로(한국어).
    표에 번역이 하나만 있으면(영어) 다른 언어도 영어를 쓴다 */
 const LANGS=[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español'],['ru','Русский'],['uk','Українська'],['de','Deutsch'],['fr','Français']],LIDX={en:0,ja:1,zh:2,es:3,ru:4,uk:5,de:6,fr:7};
-const I18N_SRC=`신호 흐름	Signal flow	信号の流れ	信号流动	Flujo de señal	Поток сигнала	Потік сигналу	Signalfluss	Flux du signal
+const I18N_SRC=`슬로우 모드 (O): 슬로우 비디오처럼 느리게 돌리면서 신호가 선을 따라 칩을 하나씩 건너가는 모습을 천천히 보여 줘요(½ · ¼ · ⅒배)	Slow mode (O): runs slowly like slow-motion video and shows the signal hopping from chip to chip along the lines (½ · ¼ · ⅒)	スローモード (O): スロー再生のように遅く動かし、信号が線を通ってチップを一つずつ渡る様子をゆっくり見せます(½ · ¼ · ⅒)	慢速模式 (O): 像慢动作一样运行, 慢慢显示信号沿线逐个芯片传递(½ · ¼ · ⅒)	Modo lento (O): va despacio como cámara lenta y muestra la señal pasando de chip en chip por las líneas (½ · ¼ · ⅒)	Замедленный режим (O): работает медленно, как замедленное видео, и показывает, как сигнал идёт по линиям от микросхемы к микросхеме (½ · ¼ · ⅒)	Сповільнений режим (O): працює повільно, як сповільнене відео, і показує, як сигнал іде лініями від мікросхеми до мікросхеми (½ · ¼ · ⅒)	Zeitlupe (O): läuft langsam wie ein Zeitlupenvideo und zeigt, wie das Signal entlang der Leitungen von Chip zu Chip springt (½ · ¼ · ⅒)	Mode ralenti (O) : tourne lentement comme une vidéo au ralenti et montre le signal qui passe de puce en puce le long des liaisons (½ · ¼ · ⅒)
+보통 속도로 돌아왔어요	Back to normal speed	通常の速度に戻りました	已恢复正常速度	Velocidad normal de nuevo	Обычная скорость	Звичайна швидкість	Wieder normale Geschwindigkeit	Retour à la vitesse normale
+슬로우 끄기	Turn off slow mode	スローをオフ	关闭慢速	Quitar cámara lenta	Выключить замедление	Вимкнути сповільнення	Zeitlupe aus	Désactiver le ralenti
+신호 흐름	Signal flow	信号の流れ	信号流动	Flujo de señal	Поток сигнала	Потік сигналу	Signalfluss	Flux du signal
 신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요(칩 출력·전원·클럭에서 출발해 칩을 하나씩 건너가요) · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우	Signal flow: light travels along wires whose value changed (starting from chip outputs · power · clocks and hopping chip to chip) · chips whose output changed get an orange outline · O for slow motion	信号の流れ: 値が変わった線に沿って光が流れます(チップ出力・電源・クロックから出発し、チップを一つずつ渡ります) · 出力が変わったチップはオレンジ枠 · O キーでスロー	信号流动: 光沿着值改变的导线流动(从芯片输出·电源·时钟出发, 逐个芯片传递) · 输出改变的芯片显示橙色边框 · 按 O 慢速	Flujo de señal: la luz recorre los cables cuyo valor cambió (desde salidas de chips · alimentación · relojes, pasando de chip en chip) · los chips cuya salida cambió llevan borde naranja · O para cámara lenta	Поток сигнала: свет бежит по проводам, где сменилось значение (от выходов микросхем · питания · тактов, от микросхемы к микросхеме) · микросхемы со сменившимся выходом обводятся оранжевым · O — замедление	Потік сигналу: світло біжить дротами, де змінилося значення (від виходів мікросхем · живлення · тактів, від мікросхеми до мікросхеми) · мікросхеми зі зміненим виходом обводяться помаранчевим · O — сповільнення	Signalfluss: Licht läuft entlang der Leitungen, deren Wert sich geändert hat (ab Chip-Ausgängen · Versorgung · Takten, von Chip zu Chip) · Chips mit geändertem Ausgang bekommen einen orangen Rahmen · O für Zeitlupe	Flux du signal : la lumière parcourt les fils dont la valeur a changé (depuis les sorties de puces · l'alimentation · les horloges, de puce en puce) · les puces dont la sortie a changé ont un contour orange · O pour le ralenti
 신호 흐름: 값이 바뀐 선을 따라 빛이 흘러가요 · 출력이 바뀐 칩은 주황 테두리 · O 키로 슬로우	Signal flow: light travels along wires whose value changed · chips whose output changed get an orange outline · O for slow motion	信号の流れ: 値が変わった線に沿って光が流れます · 出力が変わったチップはオレンジ枠 · O キーでスロー	信号流动: 光沿着值改变的导线流动 · 输出改变的芯片显示橙色边框 · 按 O 慢速	Flujo de señal: la luz recorre los cables cuyo valor cambió · los chips cuya salida cambió llevan borde naranja · O para cámara lenta	Поток сигнала: свет бежит по проводам, где сменилось значение · микросхемы со сменившимся выходом обводятся оранжевым · O — замедление	Потік сигналу: світло біжить дротами, де змінилося значення · мікросхеми зі зміненим виходом обводяться помаранчевим · O — сповільнення	Signalfluss: Licht läuft entlang der Leitungen, deren Wert sich geändert hat · Chips mit geändertem Ausgang bekommen einen orangen Rahmen · O für Zeitlupe	Flux du signal : la lumière parcourt les fils dont la valeur a changé · les puces dont la sortie a changé ont un contour orange · O pour le ralenti
 신호 흐름을 껐어요	Signal flow is off	信号の流れをオフにしました	已关闭信号流动	Flujo de señal desactivado	Поток сигнала выключен	Потік сигналу вимкнено	Signalfluss ist aus	Flux du signal désactivé
@@ -11693,7 +11702,10 @@ fr:{b:`<li>Dans la barre d'outils, choisissez un <b>IC</b> dans <b>[Choisir des 
  l:`<p class="legal"><b>Avis</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} Ce simulateur est un outil d'expérimentation virtuel destiné à l'apprentissage. Il ne remplace pas entièrement les caractéristiques électriques, l'échauffement ni les spécifications détaillées propres à chaque fabricant des composants réels. Les noms comme 74LS00·74HC00·NE555·CD4511 sont des références génériques largement répandues ; ce logiciel n'est ni un produit officiel d'un fabricant, ni affilié à un fabricant, ni approuvé par lui. Les marques de chaque société appartiennent à leurs titulaires respectifs. Les brochages et les descriptions ont été dessinés et rédigés par nos soins à partir de spécifications standard publiques (numéros de broches, tables de vérité). Les polices utilisées sont celles installées par défaut sur l'appareil ; aucune police, bibliothèque ou image externe n'est utilisée. Les fichiers d'export PCB sont une aide à la conception : vérifiez-les toujours avec une visionneuse Gerber externe avant de commander.</p>`},
 };
 const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
-const I18N_RX=[[/^UNCAL — 이 RBW·스팬에서는 적어도 ([\d.]+)초가 필요해요\. 실제 장비는 더 빨리 훑으면 필터가 다 차오르지 못해 신호가 낮게 보일 수 있어서 UNCAL로 알려요\(이 시뮬레이션은 경고만 하고 값은 그대로예요\)\.$/,['UNCAL — this RBW and span need at least $1 s. On a real analyzer a faster sweep leaves the filter no time to settle, so signals can read low (this simulation only warns; values are unchanged).','UNCAL — このRBW・スパンでは少なくとも$1秒必要です。実機では速く掃引するとフィルタが応答しきれず信号が低く見えることがあります(このシミュレーションは警告のみで値は変わりません)。','UNCAL — 此 RBW 和扫宽至少需要 $1 秒。在真实仪器上扫描过快时滤波器来不及响应,信号可能显得偏低(本仿真只警告,数值不变)。','UNCAL — con esta RBW y span se necesitan al menos $1 s. En un analizador real, un barrido más rápido no deja asentarse al filtro y las señales pueden verse bajas (esta simulación solo avisa; los valores no cambian).','UNCAL — при этих RBW и полосе нужно не меньше $1 с. На реальном приборе при более быстрой развёртке фильтр не успевает установиться и сигналы могут выглядеть ниже (здесь только предупреждение, значения не меняются).','UNCAL — для цих RBW і смуги потрібно щонайменше $1 с. На реальному приладі за швидшої розгортки фільтр не встигає встановитися й сигнали можуть виглядати нижчими (тут лише попередження, значення не змінюються).','UNCAL — bei dieser RBW und Spanne sind mindestens $1 s nötig. Am echten Gerät kann das Filter bei schnellerem Sweep nicht einschwingen und Signale erscheinen zu niedrig (diese Simulation warnt nur, Werte bleiben gleich).','UNCAL — avec cette RBW et cette plage, il faut au moins $1 s. Sur un vrai analyseur, un balayage plus rapide empêche le filtre de se stabiliser et les signaux peuvent paraître faibles (cette simulation avertit seulement ; les valeurs ne changent pas).']],
+const I18N_RX=[[/^슬로우 모드: (\d+)배 느리게 돌려요\. 클럭이 느려지고, 신호 빛과 흐름 점이 칩을 하나씩 건너가며 천천히 흘러요$/,['Slow mode: running $1× slower. Clocks slow down, and signal light and flow dots travel slowly from chip to chip','スローモード: $1倍遅く動かします。クロックが遅くなり、信号の光と流れの点がチップを一つずつ渡りながらゆっくり流れます','慢速模式: 慢 $1 倍运行。时钟变慢, 信号光和流动点逐个芯片慢慢流动','Modo lento: $1× más lento. Los relojes se frenan y la luz y los puntos de señal pasan despacio de chip en chip','Замедленный режим: в $1× медленнее. Такты замедляются, свет и точки сигнала медленно идут от микросхемы к микросхеме','Сповільнений режим: у $1× повільніше. Такти сповільнюються, світло й точки сигналу повільно йдуть від мікросхеми до мікросхеми','Zeitlupe: $1× langsamer. Takte werden langsamer, Signallicht und Flusspunkte laufen langsam von Chip zu Chip','Ralenti : $1× plus lent. Les horloges ralentissent, la lumière et les points du signal passent lentement de puce en puce']],
+[/^슬로우 모드: (\d+)배 느리게 돌려요\. 신호가 지나가는 전선은 빛이 흐르고, 출력이 바뀐 칩은 주황 테두리가 깜박여요$/,['Slow mode: running $1× slower. Wires carrying a signal light up, and chips whose output changed flash an orange outline','スローモード: $1倍遅く動かします。信号が通る配線は光が流れ、出力が変わったチップはオレンジ枠が点滅します','慢速模式: 慢 $1 倍运行。信号经过的导线会发光, 输出改变的芯片闪烁橙色边框','Modo lento: $1× más lento. Los cables con señal se iluminan y los chips cuya salida cambió parpadean en naranja','Замедленный режим: в $1× медленнее. Провода с сигналом светятся, микросхемы со сменившимся выходом мигают оранжевой рамкой','Сповільнений режим: у $1× повільніше. Дроти із сигналом світяться, мікросхеми зі зміненим виходом блимають помаранчевою рамкою','Zeitlupe: $1× langsamer. Drähte mit Signal leuchten, Chips mit geändertem Ausgang blinken orange','Ralenti : $1× plus lent. Les fils parcourus par le signal s\'allument, les puces dont la sortie a changé clignotent en orange']],
+[/^(\d+)배 느리게 돌려요$/,['Running $1× slower','$1倍遅く動かします','慢 $1 倍运行','$1× más lento','В $1× медленнее','У $1× повільніше','$1× langsamer','$1× plus lent']],
+[/^UNCAL — 이 RBW·스팬에서는 적어도 ([\d.]+)초가 필요해요\. 실제 장비는 더 빨리 훑으면 필터가 다 차오르지 못해 신호가 낮게 보일 수 있어서 UNCAL로 알려요\(이 시뮬레이션은 경고만 하고 값은 그대로예요\)\.$/,['UNCAL — this RBW and span need at least $1 s. On a real analyzer a faster sweep leaves the filter no time to settle, so signals can read low (this simulation only warns; values are unchanged).','UNCAL — このRBW・スパンでは少なくとも$1秒必要です。実機では速く掃引するとフィルタが応答しきれず信号が低く見えることがあります(このシミュレーションは警告のみで値は変わりません)。','UNCAL — 此 RBW 和扫宽至少需要 $1 秒。在真实仪器上扫描过快时滤波器来不及响应,信号可能显得偏低(本仿真只警告,数值不变)。','UNCAL — con esta RBW y span se necesitan al menos $1 s. En un analizador real, un barrido más rápido no deja asentarse al filtro y las señales pueden verse bajas (esta simulación solo avisa; los valores no cambian).','UNCAL — при этих RBW и полосе нужно не меньше $1 с. На реальном приборе при более быстрой развёртке фильтр не успевает установиться и сигналы могут выглядеть ниже (здесь только предупреждение, значения не меняются).','UNCAL — для цих RBW і смуги потрібно щонайменше $1 с. На реальному приладі за швидшої розгортки фільтр не встигає встановитися й сигнали можуть виглядати нижчими (тут лише попередження, значення не змінюються).','UNCAL — bei dieser RBW und Spanne sind mindestens $1 s nötig. Am echten Gerät kann das Filter bei schnellerem Sweep nicht einschwingen und Signale erscheinen zu niedrig (diese Simulation warnt nur, Werte bleiben gleich).','UNCAL — avec cette RBW et cette plage, il faut au moins $1 s. Sur un vrai analyseur, un balayage plus rapide empêche le filtre de se stabiliser et les signaux peuvent paraître faibles (cette simulation avertit seulement ; les valeurs ne changent pas).']],
   [/^API 키로 연결해요 · (.+)$/,['Connecting with API key · $1','APIキーで接続 · $1','使用 API 密钥连接 · $1','Conexión con clave API · $1','Подключение по ключу API · $1','Підключення за ключем API · $1','Verbindung per API-Schlüssel · $1','Connexion par clé API · $1']],
   [/^(CH\d) 신호 없음$/,['$1 no signal','$1 信号なし','$1 无信号','$1 sin señal','$1 нет сигнала','$1 немає сигналу','$1 kein Signal','$1 pas de signal']],
   [/^(CH\d) 꺼짐$/,['$1 off','$1 オフ','$1 关闭','$1 apagado','$1 выкл.','$1 вимк.','$1 aus','$1 éteint']],

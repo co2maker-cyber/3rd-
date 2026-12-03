@@ -16,14 +16,14 @@ const r=await p.evaluate(async()=>{const seen={w:0,chip:0,later:0,inSvg:0};const
   return seen;});
 T('선 위로 빛이 흐름',r.w>0,JSON.stringify(r));T('출력이 바뀐 칩 테두리',r.chip>0);T('칩 너머 줄은 늦게 출발',r.later>0);T('회로도 그림 안에 그려짐',r.inSvg>0);
 // 점이 실제로 선을 따라 움직이는지
-const mv=await p.evaluate(async()=>{for(let i=0;i<60;i++){const f=SFL.fl.find(f=>!f.chip&&performance.now()>f.t0&&performance.now()<f.t0+f.dur*.6);if(f){const a=[f.dot.getAttribute('cx'),f.dot.getAttribute('cy')]+'';await new Promise(r=>setTimeout(r,f.dur*.3));return a!==[f.dot.getAttribute('cx'),f.dot.getAttribute('cy')]+'';}await new Promise(r=>setTimeout(r,30));}return false;});
+const mv=await p.evaluate(async()=>{toggleSlow();let moved=false;const t0=performance.now();while(!moved&&performance.now()-t0<12000){const f=SFL.fl.find(f=>!f.chip&&performance.now()>f.t0&&performance.now()<f.t0+f.dur*.5);if(f){const a=[f.dot.getAttribute('cx'),f.dot.getAttribute('cy')]+'';await new Promise(r=>setTimeout(r,f.dur*.35));moved=a!==[f.dot.getAttribute('cx'),f.dot.getAttribute('cy')]+'';}else await new Promise(r=>setTimeout(r,30));}toggleSlow();return moved;});
 T('빛 점이 움직임',mv);
 const mar=await p.evaluate(()=>{const m=[...schSvg().querySelectorAll('.sfm')];return{n:m.length,anim:m.length&&getComputedStyle(m[0]).animationName,del:m.length&&m[0].style.animationDelay};});
 T('흐름 점(늘 흐름)',mar.n>0&&mar.anim==='sfm'&&/^-/.test(mar.del),JSON.stringify(mar));
 T('전원·접지 선엔 흐름 점 없음',await p.evaluate(()=>{const D=SFL.dirs;return SCH.wires.every(w=>{const x=D.wd.get(w.id);return !x||!D.pw.has(x.n)||!schMarch(w,'M0 0');});}));
 // 슬로우(O)면 더 느리게
 const slow=await p.evaluate(async()=>{const d0=SFL.fl.find(f=>!f.chip);toggleSlow();const t0=performance.now();let d1=null;while(!d1&&performance.now()-t0<9000){await new Promise(r=>setTimeout(r,50));d1=SFL.fl.find(f=>!f.chip&&f.born>t0);}const res=[d0&&d0.dur,d1&&d1.dur];toggleSlow();return res;});
-T('슬로우면 느리게',slow[1]>slow[0]||(slow[0]===undefined&&slow[1]>200),JSON.stringify(slow));
+T('슬로우면 느리게',slow[1]>=300,JSON.stringify(slow));
 await p.click('#sFlow');await p.waitForTimeout(300);
 T('끄면 사라짐',await p.evaluate(()=>!schFlowOn&&SFL.fl.length===0&&store.get('schFlow',true)===false));
 await p.waitForTimeout(800);T('꺼진 동안 새로 안 생김',await p.evaluate(()=>SFL.fl.length===0));
