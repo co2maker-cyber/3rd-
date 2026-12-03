@@ -5212,21 +5212,27 @@ function overlapPairs(){const nm=c=>(c.ref||c.chip||TNAME[c.t]||c.t)+'#'+c.id,ou
   return out;}
 /* 겹친 부품 풀기: 다리 둘인 부품(저항·LED·커패시터…)을 같은 전기 줄(세로 5칸 묶음·레일)의 다른 빈 구멍으로 옮겨
    회로는 그대로 두고 몸통이 다른 부품과 겹치지 않게 한다. 원래 자리와 길이에 가까운 곳부터. 옮긴 부품 수를 돌려준다 */
+/* 몸통 겹침 수: 시험 부품들(tests)이 나머지 부품(excl 번호 빼고)과, 그리고 서로 몇 번 겹치는지 */
+function clashN(tests,excl){const ex=excl||new Set(),O=S.comps.filter(c=>!ex.has(c.id)&&!tests.includes(c)).map(bodyRect).filter(Boolean),T=tests.map(bodyRect).filter(Boolean);let n=0;
+  for(let i=0;i<T.length;i++){for(const q of O)if(bodyHit(T[i],q))n++;for(let j=i+1;j<T.length;j++)if(bodyHit(T[i],T[j]))n++;}return n;}
 function unOverlap(){let moved=0;const tried=new Set();
-  for(let it=0;it<3000;it++){const n2=c=>c.t!=="wire"&&!INST.has(c.t)&&Array.isArray(c.pins)&&c.pins.length===2,P=bodyPairs().filter(([a,b])=>n2(a)||n2(b));if(!P.length)break;
+  for(let it=0;it<3000;it++){const n2=c=>c.t!=="wire"&&!INST.has(c.t)&&Array.isArray(c.pins)&&(c.pins.length===2||c.pins.length===1&&c.t==="clk"),P=bodyPairs().filter(([a,b])=>n2(a)||n2(b));if(!P.length)break;
     let done=false;
     for(const [a,b] of P){const cand=[a,b].filter(c=>n2(c)&&!tried.has(c.id)).sort((x,y)=>(y.t==='res')-(x.t==='res')||y.id-x.id);
       for(const c of cand){if(moveOff(c)){moved++;done=true;break;}tried.add(c.id);}if(done)break;}
     if(!done)break;}
   return moved;}
-function moveOff(c){const h0=c.pins.map(id=>HOLES.get(id));if(h0.some(h=>!h||h.b==null||isTerm(h.id)))return false;
+function moveOff(c,noSplit){if(c.pins.length===1){const h=HOLES.get(c.pins[0]);if(!h||h.b==null)return false;const o=occ(c.id),others=S.comps.filter(x=>x!==c).map(bodyRect).filter(Boolean),sv=c.pins;
+    const L=HL.filter(x=>baseRep[x.i]===baseRep[h.i]&&x.b===h.b&&!o.has(x.id)).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y));
+    for(const x of L){c.pins=[x.id];const r=bodyRect(c);if(r&&!others.some(q=>bodyHit(r,q)))return true;}c.pins=sv;return false;}
+  const h0=c.pins.map(id=>HOLES.get(id));if(h0.some(h=>!h||h.b==null||isTerm(h.id)))return false;
   const o=occ(c.id),others=S.comps.filter(x=>x!==c).map(bodyRect).filter(Boolean),L0=Math.hypot(h0[0].x-h0[1].x,h0[0].y-h0[1].y),minL=c.t==='res'?40:20;
   const pool=h=>HL.filter(x=>baseRep[x.i]===baseRep[h.i]&&x.b===h.b&&!o.has(x.id));const A=pool(h0[0]),B=pool(h0[1]);
   let best=null,bs=1e18;const sv=c.pins.slice();
   for(const a of A)for(const b of B){const L=Math.hypot(a.x-b.x,a.y-b.y);if(L<minL||L>Math.max(L0,60)+60)continue;
     const sc=Math.hypot(a.x-h0[0].x,a.y-h0[0].y)+Math.hypot(b.x-h0[1].x,b.y-h0[1].y)+Math.abs(L-L0)*.5+(a.x!==b.x&&a.y!==b.y?15:0);if(sc>=bs)continue;
     c.pins=[a.id,b.id];const r=bodyRect(c);c.pins=sv;if(r&&!others.some(q=>bodyHit(r,q))){bs=sc;best=[a.id,b.id];}}
-  if(!best)return split2(c,o,others);c.pins=best;return true;}
+  if(!best)return noSplit?false:split2(c,o,others);c.pins=best;return true;}
 /* 옮길 자리가 없으면: 빈 줄 두 개(같은 보드·같은 쪽, 3~4칸 떨어짐)에 저항을 짧게 가로로 꽂고 원래 두 구멍에서 전선 두 가닥으로 잇는다 */
 function split2(c,o,others){const h0=c.pins.map(id=>HOLES.get(id)),b0=h0[0].b,B0=bCtr(boardById(b0));
   for(const B of [...S.boards].sort((p,q)=>{const P=bCtr(p),Q=bCtr(q);return Math.hypot(P.x-B0.x,P.y-B0.y)-Math.hypot(Q.x-B0.x,Q.y-B0.y);}))if(split2b(c,o,others,B.id,h0))return true;return false;}
@@ -6071,14 +6077,16 @@ function place(h,p){if(tool==='move')return;const o=occ();
    if(t!==h)toast(`${holeName(h.id)}에는 이미 부품이 있어서, 이어진 빈 구멍 ${holeName(t.id)}에 꽂았어요`);h=t;}
   if(tool==='clk'){addComp({t:'clk',pins:[h.id],hz:opt.hz});return;}
   if(tool.startsWith('px:')){const k=tool.slice(3),hs=pxHoles(k,h);if(!hs){toast(PX[k].lay==='dip'?'가운데 홈을 걸쳐 꽂을 빈자리가 없어요(누른 열부터 오른쪽으로)':'같은 줄에 필요한 빈 구멍이 모자라요(누른 구멍부터 오른쪽으로)');return;}
-    addComp(Object.assign({t:'px',kind:k,pins:hs},PX[k].init()));return;}
+    {const c=Object.assign({t:'px',kind:k,pins:hs},PX[k].init());if(clashN([c])){toast('그 자리에 꽂으면 다른 부품과 겹쳐요 · 조금 떨어진 곳을 눌러 보세요');return;}addComp(c);}return;}
   if(tool==='led3'||tool==='led3a'){const hs=led3Holes(h);if(!hs){toast('같은 줄에 이웃한 빈 구멍 3개가 필요해요(누른 구멍부터 오른쪽으로)');return;}
-    addComp({t:'led3',pins:hs,ca:tool==='led3a'});return;}
+    {const c={t:'led3',pins:hs,ca:tool==='led3a'};if(clashN([c])){toast('그 자리에 꽂으면 다른 부품과 겹쳐요 · 조금 떨어진 곳을 눌러 보세요');return;}addComp(c);}return;}
   if(pending&&!HOLES.has(pending)){pending=null;pendPts=[];}
   if(!pending){pending=h.id;pendPts=[];renderHint();renderOverlay();return;}
   const c={t:tool,pins:[pending,h.id]};
   if(tool==='wire'){c.color=termColor(c.pins[0])||termColor(c.pins[1])||opt.wire;{const r=angRoute(HOLES.get(c.pins[0]),pendPts,h);if(r.length)c.pts=r;}pendPts=[];}if(tool==='res'){c.ohms=opt.ohms;if(opt.rpw&&opt.rpw!==.25)c.pw=opt.rpw;if(opt.rmat&&opt.rmat!=='carbon')c.mat=opt.rmat;}if(tool==='cap'){c.farad=opt.farad;if(opt.cdk)c.dk=opt.cdk;}if(tool==='led'){c.color=opt.led;if(opt.lk&&opt.lk!=='std')c.lk=opt.lk;if(opt.pk&&opt.pk!=='r5')c.pk=opt.pk;if(opt.ln&&opt.ln!=='diff')c.ln=opt.ln;}if(tool==='sw')c.on=false;
   pending=null;
+  if(tool!=='wire'&&clashN([c])){const sv=c.pins.slice();if(!moveOff(c,true)){renderHint();toast('그렇게 꽂으면 다른 부품과 몸통이 겹쳐요 · 다른 구멍을 골라 보세요');return;}
+    toast(`다른 부품과 겹치지 않게 같은 줄의 ${holeName(c.pins[0])}–${holeName(c.pins[1])}에 꽂았어요`)}
   addComp(c);renderHint();}
 /* 계측기 몸통을 놓을 자리: 누른 곳이 가운데가 되게 하되, 보드나 다른 계측기와 겹치면 가장 가까운 빈 곳으로 옮긴다 */
 function instGhost(p){const [w,h]=ISZ[tool],taken=S.comps.filter(c=>INST.has(c.t)).map(instRect).concat(S.boards.map(B=>{const b=boardBox(B);return{x0:b.x0,y0:b.y0-30,x1:b.x1,y1:b.y1};}));
@@ -6132,9 +6140,11 @@ function tryMove(ids,origs,dr,dc,before,mp){const fixed=ids.some(id=>{const o=or
   for(const id of ids){const O=origs.get(id),nx=shiftComp(O,dr,dc,mp);if(!nx)return false;const test=Object.assign({},O,nx),hs=pinHoles(test);
     for(const h of hs){if(isTerm(h))continue;if(o.has(h)||used.has(h))return false;used.add(h);}
     const cur=compById(id);if(JSON.stringify(hs)!==JSON.stringify(pinHoles(cur)))same=false;nexts.push([cur,nx]);}
-  if(same)return false;if(before)before();for(const [c,nx] of nexts)Object.assign(c,nx);return true;}
+  if(same)return false;
+  {const T=nexts.map(([c,nx])=>Object.assign({},c,nx));if(clashN(T,idset)>clashN(nexts.map(x=>x[0]),idset))return false;}   // 다른 부품 몸통과 새로 겹치면 못 옮긴다
+  if(before)before();for(const [c,nx] of nexts)Object.assign(c,nx);return true;}
 function nudge(dr,dc){const ids=[...SEL].filter(id=>compById(id));if(!ids.length)return;const origs=new Map(ids.map(i=>[i,JSON.parse(JSON.stringify(compById(i)))]));
-  if(tryMove(ids,origs,dr,dc,pushHist))commit(true);else toast('그쪽으로는 옮길 수 없어요 (구멍이 없거나 다른 부품이 있어요)');}
+  if(tryMove(ids,origs,dr,dc,pushHist))commit(true);else toast('그쪽으로는 옮길 수 없어요 (구멍이 없거나 다른 부품과 겹쳐요)');}
 /* 브레드보드 추가·종류 변경·삭제·이동 */
 /* 보드 묶음(B.grp 같은 번호): 끌면 함께 움직인다 */
 const boardGroup=B=>B.grp!=null?S.boards.filter(o=>o.grp===B.grp):[B];
@@ -6225,7 +6235,7 @@ function pasteList(list,dr0,dc0,mp){if(!list||!list.length)return false;
   for(const [k_,[dr,dc]] of cand.entries()){const out=[],used=new Set();let ok=true;const m_=k_===0?mp:null;
     for(const O of list){const nx=shiftComp(O,dr,dc,m_);if(!nx){ok=false;break;}const c=Object.assign(JSON.parse(JSON.stringify(O)),nx);
       for(const h of pinHoles(c)){if(isTerm(h))continue;if(o.has(h)||used.has(h)){ok=false;break;}used.add(h);}if(!ok)break;out.push(c);}
-    if(!ok)continue;pushHist();const ids=[];for(const c of out){c.id=S.nextId++;if(c.t==='sw')c.on=!!c.on;S.comps.push(c);ids.push(c.id);}
+    if(!ok||clashN(out))continue;pushHist();const ids=[];for(const c of out){c.id=S.nextId++;if(c.t==='sw')c.on=!!c.on;S.comps.push(c);ids.push(c.id);}
     setSelIds(ids);setTool('select');commit(true);toast(`${ids.length}개를 붙여넣었어요`);return true;}
   toast('붙여넣을 빈자리가 없어요');return false;}
 function pasteClip(at){if(!clip){toast('먼저 Ctrl+C로 복사하세요');return;}
@@ -6948,7 +6958,7 @@ function specToText(sp){const L=['# 부품'];
 function autoLayout(spec){const report={placed:0,wires:0,fail:[],auto:[],boards:0};
   const BIG=x=>x.t==='ic'||x.t==='seg7'||x.t==='gate'||x.t==='px'||x.t==='led3';
   const items=[...spec.parts].sort((a,b)=>{const o=x=>x.t==='ic'?0:x.t==='seg7'?1:x.t==='gate'?2:x.t==='clk'?4:3;return o(a)-o(b);});
-  const width=it=>it.t==='ic'?CHIPS[it.chip].pins.length/2+3:it.t==='seg7'?8:it.t==='gate'?7:it.t==='led3'?4:it.t==='px'?(PX[it.kind].lay==='dip'?Math.max(...PX[it.kind].cols):Math.max(...PX[it.kind].dc))+3:2;
+  const width=it=>it.t==='ic'?CHIPS[it.chip].pins.length/2+3:it.t==='seg7'?8:it.t==='gate'?7:it.t==='led3'?4:it.t==='px'?(PX[it.kind].lay==='dip'?Math.max(...PX[it.kind].cols)+4:Math.max(...PX[it.kind].dc)+3):2;   // 모듈 몸통은 다리보다 넓어 한 칸 더 띄운다
   const COLS=BTYPES.full.cols;const boards=[{id:1,type:'full',x:0,y:0}];let b=1,col=3;
   const place=[];for(const it of items.filter(BIG)){const w=width(it);if(col+w-1>COLS-1){b++;boards.push({id:b,type:'full',x:0,y:(b-1)*450});col=3;}place.push({it,b,col});col+=w;}
   S.boards=boards;buildHoles();
@@ -7113,7 +7123,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-03 · 도움말·부품 이름·IC 설명·계측기 글자 번역 (9개 언어)';
+const APP_VER='2026-12-03 · 손으로 꽂기·옮기기·붙여넣기·회로도→보드에서도 부품 몸통이 겹치지 않게';
 function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -8282,6 +8292,7 @@ function _schApply(){syncTerms();const notes=[],real=SCH.parts.filter(p=>!isSchS
   const added=[];
   for(const p of real){if(p.bid)continue;const c=schPlaceOnBoard(p);if(!c){notes.push(`${schLabels().get(p.id)}: 브레드보드에 빈자리가 없어 꽂지 못했어요`);continue;}
     touch();c.id=S.nextId++;S.comps.push(c);p.bid=c.id;added.push(c);}
+  if(added.length)unOverlap();
   // 구멍 → 회로도 연결 이름(전원은 VCC/GND)
   const N=schNets(false),pw=new Map(),FNB=schFnNets(N);for(const p of SCH.parts)if(p.t==='vcc'||p.t==='gnd')pw.set(N.net(p.id,0),p.t==='vcc'?'VCC':'GND');
   const lab=new Map(),pinsOfNet=new Map();
@@ -8344,7 +8355,7 @@ function schToSpec(){const LB=schLabels(),parts=[],refOf=new Map(),errors=[];
     const name=G.vcc?'VCC':G.gnd?'GND':G.lbl&&!/^N\d+$/.test(G.lbl)?G.lbl:'N'+(i++);if(G.pins.length>=(G.vcc||G.gnd?1:2))nets.push({name,pins:G.pins});}
   return{parts,nets,errors,refOf};}
 function schToBoard(){if(!SCH.parts.some(p=>!isSchSym(p))){toast('회로도에 부품이 없어요');return;}
-  const spec=schToSpec();pushHist();const out=autoLayout(spec);S.comps=out.comps;S.nextId=out.comps.length+1;S.power=true;RT.clear();sel=null;SEL.clear();renderBoards();
+  const spec=schToSpec();pushHist();const out=autoLayout(spec);S.comps=out.comps;S.nextId=out.comps.length+1;S.power=true;RT.clear();sel=null;SEL.clear();renderBoards();unOverlap();
   applyWireRules(S.comps.filter(c=>c.t==='wire'),'all');for(const p of SCH.parts){const c=out.byRef.get(spec.refOf.get(p.id));if(c)p.bid=c.id;else delete p.bid;}
   setVM('bb');commit(true);SCH.link=true;SCH.sig=boardSig();store.set('sch',schData());fitView();setTool('select');const rep=out.report,probs=[...spec.errors,...rep.fail];
   toast(`회로도를 브레드보드에 꽂았어요: 부품 ${rep.placed}개, 전선 ${rep.wires}개`+(probs.length?` · 확인할 것 ${probs.length}개(속성 창)`:'')+' · 이전 브레드보드는 실행 취소로 되돌릴 수 있어요');
