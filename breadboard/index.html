@@ -9628,11 +9628,11 @@ const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':'
 </script>
 <script>
 'use strict';
-/* ═════════ 언어 바꾸기: 한국어 · English · 日本語 · 中文 · Español · Русский · Українська · Deutsch ═════════
+/* ═════════ 언어 바꾸기: 한국어 · English · 日本語 · 中文 · Español · Русский · Українська · Deutsch · Français ═════════
    화면 글자(본문 글자·title·aria-label·placeholder)를 아래 표(한국어 원문 → 번역)로 바꾼다. 원문은 노드마다 기억해 두어 한국어로 되돌릴 수 있다.
    새로 그려지는 창·목록은 MutationObserver로 바로 바꾼다. 브레드보드 그림(#bb)과 자세한 사용법(.help)·안내서 문서는 그대로(한국어).
    표에 번역이 하나만 있으면(영어) 다른 언어도 영어를 쓴다 */
-const LANGS=[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español'],['ru','Русский'],['uk','Українська'],['de','Deutsch']],LIDX={en:0,ja:1,zh:2,es:3,ru:4,uk:5,de:6};
+const LANGS=[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español'],['ru','Русский'],['uk','Українська'],['de','Deutsch'],['fr','Français']],LIDX={en:0,ja:1,zh:2,es:3,ru:4,uk:5,de:6,fr:7};
 const I18N_SRC=`
 브레드보드 CAD	Breadboard CAD	ブレッドボードCAD	面包板 CAD	CAD de protoboard
 브레드보드	Breadboard	ブレッドボード	面包板	Protoboard
@@ -10267,10 +10267,10 @@ CSV로 받기	Download CSV	CSVで保存	下载 CSV	Descargar CSV
 기본 전선	Default wire	標準の線	默认导线	Cable predeterminado
 `;
 const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
-const I18N_RX=[[/^부품 (\d+)$/,['Parts $1','部品 $1','元件 $1','Piezas $1','Детали $1','Деталі $1','Bauteile $1']],[/^(\d+)층$/,['$1 layers','$1層','$1层','$1 capas','$1 слоя','$1 шари','$1 Lagen']],
-  [/^(\d+)층 · 두께 ([\d.]+)mm$/,['$1 layers · $2 mm thick','$1層 · 厚さ $2mm','$1层 · 厚 $2mm','$1 capas · $2 mm','$1 слоя · толщина $2 мм','$1 шари · товщина $2 мм','$1 Lagen · $2 mm dick']],[/^코어 ([\d.]+)mm$/,['Core $1 mm','コア $1mm','芯板 $1mm','Núcleo $1 mm','Сердечник $1 мм','Осердя $1 мм','Kern $1 mm']],
-  [/^(\d+)층 \((.+)\)$/,['$1 layers','$1層','$1层','$1 capas','$1 слоя','$1 шари','$1 Lagen']],
-  [/^(\d+)개$/,['$1','$1個','$1个','$1','$1 шт.','$1 шт.','$1 Stk.']],[/^길이 합 약 ([\d.]+)cm$/,['Total length ≈ $1 cm','合計の長さ 約$1cm','总长约 $1 cm','Longitud total ≈ $1 cm','Общая длина ≈ $1 см','Загальна довжина ≈ $1 см','Gesamtlänge ≈ $1 cm']],[/^약 (\d+)홀$/,['≈$1 holes','約$1穴','约 $1 孔','≈$1 orificios','≈$1 отверстий','≈$1 отворів','≈$1 Löcher']]];
+const I18N_RX=[[/^부품 (\d+)$/,['Parts $1','部品 $1','元件 $1','Piezas $1','Детали $1','Деталі $1','Bauteile $1','Pièces $1']],[/^(\d+)층$/,['$1 layers','$1層','$1层','$1 capas','$1 слоя','$1 шари','$1 Lagen','$1 couches']],
+  [/^(\d+)층 · 두께 ([\d.]+)mm$/,['$1 layers · $2 mm thick','$1層 · 厚さ $2mm','$1层 · 厚 $2mm','$1 capas · $2 mm','$1 слоя · толщина $2 мм','$1 шари · товщина $2 мм','$1 Lagen · $2 mm dick','$1 couches · $2 mm d’épaisseur']],[/^코어 ([\d.]+)mm$/,['Core $1 mm','コア $1mm','芯板 $1mm','Núcleo $1 mm','Сердечник $1 мм','Осердя $1 мм','Kern $1 mm','Âme $1 mm']],
+  [/^(\d+)층 \((.+)\)$/,['$1 layers','$1層','$1层','$1 capas','$1 слоя','$1 шари','$1 Lagen','$1 couches']],
+  [/^(\d+)개$/,['$1','$1個','$1个','$1','$1 шт.','$1 шт.','$1 Stk.','$1']],[/^길이 합 약 ([\d.]+)cm$/,['Total length ≈ $1 cm','合計の長さ 約$1cm','总长约 $1 cm','Longitud total ≈ $1 cm','Общая длина ≈ $1 см','Загальна довжина ≈ $1 см','Gesamtlänge ≈ $1 cm','Longueur totale ≈ $1 cm']],[/^약 (\d+)홀$/,['≈$1 holes','約$1穴','约 $1 孔','≈$1 orificios','≈$1 отверстий','≈$1 отворів','≈$1 Löcher','≈$1 trous']]];
 let LANG=store.get('lang','ko');if(!LANGS.some(x=>x[0]===LANG))LANG='ko';window.LANGNOW=LANG;
 const HAS_KO=/[가-힣]/;
 function trK(ko){if(LANG==='ko')return null;const k=ko.replace(/\s+/g,' ').trim(),i=LIDX[LANG],a=I18N.get(k);if(a)return a[i]||a[0];
