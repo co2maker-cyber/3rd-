@@ -98,6 +98,7 @@ Copyright (c) 2026 co2maker-cyber. All rights reserved.
 | 리소스 | 용도 | 라이선스 | 비고 |
 |---|---|---|---|
 | three.js r128 (cdnjs.cloudflare.com) | [3D] 보기의 입체 그리기 — 단추를 처음 누를 때만 불러옴(평소엔 외부 요청 없음) | MIT (© 2010-2021 three.js authors) | 2026-12-02 추가. 파일에 복사해 넣지 않고 CDN 주소로만 씀. 글꼴·이미지는 여전히 외부 것 없음(시스템 기본 글꼴) |
+| @anthropic-ai/sdk 1.10.0 (cdn.jsdelivr.net) | [AI 회로] → [AI에게 바로 만들기]에서 API 키로 Claude를 부를 때만 불러옴(키 없이 쓰는 Claude 앱 미리보기와 평소에는 외부 요청 없음) | Apache-2.0 (© Anthropic) | 2026-12-03 추가. 파일에 복사해 넣지 않고 CDN 주소로만 씀 |
 | ~~(없음)~~ | — | — | 2026-11-26 ~ 2026-12-02 외부 리소스 없음 |
 | ~~IBM Plex Sans KR, JetBrains Mono~~ | ~~화면 글꼴~~ | SIL OFL 1.1 | 2026-11-24 ~ 2026-11-26 Google Fonts로 불러오다 제거 |
 

@@ -255,6 +255,12 @@ select.ex{height:30px;align-self:center;border:1px solid var(--line);background:
 #aiAsk:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .aistep{margin:0;padding-left:20px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px}.aistep b{color:var(--fg)}
 .airow{display:flex;flex-wrap:wrap;gap:6px}
+.ailive{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--line);padding-top:8px}
+.ailive .airow{align-items:center}.ailive label.chk{font-size:12.5px;display:flex;gap:4px;align-items:center}
+.aiconn{font-size:12px;color:var(--muted)}.aiconn.ok{color:var(--ok,#2E9E5B)}.aiconn.bad{color:var(--bad,#D9534F)}
+.aikey{font-size:12.5px}.aikey .airow{margin-top:6px}.aikey input,.aikey select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.aikey input{flex:1;min-width:180px}
+#aiOut{margin:0;max-height:180px;overflow:auto;font:11.5px/1.45 var(--mono);white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
 .gbox{width:min(900px,100%)}
 .mdv{font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}
 .mdv h1{font-size:20px;margin:4px 0 6px}.mdv h2{font-size:17px;margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--line)}.mdv h3{font-size:15px;margin:12px 0 2px}.mdv h4{font-size:14px;margin:10px 0 0}
@@ -945,13 +951,23 @@ select.ex.lang{max-width:110px;height:28px}
         <ol class="aistep"><li>아래 칸에 회로 설명을 쓰고 <b>[AI용 부탁 문장 복사]</b>를 눌러요. 안내서(MD)가 함께 복사돼요.</li><li>쓰는 AI(채팅 앱 등)에 붙여 넣어요. 또는 <b>[안내서 내려받기]</b>로 받은 MD 파일을 AI에 첨부하고 회로를 부탁해요.</li><li>AI가 준 답(글·JSON·파일)을 아래 목록 칸에 붙여 넣거나 파일로 올리고 <b>[보드에 배치하기]</b>를 눌러요.</li></ol>
         <textarea id="aiAsk" spellcheck="false" placeholder="예: 74LS90으로 0~9를 세어서 7세그먼트에 보여 주는 회로&#10;예: 스위치 두 개로 XOR를 시험하고 LED로 결과를 보여 줘"></textarea>
         <div class="airow"><button class="btn pri" id="aiCopy">AI용 부탁 문장 복사</button><button class="btn" id="gView">파일 만들기 안내서</button><button class="btn" id="gSave">안내서 내려받기 (.md)</button></div>
+        <div class="ailive">
+          <div class="airow"><button class="btn pri" id="aiRun">AI에게 바로 만들기</button><label class="chk"><input type="checkbox" id="aiEdit"> 지금 보드 회로를 고치기</label></div>
+          <div class="aiconn" id="aiConn" aria-live="polite">AI 연결을 확인하고 있어요…</div>
+          <details class="aikey" id="aiKeyBox"><summary>AI 연결 설정 (API 키)</summary>
+            <p class="desc" style="margin:6px 0 0;font-size:12px">Claude 앱의 미리보기에서는 키 없이 바로 써요. 다른 곳(깃허브 페이지 등)에서는 Anthropic API 키를 넣어 주세요. 키는 이 브라우저에만 저장되고, AI를 부를 때 Anthropic에만 보내요. 여럿이 쓰는 컴퓨터에서는 저장하지 마세요.</p>
+            <div class="airow"><input type="password" id="aiKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-label="API 키"><select id="aiModel" aria-label="AI 모델"><option value="claude-opus-5-5">Claude Opus 5.5 (기본)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (빠름)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (가장 빠름)</option></select></div>
+            <div class="airow"><button class="btn" id="aiKeySave">키 저장</button><button class="btn" id="aiKeyDel">키 지우기</button></div>
+          </details>
+          <pre id="aiOut" hidden></pre>
+        </div>
       </div>
       <div class="drop" id="drop">
         <div><b>부품·연결 목록</b>(TXT·CSV·JSON·MD) 또는 <b>AI가 만든 회로 파일</b>을 여기로 끌어다 놓으세요</div>
         <div><button class="btn" id="impPick">파일 선택</button> <input type="file" id="impFile" hidden accept="image/png,image/jpeg,image/webp,image/gif,.txt,.csv,.json,.md,.net,text/plain,application/json"></div>
         <div style="font-size:12px">회로도 사진은 이 CAD가 직접 읽지 않아요. 쓰는 AI에 사진과 [AI용 부탁 문장]을 함께 넣고, 받은 답을 여기에 넣어 주세요.</div>
       </div>
-      <p class="desc" style="margin:0;font-size:11.5px">본인이 만들었거나 사용 허락을 받은 회로도·자료만 써 주세요(유료 교재·시험지·남의 비공개 도면은 쓰지 마세요). 올리거나 붙여 넣은 내용은 이 브라우저 안에서만 읽고, 밖으로 보내지 않아요.</p>
+      <p class="desc" style="margin:0;font-size:11.5px">본인이 만들었거나 사용 허락을 받은 회로도·자료만 써 주세요(유료 교재·시험지·남의 비공개 도면은 쓰지 마세요). 올리거나 붙여 넣은 내용은 이 브라우저 안에서만 읽어요. [AI에게 바로 만들기]를 누를 때만 부탁 문장·안내서(고치기를 고르면 지금 회로도)를 AI(Anthropic Claude)로 보내요.</p>
       <div class="imsg" id="impMsg">파일을 올리거나 아래 칸에 목록을 직접 쓰세요. 배치하기 전에 읽은 내용을 확인하고 고칠 수 있어요.</div>
       <label for="impText" style="font-size:12px;font-weight:700;color:var(--muted)">부품·연결 목록 (AI 답을 그대로 붙여 넣어도 되고, 직접 고쳐도 돼요)</label>
       <textarea id="impText" spellcheck="false" placeholder="# 부품&#10;U1 74LS08&#10;R1 저항 330&#10;D1 LED red&#10;# 연결&#10;N1: U1.3, R1.1&#10;N2: R1.2, D1.A&#10;GND: D1.K"></textarea>
@@ -7123,8 +7139,8 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-03 · 손으로 꽂기·옮기기·붙여넣기·회로도→보드에서도 부품 몸통이 겹치지 않게';
-function openImport(file){$('impDlg').hidden=false;closeMenu();$('appVer').textContent='('+APP_VER+')';
+const APP_VER='2026-12-03 · AI 바로 연결: [AI에게 바로 만들기]로 Claude 답을 실시간으로 보고 바로 보드에 배치';
+function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
 async function handleImportFile(f){
@@ -7195,7 +7211,72 @@ GND: R1.2, R2.2, R3.2, R4.2, R5.2, R6.2`;
 $('upl').onclick=()=>openImport();
 $('wTidy').onclick=e=>{e.stopPropagation();openTidyMenu();};
 $('aiBtn').onclick=()=>{openImport();setTimeout(()=>$('aiAsk').focus(),60);};
-$('aiCopy').onclick=copyAiPrompt;$('gView').onclick=()=>openGuide('file');$('partGuide').onclick=()=>{closeParts&&closeParts();openGuide('parts');};$('gSave').onclick=$('gSave2').onclick=saveGuide;$('gX').onclick=closeGuide;
+$('aiCopy').onclick=copyAiPrompt;
+/* ── AI 바로 연결: 부탁 → AI 답(실시간으로 보여 줌) → 끝나면 바로 보드에 배치 ──
+   ① Claude 앱 미리보기(아티팩트)에서는 보는 사람의 Claude 계정으로(키 없음, claude.use('sample'))
+   ② 그 밖(깃허브 페이지 등)에서는 사람이 넣은 Anthropic API 키로 공식 SDK(브라우저용)를 불러 스트리밍 */
+const AI_SDK_URL='https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.10.0/+esm';
+const AI={sample:null,ready:false,ctl:null,sdk:null};const aiT=x=>typeof t_==='function'?t_(x):x;
+setTimeout(async()=>{try{if(window.claude&&typeof claude.use==='function')AI.sample=await claude.use('sample');}catch(_){AI.sample=null;}AI.ready=true;aiConnUI();},0);
+setTimeout(()=>{if(!AI.ready){AI.ready=true;aiConnUI();}},12000);
+const aiKey=()=>String(store.get('aiKey','')||'');
+function aiConnUI(){const el=$('aiConn');if(!el)return;const m=$('aiModel');if(m)m.value=store.get('aiModel','claude-opus-5-5');if($('aiKey'))$('aiKey').value=aiKey();
+  let t,cls='';if(AI.sample){t='Claude에 바로 연결됐어요 (지금 보는 Claude 계정 · 키 필요 없음)';cls='ok';}
+  else if(aiKey()){t='API 키로 연결해요 · '+((m&&m.selectedOptions[0])?m.selectedOptions[0].textContent:'');cls='ok';}
+  else if(!AI.ready)t='AI 연결을 확인하고 있어요…';
+  else{t='아직 연결 안 됨 · 아래 [AI 연결 설정]에 API 키를 넣거나, [AI용 부탁 문장 복사]로 다른 AI 앱을 써 주세요';cls='bad';}
+  el.textContent=aiT(t);el.className='aiconn '+cls;if($('aiKeyBox')&&!AI.sample&&!aiKey()&&AI.ready)$('aiKeyBox').open=true;}
+$('aiKeySave').onclick=()=>{const k=$('aiKey').value.trim();if(!/^sk-ant-/.test(k)){impMsg('API 키는 sk-ant- 로 시작해요. 다시 확인해 주세요.','bad');return;}store.set('aiKey',k);store.set('aiModel',$('aiModel').value);aiConnUI();impMsg('키를 이 브라우저에 저장했어요. 이제 [AI에게 바로 만들기]를 눌러 보세요.','ok');};
+$('aiKeyDel').onclick=()=>{try{localStorage.removeItem(KEY+'.aiKey');}catch(_){}$('aiKey').value='';aiConnUI();impMsg('저장한 키를 지웠어요.','');};
+$('aiModel').onchange=()=>{store.set('aiModel',$('aiModel').value);aiConnUI();};
+/* 지금 보드 회로를 부품·연결 목록 글로(회로도는 건드리지 않게 잠깐 만들었다 되돌린다) */
+function aiBoardText(){const comps=S.comps.filter(c=>c.t!=='wire'&&!INST.has(c.t));if(!comps.length)return'';
+  const keep=JSON.stringify({parts:SCH.parts,wires:SCH.wires,nextId:SCH.nextId,link:SCH.link,sig:SCH.sig}),hs=shist.slice(),fs=sfut.slice(),tq=window.toast;let sp=null;
+  try{window.toast=()=>{};boardToSch(true);sp=schToSpec();}catch(_){sp=null;}finally{window.toast=tq;Object.assign(SCH,JSON.parse(keep));shist.length=0;shist.push(...hs);sfut.length=0;sfut.push(...fs);SRT.clear();if(VM==='sch'&&typeof renderSch==='function')renderSch();}
+  if(!sp)return'';const val=p=>p.t==='ic'?p.chip:p.t==='res'?'저항 '+p.ohms:p.t==='led'?'LED '+(p.color||'red'):p.t==='px'?p.kind+(p.ohms?' '+p.ohms:''):p.t+(p.hz?' '+p.hz:'');
+  const L=['# 부품',...sp.parts.map(p=>p.ref+' '+val(p)),'','# 연결',...sp.nets.map(n=>n.name+': '+n.pins.map(q=>{const P=sp.parts.find(x=>x.ref===q.ref);return q.ref+'.'+(P&&P.t==='led'?(q.pin==='1'?'A':q.pin==='2'?'K':q.pin):q.pin);}).join(', '))];return L.join('\n');}
+function aiAskText(){const ask=$('aiAsk').value.trim(),edit=$('aiEdit').checked;let t=EXT_PROMPT(ask).split('\n\n--- 안내서 ---')[0];
+  if(edit){const cur=aiBoardText();if(cur)t+=`\n\n지금 브레드보드에 있는 회로(이것을 바탕으로 위 부탁대로 고친 전체 회로를 만들어 줘):\n\`\`\`\n${cur}\n\`\`\``;}
+  return t;}
+function aiShow(txt){const o=$('aiOut');o.hidden=false;o.textContent=txt;o.scrollTop=o.scrollHeight;}
+function aiBusy(on){const b=$('aiRun');b.textContent=aiT(on?'멈추기':'AI에게 바로 만들기');b.classList.toggle('pri',!on);$('impMsg').classList.toggle('busy',on);}
+async function aiRun(){if(AI.ctl){AI.ctl.abort();return;}
+  const ask=$('aiAsk').value.trim();if(!ask){impMsg('먼저 위 칸에 만들고 싶은 회로를 써 주세요.','bad');$('aiAsk').focus();return;}
+  if(!AI.sample&&!aiKey()){aiConnUI();impMsg('AI 연결이 아직 없어요. [AI 연결 설정]에 API 키를 넣어 주세요.','bad');$('aiKeyBox').open=true;return;}
+  const ctl=new AbortController();AI.ctl=ctl;aiBusy(true);aiShow('');impMsg('AI가 회로를 만들고 있어요. 답이 오는 대로 아래에 보여요…','');
+  let text='';
+  try{
+    if(AI.sample){const r=await AI.sample(aiAskText()+'\n\n--- 안내서 ---\n'+GUIDE_MD(),{onText:({text:x})=>{text=x;aiShow(x);},signal:ctl.signal,modelTier:'complex',cache:false});text=r.text;if(r.truncated)throw{code:'truncated'};}
+    else text=await aiViaKey(ctl.signal,x=>{text=x;aiShow(x);});
+  }catch(e){AI.ctl=null;aiBusy(false);aiFail(e,text);return;}
+  AI.ctl=null;aiBusy(false);aiShow(text);
+  const pl=pickPayload(text);if(!pl.json&&!parseSpec(pl.text||'').parts.length){impMsg('AI 답에서 회로를 찾지 못했어요. 부탁을 조금 더 자세히 써서 다시 해 보세요.','bad');return;}
+  $('impText').value=pl.json?JSON.stringify(pl.json,null,1):pl.text;runImport();toast('AI가 만든 회로를 보드에 놓았어요 · 되돌리려면 Ctrl+Z');}
+async function aiViaKey(signal,onText){
+  if(!AI.sdk)AI.sdk=await import(AI_SDK_URL);const Anthropic=AI.sdk.default;
+  const client=new Anthropic({apiKey:aiKey(),dangerouslyAllowBrowser:true}),model=store.get('aiModel','claude-opus-5-5'),fb=model!=='claude-haiku-5-5';
+  const stream=client.beta.messages.stream({model,max_tokens:32000,thinking:{type:'adaptive'},output_config:{effort:'medium'},
+    ...(fb?{betas:['server-side-fallback-2026-07-01'],fallbacks:'default'}:{}),
+    system:[{type:'text',text:'너는 브레드보드 CAD에 넣을 회로 파일을 만드는 도우미야. 아래 안내서를 따라.\n\n--- 안내서 ---\n'+GUIDE_MD(),cache_control:{type:'ephemeral'}}],
+    messages:[{role:'user',content:aiAskText()}]},{signal});
+  let acc='';stream.on('text',d=>{acc+=d;onText(acc);});
+  const msg=await stream.finalMessage();
+  if(msg.stop_reason==='refusal')throw{code:'refusal'};if(msg.stop_reason==='max_tokens')throw{code:'truncated',text:acc};
+  return msg.content.filter(b=>b.type==='text').map(b=>b.text).join('');}
+function aiFail(e,partial){const A=AI.sdk&&AI.sdk.default,code=e&&(e.code||e.name);let m;
+  if(code==='cancelled'||code==='AbortError'||(A&&A.APIUserAbortError&&e instanceof A.APIUserAbortError))m='멈췄어요.';
+  else if(A&&e instanceof A.AuthenticationError)m='API 키가 맞지 않아요. [AI 연결 설정]에서 키를 다시 넣어 주세요.';
+  else if(A&&e instanceof A.PermissionDeniedError)m='이 API 키로는 고른 모델을 쓸 수 없어요. 다른 모델을 골라 보세요.';
+  else if(A&&e instanceof A.RateLimitError||code==='rate_limited')m='AI 사용량이 잠깐 넘쳤어요. 조금 뒤에 다시 해 보세요.';
+  else if(A&&e instanceof A.APIConnectionError)m='AI 서버에 닿지 못했어요. 인터넷 연결을 확인해 주세요.';
+  else if(A&&e instanceof A.APIError)m='AI가 오류를 돌려줬어요: '+(e.message||e.status);
+  else if(code==='not_granted')m='Claude 사용을 허락하지 않아서 부를 수 없어요. [AI용 부탁 문장 복사]를 써 주세요.';
+  else if(code==='refusal')m='AI가 이 부탁에는 답하지 않았어요. 부탁을 바꿔서 다시 해 보세요.';
+  else if(code==='truncated')m='AI 답이 너무 길어 중간에 끊겼어요. 회로를 조금 작게 나눠서 부탁해 보세요.';
+  else if(code==='prompt_too_large')m='보낼 글이 너무 커요. 회로를 작게 나눠서 부탁해 보세요.';
+  else m='AI를 부르지 못했어요: '+((e&&e.message)||code||e);
+  impMsg(m,code==='cancelled'||code==='AbortError'?'':'bad');if(partial)aiShow(partial);}
+$('aiRun').onclick=aiRun;$('gView').onclick=()=>openGuide('file');$('partGuide').onclick=()=>{closeParts&&closeParts();openGuide('parts');};$('gSave').onclick=$('gSave2').onclick=saveGuide;$('gX').onclick=closeGuide;
 $('guideDlg').addEventListener('pointerdown',e=>{if(e.target===$('guideDlg'))closeGuide();});
 $('impX').onclick=closeImport;
 $('impDlg').addEventListener('pointerdown',e=>{if(e.target===$('impDlg'))closeImport();});
@@ -9648,7 +9729,20 @@ const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':'
    새로 그려지는 창·목록은 MutationObserver로 바로 바꾼다. 브레드보드 그림(#bb)과 자세한 사용법(.help)·안내서 문서는 그대로(한국어).
    표에 번역이 하나만 있으면(영어) 다른 언어도 영어를 쓴다 */
 const LANGS=[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español'],['ru','Русский'],['uk','Українська'],['de','Deutsch'],['fr','Français']],LIDX={en:0,ja:1,zh:2,es:3,ru:4,uk:5,de:6,fr:7};
-const I18N_SRC=`
+const I18N_SRC=`AI에게 바로 만들기	Build it with AI now	AIにすぐ作ってもらう	让 AI 直接生成	Crear ahora con IA	Создать с ИИ сейчас	Створити з ШІ зараз	Jetzt mit KI erstellen	Créer maintenant avec l’IA
+지금 보드 회로를 고치기	Edit the circuit on the board	今のボードの回路を直す	修改当前面包板上的电路	Modificar el circuito de la placa	Изменить схему на плате	Змінити схему на платі	Schaltung auf dem Steckbrett ändern	Modifier le circuit sur la plaque
+AI 연결을 확인하고 있어요…	Checking the AI connection…	AI接続を確認しています…	正在检查 AI 连接…	Comprobando la conexión con la IA…	Проверяем подключение к ИИ…	Перевіряємо підключення до ШІ…	KI-Verbindung wird geprüft …	Vérification de la connexion à l’IA…
+AI 연결 설정 (API 키)	AI connection settings (API key)	AI接続設定(APIキー)	AI 连接设置(API 密钥)	Ajustes de conexión con la IA (clave API)	Настройки подключения к ИИ (ключ API)	Налаштування підключення до ШІ (ключ API)	KI-Verbindung (API-Schlüssel)	Connexion à l’IA (clé API)
+Claude 앱의 미리보기에서는 키 없이 바로 써요. 다른 곳(깃허브 페이지 등)에서는 Anthropic API 키를 넣어 주세요. 키는 이 브라우저에만 저장되고, AI를 부를 때 Anthropic에만 보내요. 여럿이 쓰는 컴퓨터에서는 저장하지 마세요.	In the Claude app preview it works without a key. Elsewhere (GitHub Pages etc.) enter an Anthropic API key. The key is saved only in this browser and sent only to Anthropic when calling the AI. Don’t save it on a shared computer.	Claudeアプリのプレビューではキーなしで使えます。ほか(GitHub Pagesなど)ではAnthropic APIキーを入れてください。キーはこのブラウザにだけ保存され、AIを呼ぶときAnthropicにだけ送られます。共用のコンピューターでは保存しないでください。	在 Claude 应用的预览中无需密钥即可使用。在其他地方(如 GitHub Pages)请输入 Anthropic API 密钥。密钥只保存在此浏览器中,调用 AI 时只发送给 Anthropic。请勿在共用电脑上保存。	En la vista previa de la app Claude funciona sin clave. En otros sitios (GitHub Pages, etc.) introduce una clave API de Anthropic. La clave solo se guarda en este navegador y solo se envía a Anthropic al llamar a la IA. No la guardes en un ordenador compartido.	В предпросмотре приложения Claude ключ не нужен. В других местах (GitHub Pages и т. п.) введите ключ API Anthropic. Ключ хранится только в этом браузере и отправляется только в Anthropic при вызове ИИ. Не сохраняйте его на общем компьютере.	У попередньому перегляді застосунку Claude ключ не потрібен. В інших місцях (GitHub Pages тощо) введіть ключ API Anthropic. Ключ зберігається лише в цьому браузері й надсилається лише до Anthropic під час виклику ШІ. Не зберігайте його на спільному комп’ютері.	In der Vorschau der Claude-App geht es ohne Schlüssel. Anderswo (GitHub Pages usw.) einen Anthropic-API-Schlüssel eingeben. Der Schlüssel wird nur in diesem Browser gespeichert und nur beim KI-Aufruf an Anthropic gesendet. Nicht auf einem gemeinsam genutzten Computer speichern.	Dans l’aperçu de l’app Claude, aucune clé n’est nécessaire. Ailleurs (GitHub Pages, etc.), saisissez une clé API Anthropic. La clé est enregistrée uniquement dans ce navigateur et envoyée uniquement à Anthropic lors de l’appel à l’IA. Ne l’enregistrez pas sur un ordinateur partagé.
+키 저장	Save key	キーを保存	保存密钥	Guardar clave	Сохранить ключ	Зберегти ключ	Schlüssel speichern	Enregistrer la clé
+키 지우기	Delete key	キーを削除	删除密钥	Borrar clave	Удалить ключ	Видалити ключ	Schlüssel löschen	Supprimer la clé
+멈추기	Stop	停止	停止	Detener	Остановить	Зупинити	Stopp	Arrêter
+Claude Opus 5.5 (기본)	Claude Opus 5.5 (default)	Claude Opus 5.5(標準)	Claude Opus 5.5(默认)	Claude Opus 5.5 (predeterminado)	Claude Opus 5.5 (по умолчанию)	Claude Opus 5.5 (типово)	Claude Opus 5.5 (Standard)	Claude Opus 5.5 (par défaut)
+Claude Sonnet 5.5 (빠름)	Claude Sonnet 5.5 (fast)	Claude Sonnet 5.5(速い)	Claude Sonnet 5.5(快)	Claude Sonnet 5.5 (rápido)	Claude Sonnet 5.5 (быстрее)	Claude Sonnet 5.5 (швидше)	Claude Sonnet 5.5 (schnell)	Claude Sonnet 5.5 (rapide)
+Claude Haiku 5.5 (가장 빠름)	Claude Haiku 5.5 (fastest)	Claude Haiku 5.5(最速)	Claude Haiku 5.5(最快)	Claude Haiku 5.5 (el más rápido)	Claude Haiku 5.5 (самый быстрый)	Claude Haiku 5.5 (найшвидший)	Claude Haiku 5.5 (am schnellsten)	Claude Haiku 5.5 (le plus rapide)
+Claude에 바로 연결됐어요 (지금 보는 Claude 계정 · 키 필요 없음)	Connected to Claude (your Claude account · no key needed)	Claudeに接続しました(今のClaudeアカウント・キー不要)	已连接 Claude(当前 Claude 账户 · 无需密钥)	Conectado a Claude (tu cuenta de Claude · sin clave)	Подключено к Claude (ваша учётная запись Claude · ключ не нужен)	Підключено до Claude (ваш обліковий запис Claude · ключ не потрібен)	Mit Claude verbunden (dein Claude-Konto · kein Schlüssel nötig)	Connecté à Claude (votre compte Claude · aucune clé requise)
+아직 연결 안 됨 · 아래 [AI 연결 설정]에 API 키를 넣거나, [AI용 부탁 문장 복사]로 다른 AI 앱을 써 주세요	Not connected yet · enter an API key in [AI connection settings] below, or use another AI app with [Copy prompt for AI]	未接続 · 下の[AI接続設定]にAPIキーを入れるか、[AI用の依頼文をコピー]でほかのAIアプリを使ってください	尚未连接 · 请在下方[AI 连接设置]中输入 API 密钥,或用[复制给 AI 的请求]在其他 AI 应用中使用	Aún sin conexión · introduce una clave API en [Ajustes de conexión con la IA] o usa otra app de IA con [Copiar petición para la IA]	Пока не подключено · введите ключ API в [Настройки подключения к ИИ] ниже или используйте другое приложение ИИ через [Копировать запрос для AI]	Ще не підключено · введіть ключ API в [Налаштування підключення до ШІ] нижче або скористайтеся іншим застосунком ШІ через [Копіювати запит для AI]	Noch nicht verbunden · unten unter [KI-Verbindung] einen API-Schlüssel eingeben oder mit [Prompt für AI kopieren] eine andere KI-App nutzen	Pas encore connecté · saisissez une clé API dans [Connexion à l’IA] ci-dessous, ou utilisez une autre app d’IA avec [Copier la demande pour l'IA]
+
 브레드보드 CAD	Breadboard CAD	ブレッドボードCAD	面包板 CAD	CAD de protoboard	САПР макетной платы	САПР макетної плати	Steckbrett-CAD	CAO plaque d'essai
 브레드보드	Breadboard	ブレッドボード	面包板	Protoboard	Макетная плата	Макетна плата	Steckbrett	Plaque d'essai
 회로도	Schematic	回路図	原理图	Esquema	Схема	Схема	Schaltplan	Schéma
@@ -11341,7 +11435,8 @@ fr:{b:`<li>Dans la barre d'outils, choisissez un <b>IC</b> dans <b>[Choisir des 
  l:`<p class="legal"><b>Avis</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} Ce simulateur est un outil d'expérimentation virtuel destiné à l'apprentissage. Il ne remplace pas entièrement les caractéristiques électriques, l'échauffement ni les spécifications détaillées propres à chaque fabricant des composants réels. Les noms comme 74LS00·74HC00·NE555·CD4511 sont des références génériques largement répandues ; ce logiciel n'est ni un produit officiel d'un fabricant, ni affilié à un fabricant, ni approuvé par lui. Les marques de chaque société appartiennent à leurs titulaires respectifs. Les brochages et les descriptions ont été dessinés et rédigés par nos soins à partir de spécifications standard publiques (numéros de broches, tables de vérité). Les polices utilisées sont celles installées par défaut sur l'appareil ; aucune police, bibliothèque ou image externe n'est utilisée. Les fichiers d'export PCB sont une aide à la conception : vérifiez-les toujours avec une visionneuse Gerber externe avant de commander.</p>`},
 };
 const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
-const I18N_RX=[[/^(CH\d) 신호 없음$/,['$1 no signal','$1 信号なし','$1 无信号','$1 sin señal','$1 нет сигнала','$1 немає сигналу','$1 kein Signal','$1 pas de signal']],
+const I18N_RX=[[/^API 키로 연결해요 · (.+)$/,['Connecting with API key · $1','APIキーで接続 · $1','使用 API 密钥连接 · $1','Conexión con clave API · $1','Подключение по ключу API · $1','Підключення за ключем API · $1','Verbindung per API-Schlüssel · $1','Connexion par clé API · $1']],
+  [/^(CH\d) 신호 없음$/,['$1 no signal','$1 信号なし','$1 无信号','$1 sin señal','$1 нет сигнала','$1 немає сигналу','$1 kein Signal','$1 pas de signal']],
   [/^(CH\d) 꺼짐$/,['$1 off','$1 オフ','$1 关闭','$1 apagado','$1 выкл.','$1 вимк.','$1 aus','$1 éteint']],
   [/^CH1보다 (\d+)° 앞섬$/,['$1° ahead of CH1','CH1より $1° 進み','超前 CH1 $1°','$1° adelantado a CH1','опережает CH1 на $1°','випереджає CH1 на $1°','$1° vor CH1','$1° en avance sur CH1']],
   [/^CH1보다 (\d+)° 늦음$/,['$1° behind CH1','CH1より $1° 遅れ','滞后 CH1 $1°','$1° retrasado respecto a CH1','отстаёт от CH1 на $1°','відстає від CH1 на $1°','$1° hinter CH1','$1° en retard sur CH1']],
