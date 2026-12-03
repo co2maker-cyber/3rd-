@@ -9628,11 +9628,11 @@ const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':'
 </script>
 <script>
 'use strict';
-/* ═════════ 언어 바꾸기: 한국어 · English · 日本語 · 中文 · Español ═════════
+/* ═════════ 언어 바꾸기: 한국어 · English · 日本語 · 中文 · Español · Русский · Українська · Deutsch ═════════
    화면 글자(본문 글자·title·aria-label·placeholder)를 아래 표(한국어 원문 → 번역)로 바꾼다. 원문은 노드마다 기억해 두어 한국어로 되돌릴 수 있다.
    새로 그려지는 창·목록은 MutationObserver로 바로 바꾼다. 브레드보드 그림(#bb)과 자세한 사용법(.help)·안내서 문서는 그대로(한국어).
    표에 번역이 하나만 있으면(영어) 다른 언어도 영어를 쓴다 */
-const LANGS=[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español']],LIDX={en:0,ja:1,zh:2,es:3};
+const LANGS=[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español'],['ru','Русский'],['uk','Українська'],['de','Deutsch']],LIDX={en:0,ja:1,zh:2,es:3,ru:4,uk:5,de:6};
 const I18N_SRC=`
 브레드보드 CAD	Breadboard CAD	ブレッドボードCAD	面包板 CAD	CAD de protoboard
 브레드보드	Breadboard	ブレッドボード	面包板	Protoboard
@@ -10239,11 +10239,38 @@ PCB 3D	PCB 3D	PCB 3D	PCB 3D	PCB 3D
 끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소 · 버튼·스위치·가변저항을 누르면 동작해요	Drag: rotate · right-drag/Shift+drag: pan · wheel/two fingers: zoom · click buttons, switches and pots to use them	ドラッグ: 回転 · 右ドラッグ/Shift+ドラッグ: 移動 · ホイール/2本指: 拡大縮小 · ボタン・スイッチ・可変抵抗は押すと動きます	拖动: 旋转 · 右键/Shift+拖动: 平移 · 滚轮/双指: 缩放 · 点击按钮、开关、电位器即可操作	Arrastrar: girar · clic derecho/Shift: mover · rueda/dos dedos: zoom · pulsa botones, interruptores y potenciómetros para usarlos
 끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소 · 기판을 고치면 바로 다시 그려요	Drag: rotate · right-drag/Shift+drag: pan · wheel/two fingers: zoom · redraws as soon as you edit the board	ドラッグ: 回転 · 右ドラッグ/Shift+ドラッグ: 移動 · ホイール/2本指: 拡大縮小 · 基板を直すとすぐ描き直します	拖动: 旋转 · 右键/Shift+拖动: 平移 · 滚轮/双指: 缩放 · 修改电路板后立即重绘	Arrastrar: girar · clic derecho/Shift: mover · rueda/dos dedos: zoom · se redibuja al editar la placa
 PCB 3D 보기: 지금 기판을 부품·다리·납땜까지 입체로 돌려 봐요	PCB 3D view: rotate the board in 3D with parts, leads and solder joints	PCB 3D表示: 基板を部品・リード・はんだまで立体で回して見ます	PCB 3D 视图: 立体查看电路板的元件、引脚和焊点	Vista 3D del PCB: gira la placa con piezas, patas y soldaduras
+사용된 부품 목록	Parts used	使用部品リスト	所用元件清单	Piezas usadas
+CSV로 받기	Download CSV	CSVで保存	下载 CSV	Descargar CSV
+부품 목록을 CSV(엑셀에서 열림)로 받아요	Download the parts list as CSV (opens in Excel)	部品リストをCSV(Excelで開けます)で保存します	将元件清单下载为 CSV(可用 Excel 打开)	Descarga la lista de piezas en CSV (se abre en Excel)
+분류	Category	分類	类别	Categoría
+부품·값	Part · value	部品·値	元件·值	Pieza · valor
+수량	Qty	数量	数量	Cant.
+이름표	Refs	参照番号	位号	Referencias
+가변저항	Potentiometer	可変抵抗	电位器	Potenciómetro
+다이오드	Diode	ダイオード	二极管	Diodo
+트랜지스터	Transistor	トランジスタ	晶体管	Transistor
+스위치	Switch	スイッチ	开关	Interruptor
+계측기	Instruments	計測器	仪器	Instrumentos
+점퍼선	Jumper wires	ジャンパ線	跳线	Cables puente
+표시 소자	Display	表示素子	显示器件	Visualizador
+보드에 부품이 없어요.	There are no parts on the board.	ボードに部品がありません。	板上没有元件。	No hay piezas en la placa.
+검정 전선	Black wire	黒の線	黑色导线	Cable negro
+빨강 전선	Red wire	赤の線	红色导线	Cable rojo
+파랑 전선	Blue wire	青の線	蓝色导线	Cable azul
+초록 전선	Green wire	緑の線	绿色导线	Cable verde
+노랑 전선	Yellow wire	黄の線	黄色导线	Cable amarillo
+주황 전선	Orange wire	オレンジの線	橙色导线	Cable naranja
+보라 전선	Purple wire	紫の線	紫色导线	Cable morado
+흰색 전선	White wire	白の線	白色导线	Cable blanco
+갈색 전선	Brown wire	茶色の線	棕色导线	Cable marrón
+회색 전선	Gray wire	灰色の線	灰色导线	Cable gris
+기본 전선	Default wire	標準の線	默认导线	Cable predeterminado
 `;
 const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
-const I18N_RX=[[/^부품 (\d+)$/,['Parts $1','部品 $1','元件 $1','Piezas $1']],[/^(\d+)층$/,['$1 layers','$1層','$1层','$1 capas']],
-  [/^(\d+)층 · 두께 ([\d.]+)mm$/,['$1 layers · $2 mm thick','$1層 · 厚さ $2mm','$1层 · 厚 $2mm','$1 capas · $2 mm']],[/^코어 ([\d.]+)mm$/,['Core $1 mm','コア $1mm','芯板 $1mm','Núcleo $1 mm']],
-  [/^(\d+)층 \((.+)\)$/,['$1 layers','$1層','$1层','$1 capas']]];
+const I18N_RX=[[/^부품 (\d+)$/,['Parts $1','部品 $1','元件 $1','Piezas $1','Детали $1','Деталі $1','Bauteile $1']],[/^(\d+)층$/,['$1 layers','$1層','$1层','$1 capas','$1 слоя','$1 шари','$1 Lagen']],
+  [/^(\d+)층 · 두께 ([\d.]+)mm$/,['$1 layers · $2 mm thick','$1層 · 厚さ $2mm','$1层 · 厚 $2mm','$1 capas · $2 mm','$1 слоя · толщина $2 мм','$1 шари · товщина $2 мм','$1 Lagen · $2 mm dick']],[/^코어 ([\d.]+)mm$/,['Core $1 mm','コア $1mm','芯板 $1mm','Núcleo $1 mm','Сердечник $1 мм','Осердя $1 мм','Kern $1 mm']],
+  [/^(\d+)층 \((.+)\)$/,['$1 layers','$1層','$1层','$1 capas','$1 слоя','$1 шари','$1 Lagen']],
+  [/^(\d+)개$/,['$1','$1個','$1个','$1','$1 шт.','$1 шт.','$1 Stk.']],[/^길이 합 약 ([\d.]+)cm$/,['Total length ≈ $1 cm','合計の長さ 約$1cm','总长约 $1 cm','Longitud total ≈ $1 cm','Общая длина ≈ $1 см','Загальна довжина ≈ $1 см','Gesamtlänge ≈ $1 cm']],[/^약 (\d+)홀$/,['≈$1 holes','約$1穴','约 $1 孔','≈$1 orificios','≈$1 отверстий','≈$1 отворів','≈$1 Löcher']]];
 let LANG=store.get('lang','ko');if(!LANGS.some(x=>x[0]===LANG))LANG='ko';window.LANGNOW=LANG;
 const HAS_KO=/[가-힣]/;
 function trK(ko){if(LANG==='ko')return null;const k=ko.replace(/\s+/g,' ').trim(),i=LIDX[LANG],a=I18N.get(k);if(a)return a[i]||a[0];
