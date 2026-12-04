@@ -1,47 +1,55 @@
-# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-03, 45~48차)
+# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-04, 49~53차)
 
 ## 목표
-- `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML, 약 1만 줄): 브레드보드+회로도+PCB 편집·시뮬레이터. 사용자 요청마다 기능·예제·부품 추가
-- 보류 중 큰 일: 계측기 3D 모델링(psu·bat·fg·osc·spa·dmm)
+- `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML, 약 1.33만 줄): 브레드보드+회로도+PCB 편집·시뮬레이터. 사용자 요청마다 기능 추가
+- 보류 큰 일: 계측기 3D 모델링(psu·bat·fg·osc·spa·dmm) — 조사만, 코드 전
 
 ## 현황
-- **2026-12-04 (49~53차)**: 회로도·PCB 신호 흐름 애니메이션, 슬로우 배속 직접 조절, 오실로스코프 Hz·주기·듀티, **아두이노 코드 실행 + 실물 보드 + Wi-Fi 가상 서버 + 오른쪽 AI 채팅 창**
-  - 아두이노: index.html 맨 끝 `<script>` = `ardCompile`(스케치→JS, 줄 수 보존, await·`__y` 넣기) · `ardRuntime`(보드별 실행기, `ARDRUN` id→R, 출력은 `ardDrive` 끝의 `R.drive`, PWM·서보는 `ARDNETPWM` 줄→{d|srv}) · `ardManage`(250ms, 전원·코드 따라 시작/멈춤) · `VS`(가상 공유기 CAD-WiFi/12345678, 서버 192.168.0.10) · `RP`(오른쪽 창 #rpanel, 탭 chat/code/srv) · `FIRM`(Firmata 실시간) · `stkUpload`(STK500 .hex)
-  - 코드는 보드 부품의 `c.code`에 저장(FILE-FORMAT.md에 적음). 시험 `tests/ui/ard-code.js`
-- 작업 브랜치 `ccr-957126bc-kqjtgb` = main = `520b9c7`. 아티팩트 v105 = 같은 판. 작업 트리 깨끗(이 메모 커밋 제외)
-- `APP_VER='2026-12-03 · 예제 ⑪ 555 → 74LS193 업/다운(푸시 버튼) → 7세그 숫자 0~15'`
-✓ 예제 ⑪ `cnt555`(옵션은 ⑦ ls90 바로 아래, 코드 = `Object.assign(EXAMPLES,ICEX);` 바로 뒤 `EXAMPLES.cnt555`, `ledKit(3)` 보드 3장)
-  - 보드1: NE555(R1 1k·R2 10k·C 22µF ≈3Hz) · 74LS193 · 74LS139 · 74LS83 / 보드2: 푸시 버튼 · 74LS74 · 74LS00 / 보드3: 74LS47×2 · 공통 애노드 7세그×2(세그먼트마다 330Ω)
-  - 10 이상 T=QD·(QB+QC): 139 앞 디코더(1A=QB,1B=QC) ~1Y0 = QB+QC → 74LS00 4번 NAND(QD,~1Y0)=~T → 139 뒤 디코더(2A=~T,2B=0) ~2Y1 = T
-  - 일의 자리 74LS83 Q+6·T(B2=B3=T) → 74LS47 / 십의 자리 74LS47 입력 000T, ~RBI=LOW(0 지움)
-  - 방향: 버튼 → 74LS74 1번(~1Q→1D 토글) → 2번(2CLK=555 OUT, 클럭 동기 = 헛셈 방지) → NAND: 1Y=~CLK, UP=NAND(~2Q,~CLK), DOWN=NAND(2Q,~CLK). 처음 올려 세기
-  - 일의 자리 dp = 클럭, 십의 자리 dp = 내려 세는 중(~2Q)
-  - 흐름: LED판 → 7세그만(세그먼트 돌리기) → 버튼 방향 → 숫자 표시+토글 스위치 → 푸시 버튼(최종). 사용자 요청 순서대로 바꿈
-✓ 시험 `breadboard/tests/ui/cnt555.js` 추가(숫자 표시·올림/내림·버튼 3회 헛셈 없음·경고 0) PASS. sweep-examples·lang·guide-sync·ic-examples PASS
-✓ README.md 예제 목록 11번, I18N_SRC에 ⑪ 옵션 번역(ko·en·ja·zh·es)
-△ 계측기 3D: 코드 손대기 전. 조사만 완료(아래 다음 할 일)
+- 브랜치 `ccr-957126bc-kqjtgb` = main = `93faf96`. 아티팩트 v116 = 같은 판. 작업 트리 깨끗(이 메모 커밋 제외)
+- `APP_VER='2026-12-04 · 아두이노 코드 실행(시리얼·Servo·Wi-Fi 가상 서버), 실물 보드(Firmata·.hex), 오른쪽 AI 채팅 창'`
+✓ 회로도 신호 흐름(`schFlowScan`·`SFL`, 버튼 #sFlow) · PCB 신호 흐름+연속 애니메이션(`pcbFlowRun`·`PFL`, #pFlow, 50ms interval)
+✓ 슬로우 배속 직접 조절: `SLOW.rate`(store 'slowRate', 0.01~1/1.1), `.srate` 로그 슬라이더+`.srateN` 숫자칸, O키
+✓ 오실로스코프 Hz: `oscFreq`·`fmtHz`·`fmtPer`, 화면 `.of1~4`, 클럭·함수발생기 직결이면 설정값 그대로(카운터처럼) — `e48866b`
+✓ 아두이노 코드 실행(index.html 맨 끝 `<script>`):
+  - `ardCompile(src)` 스케치→JS(줄 수 보존, 타입 제거→let, 정수형 `__i` 자르기, char `__C`, float 출력 `__Fl`, 사용자 함수·delay·`.connect/.begin/readString…` 앞 await, 반복문 `await __y()`), `ardBraces` 괄호 줄 번호, `ardBuild(src,ARD_API)` → new Function
+  - `ardRuntime(c)` 보드별 실행기 R. `ARDRUN`(id→R)·`ARDNETPWM`(줄→{d|srv}) 은 `ardDrive` 바로 아래(메인 블록) 정의. 출력 = `ardDrive` 끝 `R.drive`, LED 밝기 br×듀티, `srvDuty`가 서보 펄스 읽음
+  - 시간 = `simNow()`(슬로우·일시정지 따름). `ardManage()` 250ms: 전원·`rt(c).apw`·`c.code`·`ARDHALT` 따라 시작/멈춤
+  - 코드 저장 = 부품 `c.code`(FILE-FORMAT.md에 `code` 필드 적음). 보드 표시 `ardStTx`('코드 실행 중'), UNO L LED `ardLedL`, 속성 `ardCodeProp`(data-ardcode 단추)
+✓ Wi-Fi 가상: `VS`(SSID CAD-WiFi / 12345678, 서버 192.168.0.10·cad-server.local:80, /api/get·set·all·time, vars는 store 'vsVars'), WiFiClient·WiFiServer 흉내, 보드 IP 192.168.0.(20+id)
+✓ 실물: .ino 저장(`saveTextFile`), Firmata 실시간(`FIRM`, 57600, `firmParse`/`firmSync`/`firmRead`), .hex `stkUpload(port,hex)`(115200→57600, 128B 쪽, 확인 읽기), `hexParse`
+✓ 오른쪽 창 `#rpanel`(`RP`, 탭 chat/code/srv, store rpOpen·rpTab·rpW), 도구막대 #rpBtn '채팅·코드'. 열면 `body.rpon .app{margin-right}`
+✓ AI 채팅 `CH`(store 'chatLog' 40개), `CH_SYS()`=지침+`GUIDE_MD()`, 마지막 사용자 말에 `aiBoardText()`+보드 코드 붙임. `AI.sample` 또는 `chViaKey`(키). `chApply`: cpp 블록→`ardUpload`, 나머지→`pickPayload`+`runImport`
+✓ 시험 `breadboard/tests/ui/ard-code.js` 31항목 PASS, 전체 스위트 정상, lang·guide-sync PASS. README·COPYRIGHT(8절·7절)·I18N 행 추가
+✗ 미확인: 실물 보드(Firmata·.hex)는 가짜 포트로만 시험. 실제 AI 연결도 가짜 AI 답으로만 시험
 
 ## 결정사항
-- 예제는 `ledKit` 자동 배치 사용(K.chip·K.link·K.vcc·K.gnd·K.led·K.seg7·K.btn·K.sw·K.add·K.hole·K.rail, 열 1~50, 6의 배수 열 레일 없음) — 손 배치보다 겹침 적음
-- 74LS47은 6·9를 꼬리 없이(cdefg·abcfg) 그림 = 정상, 시험 표에 반영
-- 칩 8개로 늘어남(47×2·83·74·00 추가) — 숫자 표시에 필요. 사용자에게 줄이길 원하면 말해 달라고 안내함
+- C++ 전체 대신 입문 스케치 부분집합 옮겨 돌림 — 브라우저에서 AVR 컴파일 불가. 포인터·클래스 정의·템플릿 미지원
+- 실물 업로드는 .ino/Firmata/.hex 3가지 — R4 등 32비트는 IDE 또는 Firmata
+- PWM은 전압 평균 대신 HIGH 구동+듀티로 LED 밝기만 줄임 — 평균 전압이면 LED Vf 아래로 꺼짐
+- INPUT_PULLUP은 떠 있는 줄을 읽을 때만 1(회로에 약한 풀업 안 넣음)
+- 예제는 `ledKit` 자동 배치 사용(손 배치보다 겹침 적음)
 
 ## 이슈/주의
-- 사용자: 한국어 쉬운 말(~해요), 즉시 구현, 요청 중간에 방향 자주 바뀜 → 최신 요청 우선. **답마다 아티팩트 링크**, main 반영 시 깃허브 페이지 주소. 시험 통과 즉시 main + publish(CLAUDE.md)
-- 아티팩트 publish가 "live 못 봄"으로 거절되면: diff가 내 변경뿐인지 확인 → 같은 파일 다시 publish하면 통과(이번 v104에서 확인)
-- 시험 도는 중 index.html 고치면 남은 시험이 새 코드로 돎 → 고친 뒤 다시 돌릴 것
-- 3D 시험은 swiftshader 인자 필요: `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`
-- 데이터시트 미제공(요청함, 답 없음): DIP 도면, TO-92/220, 다이오드, 릴레이·코일, 계측기
+- 사용자: 한국어 쉬운 말(~해요), 즉시 구현, 요청 중간 방향 바뀜 → 최신 요청 우선. 답마다 아티팩트 링크, main 반영 시 깃허브 페이지 주소
+- CLAUDE.md: 시험 통과 → 커밋 → 브랜치 push → `git push origin HEAD:main`(묻지 않음, ff 안 되면 알림) → 아티팩트 publish
+- 커밋 끝줄: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` / `Claude-Session: https://claude.ai/code/session_01Y4YTP48vpTM29RzzpT3A5Y`
+- FILE-FORMAT.md·PARTS-GUIDE.md가 원본 → 고친 뒤 `node breadboard/tests/guide-sync.js --fix`(index.html 사본 갱신). 반대로 하면 덮어써짐
+- 브레드보드 레일 구멍은 5개마다 빠짐(tn6·tn12·tn18·tn30 없음) — 시험에서 tn13·tn17·tn31 사용
+- inst-pop.js·my-examples.js: 병렬 전체 스위트에서만 가끔 실패, 단독 PASS(원래 불안정)
+- 시험 중 index.html 고치면 남은 시험이 새 코드로 돎 → 고친 뒤 다시 돌릴 것
+- 3D 시험은 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` 필요
+- 아티팩트 publish가 "live 못 봄"으로 거절되면 diff 확인 후 같은 파일 다시 publish
+- COPYRIGHT.md 5절: 데이터시트·강좌 문장 복사 금지, "아두이노 호환 보드"·"R4형"처럼 상표 안 씀, 외부 에셋은 7절 표에 기록
 
 ## 다음 할 일
-1. 새 요청 대기 → 구현 → 시험 → 커밋 → 작업 브랜치·main push → publish → 링크 2개
-2. (보류) 계측기 3D: 지금은 `v3Build`의 상자(높이 `v3H`=70, 윗면 `V3.topMat`+`V3.uvTop`). 계획 = `v3Modeled`·`v3Decal`에 INST 추가, `v3Model`에 몸통(둥근 상자·고무 모서리·옆 통풍구·받침), 윗면 = 2D 그림(화면 실시간), 단자 3D(psu 바인딩 포스트, fg·osc·spa BNC, dmm 바나나 소켓), dmm 다이얼 c.mode로 회전, bat 실제 모양(c.v 9V 사각/AA 묶음 → `v3Key`에 bat c.v 추가), `V3.termY`를 단자 윗면 높이로, `v3Foot`에 INST {r:instRect,h}. 크기는 2D 자리(ISZ) 그대로(실측 축척 아님). ARDX도 INST 안이니 제외 조건 주의
+1. 사용자 다음 요청 대기(새 요청 없음)
+2. 사용자가 원하면: 실물 보드로 Firmata·.hex 확인 안내, 채팅에서 실제 AI 답 확인
+3. 보류: 계측기 3D 모델링
 
 ## 참조
-- 파일: /home/user/3rd-/breadboard/index.html · README.md · COPYRIGHT.md · /home/user/3rd-/CLAUDE.md
-- 핵심 위치: `instSVG`(2D 계측기), `ISZ`·`IJACK`·`IDEF`, `v3Build`·`v3Model`·`v3Foot`·`v3Key`·`v3Live`, `ledKit`, `icDemo`, `EXAMPLES`
-- 사용자 CAD 문서: /root/.claude/uploads/0e796133-…/ `06fa38e6-tht_led_cad.md` · `d179fc93-tht_cad.md` · `191b5b8c-Arduino_…CAD_Reference.md`
-- 전체 시험(약 15분): `cd breadboard && for f in tests/ui/*.js; do node $f | tail -1; done; node tests/verify-parts.js | tail -1; node tests/verify-char.js | tail -1; node tests/verify74.js | tail -1; node tests/guide-sync.js | tail -1`
-- 빠른 시험: `node tests/ui/cnt555.js`, `node tests/ui/sweep-examples.js | grep -v "^ok"`
-- 커밋 끝: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` + `Claude-Session: https://claude.ai/code/session_01Y4YTP48vpTM29RzzpT3A5Y`
-- 아티팩트: https://claude.ai/artifact/MESkx63X1tB2CcvhD3hqSJ · 깃허브 페이지: https://co2maker-cyber.github.io/3rd-/breadboard/
+- 파일: /home/user/3rd-/breadboard/index.html — 앱 전체
+- 파일: /home/user/3rd-/breadboard/tests/ui/ard-code.js — 아두이노·Wi-Fi·hex·채팅 시험
+- 파일: /home/user/3rd-/breadboard/FILE-FORMAT.md · README.md · COPYRIGHT.md
+- 전체 시험: `cd breadboard && ls tests/ui/*.js tests/*.js | xargs -P 4 -I{} sh -c 'node {} 2>&1 | tail -1 | sed "s|^|{}: |"'` (정상 비PASS: guide-sync "같아요", display-glow "errs []", sweep-* 요약, verify-* 요약)
+- 아티팩트: https://claude.ai/artifact/MESkx63X1tB2CcvhD3hqSJ (file_path /home/user/3rd-/breadboard/index.html, capabilities sample·downloads 유지 → 재배포 때 capabilities 생략)
+- 깃허브 페이지: https://co2maker-cyber.github.io/3rd-/breadboard/
