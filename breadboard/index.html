@@ -4671,7 +4671,29 @@ const routePts=c=>c.pts&&c.pts.length?c.pts:(ROUTES.get(c.id)||[]);
 function ownPts(c){if(!(c.pts&&c.pts.length))c.pts=(ROUTES.get(c.id)||[]).map(q=>({x:q.x,y:q.y}));return c.pts;}
 /* ── 계측기 그리기 ── */
 function leadPath(j,h){const sg=h.y<j.y?-1:1,k=Math.min(90,Math.max(24,Math.hypot(h.x-j.x,h.y-j.y)*.35));return`M${j.x} ${j.y}C${j.x} ${j.y+sg*k} ${h.x} ${h.y-sg*k} ${h.x} ${h.y}`;}
-const fmtHz=f=>f>=10?f.toFixed(0)+'Hz':f>=1?f.toFixed(1)+'Hz':f.toFixed(2)+'Hz';
+const fmtHz=f=>f>=1e6?(f/1e6).toFixed(f>=1e7?1:2)+'MHz':f>=1e3?(f/1e3).toFixed(f>=1e4?1:2)+'kHz':f>=100?f.toFixed(0)+'Hz':f>=10?f.toFixed(1)+'Hz':f.toFixed(2)+'Hz';
+const fmtPer=t=>{const f=(v,u)=>(v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2))+u;return t>=1?f(t,'s'):t>=1e-3?f(t*1e3,'ms'):t>=1e-6?f(t*1e6,'µs'):f(t*1e9,'ns');};
+/* 주파수 재기(주파수 카운터처럼): 기록 전체(최근 12초)에서 히스테리시스를 두고 올라가는 순간을 찾아 최근 20주기의 평균 주기로.
+   샘플(20ms마다)이 너무 성겨 다 못 잡는 빠른 신호는, 그 줄을 클럭·함수 발생기가 바로 움직이면 그 주파수를 그대로 읽는다(실제 장비의 하드웨어 카운터처럼) */
+function oscFreq(c,k,buf){const vals=[];for(const sm of buf){const v=sm.v?sm.v[k]:null;if(v!=null)vals.push([sm.t,v]);}
+  let src=null;try{const id=c.pins&&c.pins[k],h=id&&HOLES.get(id);if(h&&SIM.netOf&&SIM.ph){const net=SIM.netOf[h.i];
+    for(const q of S.comps){if(q.t==='clk'){const hs=SIM.ph.get(q.id);if(hs&&SIM.netOf[hs[0]]===net&&+q.hz>0){src={f:+q.hz,duty:.5};break;}}
+      else if(q.t==='fg'){const hs=SIM.ph.get(q.id);if(!hs)continue;for(const x of fgOn(q))if(SIM.netOf[hs[x.o]]===net&&+x.q.hz>0){src={f:+x.q.hz,duty:x.q.wave==='sq'?(+x.q.duty||50)/100:null};break;}if(src)break;}}}}catch(_){src=null;}
+  let mn=1e9,mx=-1e9;for(const [,v] of vals){if(v<mn)mn=v;if(v>mx)mx=v;}const vpp=vals.length?mx-mn:null;
+  if(vals.length<3)return src?{f:src.f,duty:src.duty,src:1,vpp}:null;
+  const span=vals[vals.length-1][0]-vals[0][0],dts=span/(vals.length-1)||.02;
+  if(mx-mn<=.3)return src?{f:src.f,duty:src.duty,src:1,vpp}:null;
+  const hi=mn+(mx-mn)*.6,lo=mn+(mx-mn)*.4,mid=(mn+mx)/2,ups=[];let armed=vals[0][1]<lo,flips=0,pv=vals[0][1]>=mid;
+  for(let i=1;i<vals.length;i++){const [t0,v0]=vals[i-1],[t1,v1]=vals[i];const b=v1>=mid;if(b!==pv){flips++;pv=b;}
+    if(v1<lo)armed=true;else if(armed&&v1>=hi){armed=false;ups.push(v0<mid&&v1>=mid?t0+(mid-v0)/(v1-v0)*(t1-t0):t1);}}
+  // 샘플마다 거의 매번 뒤집히면(엘리어싱) 샘플로는 못 잰다
+  const fast=flips>vals.length*.35;
+  if(src)return{f:src.f,duty:src.duty!=null?src.duty:null,src:1,vpp};   // 클럭·함수 발생기가 바로 움직이는 줄: 그 값이 정확한 값
+  if(fast)return{fast:1,lim:1/(2*dts)};
+  if(ups.length<2)return null;
+  const U=ups.slice(-21),T=(U[U.length-1]-U[0])/(U.length-1);if(!(T>0))return null;
+  let on=0,tot=0;for(let i=1;i<vals.length;i++){const [t0,v0]=vals[i-1],[t1]=vals[i];if(t0<U[0]||t1>U[U.length-1])continue;tot+=t1-t0;if(v0>=mid)on+=t1-t0;}
+  return{f:1/T,duty:tot>0?on/tot:null,vpp};}
 /* 오실로스코프 화면에 그릴 네 채널의 선과 측정값
    - 겹침 화면: 200×160(가로 10칸 × 세로 8칸, 칸 20점), 채널마다 0V 자리(pos, 위에서 칸 수)
    - 4분할 화면(split): 채널마다 높이 40점 띠 하나(작은 칸 10점 × 4), 0V는 띠 위에서 3칸, V/칸은 작은 칸 기준
@@ -4680,15 +4702,16 @@ const fmtHz=f=>f>=10?f.toFixed(0)+'Hz':f>=1?f.toFixed(1)+'Hz':f.toFixed(2)+'Hz';
 const OSC_POS=[1.75,3.75,5.75,7.75];
 const oscVd=(c,k)=>+(c['vdiv'+(k?k+1:'')]||c.vdiv||2);
 function oscTrace(c){const r=rt(c),buf=r.buf||[],W=200,win=10*(c.tdiv||.5),tE=buf.length?buf[buf.length-1].t:0,x0=c.x+12,sy=c.y+34,split=c.split!==false;
-  const d=['','','',''],meas=['','','',''],F=[0,0,0,0],UP=[null,null,null,null];
+  const d=['','','',''],meas=['','','',''],F=[0,0,0,0],UP=[null,null,null,null],FQ=[null,null,null,null];
   const vOf=(sm,k)=>sm.v?sm.v[k]:k===0?sm.a:k===1?sm.b:null;
   const on=k=>c['on'+(k+1)]!==false;
   for(let k=0;k<4;k++){if(!on(k))continue;let mn=1e9,mx=-1e9;const vals=[];
     for(const sm of buf){if(tE-sm.t>win)continue;const v=vOf(sm,k);if(v==null)continue;vals.push([sm.t,v]);if(v<mn)mn=v;if(v>mx)mx=v;}
     if(!vals.length){meas[k]='신호 없음';continue;}
     if(mx-mn>.3){const mid=(mn+mx)/2,ups=[];for(let i=1;i<vals.length;i++){const [t0,v0]=vals[i-1],[t1,v1]=vals[i];if(v0<mid&&v1>=mid)ups.push(t0+(mid-v0)/(v1-v0)*(t1-t0));}   // 가운데 값을 올라가며 지나는 순간(사이를 이어 정밀하게)
-      F[k]=ups.length>1?(ups.length-1)/(ups[ups.length-1]-ups[0]):0;UP[k]=ups.length?ups[ups.length-1]:null;meas[k]=(F[k]?fmtHz(F[k])+' · ':'')+(mx-mn).toFixed(1)+'Vpp';}
-    else meas[k]=vals[vals.length-1][1].toFixed(2)+'V';}
+      UP[k]=ups.length?ups[ups.length-1]:null;const fq=oscFreq(c,k,buf);FQ[k]=fq;F[k]=fq&&fq.f?fq.f:0;
+      meas[k]=(fq&&fq.f?fmtHz(fq.f)+' · 주기 '+fmtPer(1/fq.f)+(fq.duty!=null?' · 듀티 '+Math.round(fq.duty*100)+'%':'')+' · ':fq&&fq.fast?`${fmtHz(fq.lim)}보다 빠름(슬로우로 재요) · `:'')+(mx-mn).toFixed(1)+'Vpp';}
+    else{const fq=oscFreq(c,k,buf);FQ[k]=fq;if(fq&&fq.f){F[k]=fq.f;meas[k]=fmtHz(fq.f)+' · 주기 '+fmtPer(1/fq.f)+(fq.duty!=null?' · 듀티 '+Math.round(fq.duty*100)+'%':'')+' · '+(fq.vpp>.3?fq.vpp.toFixed(1)+'Vpp':vals[vals.length-1][1].toFixed(2)+'V');}else meas[k]=vals[vals.length-1][1].toFixed(2)+'V';}}
   for(let k=1;k<4;k++)if(F[k]&&F[0]&&UP[k]!=null&&UP[0]!=null&&Math.abs(F[k]-F[0])/F[0]<.05){let ph=-(UP[k]-UP[0])*F[0]*360;ph=((ph%360)+540)%360-180;if(Math.abs(ph+180)<.5)ph=180;
     meas[k]+=` · CH1보다 ${Math.abs(Math.round(ph))}° ${Math.round(ph)===0?'(같은 위상)':ph>0?'앞섬':'늦음'}`;}
   for(let k=0;k<4;k++){if(!on(k)){meas[k]='꺼짐';continue;}const vd=oscVd(c,k),ppv=(split?10:20)/vd,base=split?sy+k*40+30:sy+num(c['pos'+(k+1)],OSC_POS[k])*20,
@@ -4698,7 +4721,8 @@ function oscTrace(c){const r=rt(c),buf=r.buf||[],W=200,win=10*(c.tdiv||.5),tE=bu
       // 디지털 신호처럼 값이 한 번에 크게 바뀌면 계단 모양으로 그린다
       if(pen&&pv!=null&&Math.abs(v-pv)>2.4)d[k]+='L'+x+' '+(base-pv*ppv).toFixed(1);
       d[k]+=(pen?'L':'M')+x+' '+y;pen=true;pv=v;}}
-  return{d,meas,F};}
+  const fq=FQ.map((q,k)=>on(k)&&q?q.f?fmtHz(q.f):q.fast?'>'+fmtHz(q.lim):'':'');
+  return{d,meas,F,fq};}
 /* ═════ 스펙트럼 분석기 (계측기 'spa') ═════
    스윕 동조형 분석기가 하는 일을 한 대에 모아 흉내 낸다:
    입력 감쇠기 → 믹서(국부 발진기를 시작~끝 주파수로 훑음) → IF 분해능 필터(RBW, 가우스 모양) → 로그 증폭 → 검파 → 비디오 필터(VBW) → 화면(10칸 × 8칸)
@@ -4888,7 +4912,9 @@ function instSVG(c,ph,isSel,one){if(ARDX[c.t])return ardExtSVG(c,isSel);const id
     for(let k=0;k<4;k++){const by=split?sy+k*40+30:sy+num(c['pos'+(k+1)],OSC_POS[k])*20,off=c['on'+(k+1)]===false;tick+=`<path d="M${sx} ${by}h7" stroke="${OSC_COL[k]}" stroke-width="1.6" opacity="${off?.3:1}"/>`;
       clip+=`<clipPath id="oc${id}_${k}"><rect x="${sx}" y="${split?sy+k*40:sy}" width="200" height="${split?40:160}"/></clipPath>`;
       tr+=`<path class="tr${k+1}" d="${o.d[k]}" stroke="${OSC_COL[k]}" clip-path="url(#oc${id}_${k})"/>`;
-      if(split)tick+=`<text x="${sx+197}" y="${sy+k*40+9}" font-size="7.5" font-weight="700" fill="${OSC_COL[k]}" text-anchor="end" font-family="var(--mono)" opacity="${off?.4:.9}">CH${k+1}</text>`;}
+      if(split)tick+=`<text x="${sx+197}" y="${sy+k*40+9}" font-size="7.5" font-weight="700" fill="${OSC_COL[k]}" text-anchor="end" font-family="var(--mono)" opacity="${off?.4:.9}">CH${k+1}</text>`;
+      // 주파수 표시(화면 위): 4분할은 띠 왼쪽 위, 겹침은 왼쪽 위에 채널마다 한 줄
+      tick+=`<text class="of${k+1}" x="${sx+10}" y="${split?sy+k*40+9:sy+9+k*9}" font-size="8" font-weight="700" fill="${OSC_COL[k]}" font-family="var(--mono)" pointer-events="none">${o.fq[k]?(split?'':'CH'+(k+1)+' ')+o.fq[k]:''}</text>`;}
     let mt='';for(let i=0;i<=40;i++)mt+=`M${sx+i*5} ${sy+80-(i%5?1.5:3)}v${i%5?3:6}`;for(let i=0;i<=32;i++)mt+=`M${sx+100-(i%4?1.5:3)} ${sy+i*5}h${i%4?3:6}`;
     s+=clip+iBez(sx,sy,200,160)+`<rect x="${sx}" y="${sy}" width="200" height="160" rx="2" fill="#050B08"/><path d="${g}" stroke="#1E3A2C" stroke-width=".7" stroke-dasharray="1 2" fill="none"/><path d="${g2}" stroke="#2C5440" stroke-width="1" fill="none"/>
       <path d="${mt}" stroke="#2C5440" stroke-width=".8" fill="none"/>${tick}<g fill="none" stroke-width="1.6" stroke-linejoin="round">${tr}</g>`+iGlass(sx,sy,200,160)
@@ -7256,7 +7282,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-03 · 슬로우 배속 직접 조절(막대·숫자 칸, 1.1~100배 느리게, 기억)';
+const APP_VER='2026-12-04 · 오실로스코프 주파수 재기(화면 위 Hz·kHz, 주기·듀티, 클럭·함수 발생기는 카운터처럼 정확히)';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9969,7 +9995,7 @@ const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':'
       buf.push({t:now,v:c.pins.slice(0,4).map(probeV)});while(buf.length&&now-buf[0].t>12)buf.shift();}}
   function updScopes(){for(const c of S.comps){if(c.t!=='osc')continue;const g=gC.querySelector(`g[data-id="${c.id}"]`);if(!g)continue;const o=oscTrace(c);
       const set=(q,f)=>{const el=g.querySelector(q);if(el)f(el);};
-      for(let k=0;k<4;k++){set('.tr'+(k+1),el=>el.setAttribute('d',o.d[k]));set('.om'+(k+1),el=>el.textContent=t_('CH'+(k+1)+' '+o.meas[k]));}}}
+      const split=c.split!==false;for(let k=0;k<4;k++){set('.tr'+(k+1),el=>el.setAttribute('d',o.d[k]));set('.om'+(k+1),el=>el.textContent=t_('CH'+(k+1)+' '+o.meas[k]));set('.of'+(k+1),el=>el.textContent=o.fq[k]?(split?'':'CH'+(k+1)+' ')+o.fq[k]:'');}}}
   let lastOut='',frame=0,lastPk='';
   function snapOut(){return S.comps.map(c=>c.t==='ic'?(rt(c).out||[]).join(''):c.t==='led'?+((SIM.led.get(c.id)||{}).lit||0):c.t==='dmm'?(rt(c).rd||{}).t:'').join('|');}
   // 단락 전선 깜박임
@@ -11715,7 +11741,10 @@ fr:{b:`<li>Dans la barre d'outils, choisissez un <b>IC</b> dans <b>[Choisir des 
  l:`<p class="legal"><b>Avis</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} Ce simulateur est un outil d'expérimentation virtuel destiné à l'apprentissage. Il ne remplace pas entièrement les caractéristiques électriques, l'échauffement ni les spécifications détaillées propres à chaque fabricant des composants réels. Les noms comme 74LS00·74HC00·NE555·CD4511 sont des références génériques largement répandues ; ce logiciel n'est ni un produit officiel d'un fabricant, ni affilié à un fabricant, ni approuvé par lui. Les marques de chaque société appartiennent à leurs titulaires respectifs. Les brochages et les descriptions ont été dessinés et rédigés par nos soins à partir de spécifications standard publiques (numéros de broches, tables de vérité). Les polices utilisées sont celles installées par défaut sur l'appareil ; aucune police, bibliothèque ou image externe n'est utilisée. Les fichiers d'export PCB sont une aide à la conception : vérifiez-les toujours avec une visionneuse Gerber externe avant de commander.</p>`},
 };
 const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
-const I18N_RX=[[/^● 슬로우 ([\d.]+)배 느리게$/,['● Slow $1× slower','● スロー $1倍遅く','● 慢速 慢 $1 倍','● Lento $1× más lento','● Замедление в $1×','● Сповільнення у $1×','● Zeitlupe $1× langsamer','● Ralenti $1× plus lent']],
+const I18N_RX=[[/^주기 (.+)$/,['period $1','周期 $1','周期 $1','periodo $1','период $1','період $1','Periode $1','période $1']],
+  [/^듀티 (\d+)%$/,['duty $1%','デューティ $1%','占空比 $1%','ciclo $1%','скважность $1%','шпаруватість $1%','Tastgrad $1%','rapport cyclique $1%']],
+  [/^(.+)보다 빠름\(슬로우로 재요\)$/,['faster than $1 (measure in slow mode)','$1より速い(スローで測定)','快于 $1(请用慢速测量)','más rápido que $1 (mide en modo lento)','быстрее $1 (измерьте в замедлении)','швидше за $1 (виміряйте в сповільненні)','schneller als $1 (in Zeitlupe messen)','plus rapide que $1 (mesurer au ralenti)']],
+[/^● 슬로우 ([\d.]+)배 느리게$/,['● Slow $1× slower','● スロー $1倍遅く','● 慢速 慢 $1 倍','● Lento $1× más lento','● Замедление в $1×','● Сповільнення у $1×','● Zeitlupe $1× langsamer','● Ralenti $1× plus lent']],
 [/^슬로우 모드: ([\d.]+)배 느리게 돌려요\. 클럭이 느려지고, 신호 빛과 흐름 점이 칩을 하나씩 건너가며 천천히 흘러요$/,['Slow mode: running $1× slower. Clocks slow down, and signal light and flow dots travel slowly from chip to chip','スローモード: $1倍遅く動かします。クロックが遅くなり、信号の光と流れの点がチップを一つずつ渡りながらゆっくり流れます','慢速模式: 慢 $1 倍运行。时钟变慢, 信号光和流动点逐个芯片慢慢流动','Modo lento: $1× más lento. Los relojes se frenan y la luz y los puntos de señal pasan despacio de chip en chip','Замедленный режим: в $1× медленнее. Такты замедляются, свет и точки сигнала медленно идут от микросхемы к микросхеме','Сповільнений режим: у $1× повільніше. Такти сповільнюються, світло й точки сигналу повільно йдуть від мікросхеми до мікросхеми','Zeitlupe: $1× langsamer. Takte werden langsamer, Signallicht und Flusspunkte laufen langsam von Chip zu Chip','Ralenti : $1× plus lent. Les horloges ralentissent, la lumière et les points du signal passent lentement de puce en puce']],
 [/^슬로우 모드: ([\d.]+)배 느리게 돌려요\. 신호가 지나가는 전선은 빛이 흐르고, 출력이 바뀐 칩은 주황 테두리가 깜박여요$/,['Slow mode: running $1× slower. Wires carrying a signal light up, and chips whose output changed flash an orange outline','スローモード: $1倍遅く動かします。信号が通る配線は光が流れ、出力が変わったチップはオレンジ枠が点滅します','慢速模式: 慢 $1 倍运行。信号经过的导线会发光, 输出改变的芯片闪烁橙色边框','Modo lento: $1× más lento. Los cables con señal se iluminan y los chips cuya salida cambió parpadean en naranja','Замедленный режим: в $1× медленнее. Провода с сигналом светятся, микросхемы со сменившимся выходом мигают оранжевой рамкой','Сповільнений режим: у $1× повільніше. Дроти із сигналом світяться, мікросхеми зі зміненим виходом блимають помаранчевою рамкою','Zeitlupe: $1× langsamer. Drähte mit Signal leuchten, Chips mit geändertem Ausgang blinken orange','Ralenti : $1× plus lent. Les fils parcourus par le signal s\'allument, les puces dont la sortie a changé clignotent en orange']],
 [/^([\d.]+)배 느리게 돌려요$/,['Running $1× slower','$1倍遅く動かします','慢 $1 倍运行','$1× más lento','В $1× медленнее','У $1× повільніше','$1× langsamer','$1× plus lent']],
