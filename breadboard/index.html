@@ -1513,6 +1513,7 @@ CAD에서 **[저장] ▸ 파일로 내려받기**를 하면 나오는 파일과 
 | `spa` | 스펙트럼 분석기 | `cf`(가운데 Hz), `span`(Hz), `ref`(dBm), `dbd`(dB/칸), `rbw`·`vbw`(Hz, 0 = 자동), `att`(dB, −1 = 자동), `swt`(초, 0 = 자동), `hold`(1 = 최대값 유지), `cal`(1 = 내부 교정 신호), `run` | RF IN | — |
 
 - `x`, `y`: 몸통 위치. 보드 아래(`y`: 440 이상)에 두면 겹치지 않아요. 크기는 psu 200×150, bat 130×74, fg 220×150, osc 290×250, spa 310×250, dmm 150×214, UNO 폼팩터 540×420, Mega 폼팩터 799×420. 아두이노 호환 보드의 단자 이름은 부품 정보 창에 나와요.
+- `code`: 아두이노 호환 보드(Nano·MKR 폼팩터 `px`와 UNO·Mega 폼팩터 계측기형 모두)에 올려 둔 **아두이노 코드(스케치 글 전체)**. 있으면 전원이 켜질 때 시뮬레이션에서 그 코드가 돌아요(`setup()`·`loop()`, 핀 입출력·시리얼·Servo·Wi-Fi 보드의 가상 서버). 없으면 보드는 전원과 핀 연결만 해요.
 - `k`: 계측기마다 다른 번호(1, 2, 3 …). 단자 구멍 이름은 **`@k:번호`** 예요(`@1:0` = 1번 계측기의 + 단자, 파워 서플라이 `@1:2` = CH2 +).
 - 파워 서플라이·함수 발생기의 − / GND 단자는 모두 공통 접지(0V)예요. 꺼진 채널(`on`: false)은 아무것도 내보내지 않아요. 예전 파일(채널 1개)은 그대로 CH1이 되고 CH2·CH3은 꺼진 채로 열려요.
 - 5V가 아닌 전압은 자동 5V 레일과 섞이지 않게 **레일 말고 보드 줄(a~j)** 로 이어 쓰세요.
@@ -3490,7 +3491,7 @@ pxDef({k:'pbuz',pp:2.54,sub:'out',pre:'BZ',title:'수동 부저 (피에조, 넣�
   draw:(c,ph,r)=>{const a=ph[0],b=ph[1],x=(a.x+b.x)/2,y=a.y-16,on=r&&r.on;return legs2(ph,y+8)+`<circle cx="${x}" cy="${y}" r="13" fill="#1A1C1F"/><circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#555"/>`+(on?`<g class="bzw"><path d="M${x+15} ${y-7}q5 7 0 14" stroke="#F2C230" stroke-width="1.5" fill="none"/></g>`:'');},
   desc:'발진 회로가 없는 피에조 부저예요. 넣어 준 신호가 켜졌다 꺼질 때마다 판이 떨려서, 신호의 주파수가 곧 소리 높이가 돼요(실제로는 수백 Hz~수 kHz). 직류를 걸면 처음에 딸깍하고 조용해요. 시뮬레이터는 느리게 돌아서 켜질 때마다 "딸깍"으로 들려요. 555 발진기·함수 발생기·클럭에 이어 보세요.'});
 // 서보: PWM 핀의 펄스 폭 → 각도. 함수 발생기 출력이 바로 물리면 그 설정(듀티비)에서, 아니면 높은 구간·주기를 재서 계산(50Hz 기준 5% = 0°, 7.5% = 90°, 10% = 180°)
-function srvDuty(c,r,v,now,net){const n=net(2);for(const f of S.comps)if(f.t==='fg')for(const x of fgOn(f)){const h=HOLES.get(f.pins[x.o]);if(h&&SIM.netOf&&SIM.netOf[h.i]===n){const q=x.q;return q.wave==='sq'?Math.min(95,Math.max(5,num(q.duty,50)))/100:null;}}
+function srvDuty(c,r,v,now,net){const n=net(2);{const a=ARDNETPWM.get(n);if(a&&a.srv!=null)return a.srv;}for(const f of S.comps)if(f.t==='fg')for(const x of fgOn(f)){const h=HOLES.get(f.pins[x.o]);if(h&&SIM.netOf&&SIM.netOf[h.i]===n){const q=x.q;return q.wave==='sq'?Math.min(95,Math.max(5,num(q.duty,50)))/100:null;}}
   const hi=(v(2)||0)>=2.5;if(hi&&!r.ph){if(r.tr!=null&&r.tf!=null&&r.tf>r.tr){r.per=now-r.tr;r.hiT=r.tf-r.tr;}r.tr=now;}if(!hi&&r.ph)r.tf=now;r.ph=hi;
   if(r.tr!=null&&now-r.tr>3)return null;return r.per&&r.hiT?r.hiT/r.per:null;}
 pxDef({k:'asrv',pp:2.54,sub:'out',pre:'M',title:'마이크로 서보 모터 (9g급, 0~180°)',lay:'row',dc:[0,1,2],pins:['GND (갈색)','VCC (빨강)','PWM (주황)'],init:()=>({}),
@@ -3918,7 +3919,7 @@ const ARDX={};   // 점퍼 연결형 보드(계측기처럼 보드 밖): t → {
 const isArd=c=>!!c&&((c.t==='px'&&PX[c.kind]&&PX[c.kind].ard)||!!ARDX[c.t]);
 const ardSpec=c=>c.t==='px'?PX[c.kind].ard:ARDX[c.t].D;
 const ardNames=c=>c.t==='px'?PX[c.kind].pins:ARDX[c.t].hdr.map(h=>h[2]);
-const ARDCOM='USB를 꽂으면(기본) 5V·3V3 핀에서 전원이 나와 브레드보드 레일에 이을 수 있어요. [속성]에서 USB를 빼면 VIN에 정격 전압을 넣어야 켜져요. 이 프로그램은 보드의 전원과 핀 연결만 다뤄요(코드는 돌리지 않아요).';
+const ARDCOM='USB를 꽂으면(기본) 5V·3V3 핀에서 전원이 나와 브레드보드 레일에 이을 수 있어요. [속성]에서 USB를 빼면 VIN에 정격 전압을 넣어야 켜져요. [속성]의 [코드 편집]이나 오른쪽 [코드] 창에서 아두이노 코드를 써서 올리면 시뮬레이션에서 그 코드가 돌아요(핀 출력·입력, 시리얼, Wi-Fi 보드는 가상 서버).';
 const ardDesc=(D,extra)=>`${ARDFORM[D.form]} 보드예요. 입출력 ${D.v}V, VIN ${D.vin[0]}~${D.vin[1]}V, ${USBN[D.usb]}, ADC ${D.adc}비트${D.rad?', 무선 '+D.rad:''}.${D.mA?` 핀 하나에 ${D.mA}mA까지${D.tot?`(모두 합쳐 ${D.tot}mA)`:''} 흘려요${D.mA<=8?' — 다른 보드보다 낮으니 LED도 저항을 크게(1kΩ 안팎) 달아요':''}.`:''}${D.v<4?' <b>입출력이 3.3V 전용이라 5V 신호를 바로 넣으면 망가져요</b>(넣으면 점검에 빨간 경고가 떠요). 전압 나누기 저항이나 레벨 변환기를 써요.':''} ${extra} ${ARDCOM} 공식 제품이 아니라 같은 치수·핀 배치의 호환 보드로 그렸어요(로고 없음).`;
 /* ── 그림 도우미(금속·칩 질감, 헤더, LED 등) */
 const MGDEFS=`<linearGradient id="mgSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
@@ -4037,7 +4038,7 @@ const ardDipDraw=D=>(c,ph,r)=>{const xs=ph.map(p=>p.x),ys=ph.map(p=>p.y),x0=Math
   const pins=PX[c.kind].pins,n=pins.length,h2=n/2;
   ph.forEach((p,i)=>{const w=pins[i].split(' ')[0],m=/^D(\d+)$/.exec(w);s+=`<text x="${p.x}" y="${(p.y+(i<h2?k*2.55:-k*1.75)).toFixed(1)}" font-size="${(k*.72).toFixed(1)}" font-weight="700" fill="#F2F5F8" stroke="#0A0C10" stroke-width=".7" paint-order="stroke" text-anchor="middle" font-family="var(--mono)" pointer-events="none">${(m&&D.pwm.includes(+m[1])?'~':'')+w}</text>`;});
   const bx=L-(D.usb==='c'?8:12)-50,by=(T+B)/2-26;   // 상태 표시: 보드 왼쪽 바깥(USB 위)
-  s+=`<rect x="${bx}" y="${by}" width="46" height="11" rx="3" fill="#0E1013" opacity=".85"/><circle cx="${bx+6}" cy="${by+5.5}" r="2" fill="${pw?'#3BE36B':'#6B7280'}"/><text x="${bx+26}" y="${by+8}" font-size="6" font-weight="700" fill="${pw?'#3BE36B':'#AEB4BD'}" text-anchor="middle" font-family="var(--sans)" pointer-events="none">${pw?'전원 켜짐':'전원 없음'}</text>`;
+  s+=`<rect x="${bx}" y="${by}" width="46" height="11" rx="3" fill="#0E1013" opacity=".85"/><circle cx="${bx+6}" cy="${by+5.5}" r="2" fill="${pw?'#3BE36B':'#6B7280'}"/><text x="${bx+26}" y="${by+8}" font-size="6" font-weight="700" fill="${pw?'#3BE36B':'#AEB4BD'}" text-anchor="middle" font-family="var(--sans)" pointer-events="none">${pw?ardStTx(c):'전원 없음'}</text>`;
   return s;};
 for(const [k,D] of Object.entries(ARDSPEC)){if(D.form!=='nano'&&D.form!=='mkr')continue;const mkr=D.form==='mkr';
   pxDef({k,sub:'ard',pre:'U',title:ardTitle(k,D),lay:'dip',cols:rng(mkr?14:15,i=>i),rows:mkr?['b','i']:['c','h'],rw:mkr?20.32:15.24,pins:mkr?mkrPins(D):nanoPins(D),ard:D,init:()=>({}),draw:ardDipDraw(D),
@@ -4058,7 +4059,7 @@ function ardExtSVG(c,isSel){const A=ARDX[c.t],D=A.D,K=AMM,X=mm=>c.x+mm*K,Y=mm=>c
   // 왼쪽 끝: USB(위)·DC 잭(아래)
   s+=D.usb==='b'?Z(-6.3,38.1,3.1,MG.usbB(0,0)):D.usb==='c'?Z(-1.5,38.1,4,MG2.usbC(0,0,14,9)):Z(-1.2,38.1,3.2,MG.usbMicro(0,0,15,11));
   s+=Z(-1.8,7.6,3,MG.jack(0,0))+Z(9,49,2.8,MG.btn(0,0,11))+MG.silk(X(12.2),Y(48.3),'RESET',5,'start');
-  s+=Z(20,31,2.2,MG.led(0,0,pw,'#3BE36B','ON',true))+Z(20,28,2.2,MG.led(0,0,false,'#FFB224','L',true))+Z(24.5,31,2.2,MG.led(0,0,false,'#FFD84A','TX'))+Z(24.5,28,2.2,MG.led(0,0,false,'#FFD84A','RX'));
+  s+=Z(20,31,2.2,MG.led(0,0,pw,'#3BE36B','ON',true))+Z(20,28,2.2,MG.led(0,0,pw&&ardLedL(c),'#FFB224','L',true))+Z(24.5,31,2.2,MG.led(0,0,false,'#FFD84A','TX'))+Z(24.5,28,2.2,MG.led(0,0,false,'#FFD84A','RX'));
   s+=Z(9.5,14,2.6,MG.ecap(0,0))+Z(14.5,14,2.6,MG.ecap(0,0))+Z(11,21,2.8,MG.reg(0,0))+Z(64.5,27,2.6,MG.icsp(0,0))+(D.chip.includes('8비트')?Z(30,33,3.2,MG.xtal(0,0,15,6)):'');
   if(c.t==='auno3')s+=Z(48,21,3,MG.dip28(0,0,92,20));else s+=Z(mega?50:D.matrix?31:46,D.matrix?20:24,3,MG.qfp(0,0,mega?28:22,'',45));
   if(D.rad)s+=mega?Z(70,40,3,MG2.can(0,0,48,28,D.rad,'모듈')):Z(21,46.5,3,MG2.can(0,0,34,26,D.rad,'모듈'));
@@ -4085,14 +4086,18 @@ function ardExtSVG(c,isSel){const A=ARDX[c.t],D=A.D,K=AMM,X=mm=>c.x+mm*K,Y=mm=>c
     s+=side?`<text x="${A.hdr[i][0]<95?x-9:x+9}" y="${y+2}" font-size="5" fill="#F2F5F8" text-anchor="${A.hdr[i][0]<95?'end':'start'}" font-family="var(--mono)" pointer-events="none">${lab}</text>`
       :`<text x="${x}" y="${hy>20?y+11:y-11}" font-size="6.4" font-weight="700" fill="#F2F5F8" stroke="#0A0C10" stroke-width=".8" paint-order="stroke" text-anchor="${hy>20?'end':'start'}" font-family="var(--mono)" pointer-events="none" transform="rotate(-90 ${x} ${hy>20?y+11:y-11})" dominant-baseline="middle">${lab}</text>`;});
   s+=AG.t(X(41),Y(43.6),'DIGITAL (PWM ~)',8)+AG.t(X(36.8),Y(9.2),'POWER',8)+AG.t(X(57.2),Y(9.2),'ANALOG IN',8)+AG.t(X(55),Y(47.2),'TX→1  RX←0',6,'middle',700,.8);
-  s+=`<rect x="${c.x+w-70}" y="${c.y-14}" width="70" height="12" rx="3" fill="#0E1013" opacity=".85"/><circle cx="${c.x+w-63}" cy="${c.y-8}" r="2.2" fill="${pw?'#3BE36B':'#6B7280'}"/><text x="${c.x+w-32}" y="${c.y-4.5}" font-size="7" font-weight="700" fill="${pw?'#3BE36B':'#AEB4BD'}" text-anchor="middle" font-family="var(--sans)" pointer-events="none">${pw?'전원 켜짐':'전원 없음'}</text>`;
+  s+=`<rect x="${c.x+w-70}" y="${c.y-14}" width="70" height="12" rx="3" fill="#0E1013" opacity=".85"/><circle cx="${c.x+w-63}" cy="${c.y-8}" r="2.2" fill="${pw?'#3BE36B':'#6B7280'}"/><text x="${c.x+w-32}" y="${c.y-4.5}" font-size="7" font-weight="700" fill="${pw?'#3BE36B':'#AEB4BD'}" text-anchor="middle" font-family="var(--sans)" pointer-events="none">${pw?ardStTx(c):'전원 없음'}</text>`;
   return s+'</g>';}
 /* 전기: resolve에서 부른다 — USB·VIN으로 켜지면 5V·3V3·IOREF 핀이 전원을 내고, GND 핀은 늘 접지 */
 function ardDrive(c,hs,netOf,add,srcV){const D=ardSpec(c),N=ardNames(c),r=rt(c),usb=c.usb!==0&&c.usb!==false;let vin=0;
   N.forEach((nm,k)=>{if(/^VIN/.test(nm)){const v=srcV.get(netOf[hs[k]]);if(v>vin)vin=v;}});
   const pw=usb||(vin>=D.vin[0]&&vin<=D.vin[1]+.5);r.apw=pw;r.vin=vin;
   N.forEach((nm,k)=>{const n=netOf[hs[k]],w=nm.split(' ')[0];
-    if(w==='GND')add(n,L);else if(!pw)return;else if(w==='5V'){add(n,Hh);srcV.set(n,5);}else if(w==='3V3'||w==='3.3V'||w==='VCC'){add(n,Hh);srcV.set(n,3.3);}else if(w==='IOREF'){add(n,Hh);srcV.set(n,D.v);}});}
+    if(w==='GND')add(n,L);else if(!pw)return;else if(w==='5V'){add(n,Hh);srcV.set(n,5);}else if(w==='3V3'||w==='3.3V'||w==='VCC'){add(n,Hh);srcV.set(n,3.3);}else if(w==='IOREF'){add(n,Hh);srcV.set(n,D.v);}});
+  const RN=ARDRUN.get(c.id);if(pw&&RN&&RN.on)RN.drive(hs,netOf,add,srcV);}   // 보드에 올린 코드의 핀 출력(아래 아두이노 실행기)
+const ARDRUN=new Map(),ARDNETPWM=new Map();   // 보드 id → 실행기, 줄 → PWM 듀티비·서보 펄스
+const ardStTx=c=>{const R=ARDRUN.get(c.id);return R?(R.err?'코드 오류':R.on?'코드 실행 중':'전원 켜짐'):'전원 켜짐';};
+const ardLedL=c=>{const R=ARDRUN.get(c.id),o=R&&R.on&&R.out.get(13);return!!(o&&(o.v||o.d>0));};
 const ardIO=nm=>/^(D\d|A\d|DAC|CAN|SDA|SCL|AREF)/.test(nm);
 function ardWarns(W_,vOf,netOf,ph){for(const c of S.comps){if(!isArd(c))continue;const D=ardSpec(c),N=ardNames(c),hs=ph.get(c.id),r=rt(c),nm=LBL.get(c.id)||'보드';if(!hs)continue;
     if(r.vin>D.vin[1]+.5)W_.push(['bad',`${nm} VIN에 ${r.vin.toFixed(1)}V가 걸렸어요 — 이 보드의 VIN은 ${D.vin[0]}~${D.vin[1]}V예요. 전압 조정기가 뜨거워지거나 망가질 수 있어요.`]);
@@ -4101,7 +4106,8 @@ function ardWarns(W_,vOf,netOf,ph){for(const c of S.comps){if(!isArd(c))continue
 // [속성]: 상태·USB
 function ardState(c){const D=ardSpec(c),r=rt(c);return!S.power?'전원 꺼짐(위 전원 단추)':r.apw?`<b style="color:var(--ok)">전원 켜짐</b> — ${c.usb===0||c.usb===false?'VIN '+(r.vin||0).toFixed(1)+'V':'USB'} · 5V·3V3 핀에서 전원이 나와요`:`<b style="color:var(--warn)">전원 없음</b> — USB를 꽂거나 VIN에 ${D.vin[0]}~${D.vin[1]}V를 넣어요`;}
 function ardProps(c){const D=ardSpec(c);return`<div class="prop"><label>상태</label><p class="desc" style="margin:0">${ardState(c)}</p></div><div class="prop"><label>USB 전원</label><div class="seg" id="ardUsb"><button data-v="1" aria-pressed="${c.usb!==0&&c.usb!==false}">USB 꽂음</button><button data-v="0" aria-pressed="${c.usb===0||c.usb===false}">빼기 (VIN으로 전원)</button></div></div>`
-  +`<p class="desc">입출력 ${D.v}V · VIN ${D.vin[0]}~${D.vin[1]}V · ADC ${D.adc}비트${D.mA?' · 핀당 '+D.mA+'mA':''}</p>`;}
+  +`<p class="desc">입출력 ${D.v}V · VIN ${D.vin[0]}~${D.vin[1]}V · ADC ${D.adc}비트${D.mA?' · 핀당 '+D.mA+'mA':''}</p>`+ardCodeProp(c);}
+const ardCodeProp=c=>{const R=ARDRUN.get(c.id);return`<div class="prop"><label>코드</label><p class="desc" style="margin:0 0 6px">${!c.code?'아직 코드가 없어요':R&&R.err?'<b style="color:var(--bad)">오류</b> — '+esc(R.err):R&&R.on?'<b style="color:var(--ok)">실행 중</b>':'올려 둔 코드가 있어요 (전원이 켜지면 돌아요)'}</p><button class="btn pri" data-ardcode="${c.id}">코드 편집 · 시리얼 모니터</button></div>`;};
 function ardBind(c){const u=document.getElementById('ardUsb');if(u)u.querySelectorAll('button').forEach(b=>b.onclick=()=>{pushHist();if(b.dataset.v==='1')delete c.usb;else c.usb=0;commit(true);});}
 // 부품 고르기 아이콘(점퍼 연결형)
 const ardIco=k=>{const D=ARDSPEC[k];return`<svg width="26" height="18" viewBox="0 0 26 18"><path d="M1 2h${D.form==='mega'?22:20}l2 2v12H1z" fill="${D.col}"/><rect x="5" y="2.5" width="16" height="2" fill="#16181C"/><rect x="5" y="13.5" width="16" height="2" fill="#16181C"/><rect x="0" y="6" width="5" height="4" fill="#C3C9D0"/><rect x="9" y="7" width="8" height="4" fill="#15171A"/></svg>`;};
@@ -4214,7 +4220,7 @@ function settle(){
       for(const c of clks)add(netOf[ph.get(c.id)[0]],clkVal(c,now));}
     for(const c of ics){const o=rt(c).out;if(!o)continue;const hs=ph.get(c.id);
       for(let k=0;k<o.length;k++)if(o[k]!==Z)add(netOf[hs[k]],o[k]);}
-    if(S.power)for(const c of ards)ardDrive(c,ph.get(c.id),netOf,add,srcV);   // 아두이노 호환 보드: USB·VIN → 5V·3V3 핀, GND
+    ARDNETPWM.clear();if(S.power)for(const c of ards)ardDrive(c,ph.get(c.id),netOf,add,srcV);   // 아두이노 호환 보드: USB·VIN → 5V·3V3 핀, GND
     lvl=new Map();for(const [net,mk] of m)lvl.set(net,combine(mk));strong=new Map(lvl);
     weak=new Set();const wm=new Map();let ch=true,guard=0;
     while(ch&&guard++<60){ch=false;
@@ -4497,7 +4503,7 @@ function settle(){
         if(mA>30)W_.push(['warn',`${LBL.get(c.id)} LED에 약 ${mA.toFixed(0)}mA가 흘러요(전원 ${A.v-K.v}V, 저항 ${ohmTx(A.r+K.r)}). 20mA 안팎이 한계라 실제로는 LED가 타요. 저항을 ${ohmTx(OHMS.find(o=>o>=(A.v-K.v-2)/.015)||1e6)} 이상으로 바꾸거나 전압을 낮추세요.`]);}}
     if(c.t==='led'){const a=lvAt(hs[0]),k=lvAt(hs[1]),ai=rt(c).ai;const lit=ai!=null&&c.lk!=='bip'?ai>2e-4:(a===Hh&&k===L)||(c.lk==='bip'&&a===L&&k===Hh);
       const noR=lit&&ai==null&&c.lk!=='res'&&!weak.has(netOf[hs[0]])&&!weak.has(netOf[hs[1]]);   // 회로 계산 전류(ai)가 있으면 위에서 전류로 따진다
-      SIM.led.set(c.id,{lit,noR,rev:a===L&&k===Hh,br:ai!=null?Math.max(.25,Math.min(1,ai/.01)):1});   // br: 흐르는 전류로 밝기(10mA에서 최대)
+      SIM.led.set(c.id,{lit,noR,rev:a===L&&k===Hh,br:(ai!=null?Math.max(.25,Math.min(1,ai/.01)):1)*Math.max(.08,(ARDNETPWM.get(netOf[hs[0]])||ARDNETPWM.get(netOf[hs[1]])||{d:1}).d??1)});   // br: 흐르는 전류로 밝기(10mA에서 최대)
       if(noR)W_.push(['warn',`${LBL.get(c.id)} LED에 저항 없이 전압이 바로 걸려 있어요. 실제로는 LED가 탈 수 있으니 220Ω~1kΩ 저항을 직렬로 넣으세요.`]);
       if(a===L&&k===Hh&&c.lk!=='bip')W_.push(['warn',`${LBL.get(c.id)} LED가 거꾸로 꽂혀 있어요. 긴 다리(애노드, +)가 높은 전압 쪽이어야 켜져요.`]);}
     if(c.t==='cap'&&S.power){const v=Math.abs(rt(c).v||0),dk=c.dk||(c.farad>=1e-6?'alu':'x7r'),vr=c.vr||CAPDK[dk][2],k=dk==='tant'?2:dk==='alu'?1.5:1;
@@ -5600,7 +5606,7 @@ function instProps0(c){const P=(l,h)=>`<div class="prop"><label>${l}</label>${h}
     +P('측정 모드',segBtns('mode',Object.keys(DMM_MODES),c.mode||'v',v=>DMM_MODES[v]))
     +(rt(c).fuse?'<div class="row" style="margin:2px 0 8px"><button class="btn pri" id="dmmFuse">퓨즈 갈기</button></div>':'')
     +`<p class="desc">${{v:'VΩ(빨강)·COM(검정)을 잴 두 곳에 나란히 대요. 값 = VΩ 전압 − COM 전압.',a:'회로를 끊은 자리에 A(노랑)·COM을 직렬로 끼워요. A로 들어가 COM으로 나오는 전류가 +예요. 안의 저항 0.1Ω, 10A 퓨즈.',o:'VΩ·COM 사이의 저항을 재요. 전원을 끈 회로나 뺀 부품에서 재요. 길이 없으면 OL.'}[c.mode||'v']}</p>`;}
-  if(ARDX[c.t])return`<div class="prop"><label>상태</label><p class="desc" style="margin:0">${ardState(c)}</p></div>`+P('USB 전원',segBtns('usb',[1,0],c.usb===0?0:1,v=>v?'USB 꽂음':'빼기 (VIN으로 전원)'))+`<p class="desc">${ARDX[c.t].hdr.length}개 단자 · 단자에서 구멍까지 끌면 점퍼선이 생겨요</p>`;
+  if(ARDX[c.t])return`<div class="prop"><label>상태</label><p class="desc" style="margin:0">${ardState(c)}</p></div>`+P('USB 전원',segBtns('usb',[1,0],c.usb===0?0:1,v=>v?'USB 꽂음':'빼기 (VIN으로 전원)'))+`<p class="desc">${ARDX[c.t].hdr.length}개 단자 · 단자에서 구멍까지 끌면 점퍼선이 생겨요</p>`+ardCodeProp(c);
   if(c.t==='psu'){const k=instSel(c,3),q=instCh(c,k),f=n=>(k+1)+':'+n,chs=psuChs(c);
     return chTabs(c,3,i=>chs[i].on?(+chs[i].v)+'V':'꺼짐')
       +P(`CH${k+1} 전압 (−${PSU_MAX} ~ ${PSU_MAX}V)`,`<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">${numIn(f('v'),+q.v,-PSU_MAX,PSU_MAX,0.1,'V')}<input type="range" id="psuR" data-path="${f('v')}" min="0" max="${PSU_MAX}" step="0.5" value="${Math.max(0,+q.v)}" aria-label="CH${k+1} 전압 조절" style="flex:1;min-width:60px"></div>`+segBtns(f('v'),[...PSU_V,-5,-12],+q.v,v=>v+'V'))
@@ -7282,7 +7288,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-04 · 오실로스코프 주파수 재기(화면 위 Hz·kHz, 주기·듀티, 클럭·함수 발생기는 카운터처럼 정확히)';
+const APP_VER='2026-12-04 · 아두이노 코드 실행(시리얼·Servo·Wi-Fi 가상 서버), 실물 보드(Firmata·.hex), 오른쪽 AI 채팅 창';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -11529,6 +11535,37 @@ VΩ 단자	VΩ terminal	VΩ 端子	VΩ 端子	Terminal VΩ	Клемма VΩ	Кл
 A 단자	A terminal	A 端子	A 端子	Terminal A	Клемма A	Клема A	A-Klemme	Borne A
 켜짐	On	オン	开	Encendido	Вкл	Увімк	Ein	Marche
 꺼짐	Off	オフ	关	Apagado	Выкл	Вимк	Aus	Arrêt
+채팅·코드	Chat·Code	チャット·コード	聊天·代码	Chat·Código	Чат·Код	Чат·Код	Chat·Code	Chat·Code
+AI 채팅	AI chat	AIチャット	AI 聊天	Chat IA	ИИ-чат	ШІ-чат	KI-Chat	Chat IA
+아두이노 코드	Arduino code	Arduinoコード	Arduino 代码	Código Arduino	Код Arduino	Код Arduino	Arduino-Code	Code Arduino
+가상 서버	Virtual server	仮想サーバー	虚拟服务器	Servidor virtual	Виртуальный сервер	Віртуальний сервер	Virtueller Server	Serveur virtuel
+보내기	Send	送信	发送	Enviar	Отправить	Надіслати	Senden	Envoyer
+대화 지우기	Clear chat	会話を消去	清除对话	Borrar chat	Очистить чат	Очистити чат	Chat leeren	Effacer la discussion
+AI 연결 설정 (내 API 키)	AI connection (my API key)	AI接続設定 (自分のAPIキー)	AI 连接设置 (我的 API 密钥)	Conexión IA (mi clave API)	Подключение ИИ (мой API-ключ)	Підключення ШІ (мій API-ключ)	KI-Verbindung (eigener API-Schlüssel)	Connexion IA (ma clé API)
+답에 회로가 있으면 보드에 놓기	Place circuits from replies on the board	回答の回路をボードに置く	回复中的电路放到面包板上	Colocar en la placa los circuitos de la respuesta	Ставить схемы из ответа на плату	Ставити схеми з відповіді на плату	Schaltungen aus Antworten auf das Board setzen	Placer les circuits des réponses sur la plaque
+코드가 있으면 보드에 올리기	Upload code from replies to the board	回答のコードをボードに書き込む	回复中的代码上传到板子	Subir el código de la respuesta a la placa	Загружать код из ответа в плату	Завантажувати код з відповіді в плату	Code aus Antworten auf die Platine laden	Téléverser le code des réponses sur la carte
+예제 코드 넣기…	Insert example code…	サンプルコードを入れる…	插入示例代码…	Insertar código de ejemplo…	Вставить пример кода…	Вставити приклад коду…	Beispielcode einfügen…	Insérer un exemple de code…
+▶ 시뮬레이션에 올리기	▶ Upload to simulation	▶ シミュレーションに書き込む	▶ 上传到仿真	▶ Subir a la simulación	▶ Загрузить в симуляцию	▶ Завантажити в симуляцію	▶ In Simulation laden	▶ Téléverser dans la simulation
+■ 멈춤	■ Stop	■ 停止	■ 停止	■ Detener	■ Стоп	■ Стоп	■ Stopp	■ Arrêt
+.ino 저장	Save .ino	.ino 保存	保存 .ino	Guardar .ino	Сохранить .ino	Зберегти .ino	.ino speichern	Enregistrer .ino
+시리얼 모니터	Serial monitor	シリアルモニタ	串口监视器	Monitor serie	Монитор порта	Монітор порту	Serieller Monitor	Moniteur série
+줄 바꿈	Newline	改行	换行	Salto de línea	Новая строка	Новий рядок	Zeilenumbruch	Saut de ligne
+없음	None	なし	无	Ninguno	Нет	Немає	Keine	Aucun
+실물 보드에 넣기	Put it on a real board	実物ボードに書き込む	写入实物板	Cargar en una placa real	Загрузить в реальную плату	Завантажити в реальну плату	Auf eine echte Platine laden	Mettre sur une vraie carte
+실시간 연결 (Firmata)	Live link (Firmata)	リアルタイム接続 (Firmata)	实时连接 (Firmata)	Conexión en vivo (Firmata)	Живое подключение (Firmata)	Живе підключення (Firmata)	Live-Verbindung (Firmata)	Liaison en direct (Firmata)
+실시간 연결 끊기	Disconnect live link	リアルタイム接続を切る	断开实时连接	Desconectar en vivo	Отключить	Відключити	Live-Verbindung trennen	Déconnecter
+.hex 올리기	Upload .hex	.hex 書き込み	上传 .hex	Subir .hex	Загрузить .hex	Завантажити .hex	.hex hochladen	Téléverser .hex
+서버 주소(API)	Server address (API)	サーバーアドレス(API)	服务器地址(API)	Dirección del servidor (API)	Адрес сервера (API)	Адреса сервера (API)	Serveradresse (API)	Adresse du serveur (API)
+서버에 저장된 값	Values stored on the server	サーバーに保存された値	服务器中保存的值	Valores guardados en el servidor	Значения на сервере	Значення на сервері	Auf dem Server gespeicherte Werte	Valeurs stockées sur le serveur
+값 추가	Add value	値を追加	添加值	Añadir valor	Добавить значение	Додати значення	Wert hinzufügen	Ajouter une valeur
+보드에 요청 보내기 (보드가 WiFiServer일 때)	Send a request to the board (when it runs WiFiServer)	ボードにリクエストを送る (WiFiServer のとき)	向板子发送请求 (运行 WiFiServer 时)	Enviar una petición a la placa (con WiFiServer)	Отправить запрос плате (если работает WiFiServer)	Надіслати запит платі (якщо працює WiFiServer)	Anfrage an die Platine senden (bei WiFiServer)	Envoyer une requête à la carte (avec WiFiServer)
+주고받은 기록	Request log	やり取りの記録	通信记录	Registro de peticiones	Журнал запросов	Журнал запитів	Anfrageprotokoll	Journal des requêtes
+웹 서버를 켠 보드가 없어요	No board is running a web server	Webサーバーを動かしているボードがありません	没有运行 Web 服务器的板子	Ninguna placa ejecuta un servidor web	Нет платы с веб-сервером	Немає плати з вебсервером	Keine Platine mit Webserver	Aucune carte n’exécute de serveur web
+코드 편집 · 시리얼 모니터	Edit code · Serial monitor	コード編集 · シリアルモニタ	编辑代码 · 串口监视器	Editar código · Monitor serie	Редактировать код · Монитор порта	Редагувати код · Монітор порту	Code bearbeiten · Serieller Monitor	Modifier le code · Moniteur série
+코드	Code	コード	代码	Código	Код	Код	Code	Code
+아직 코드가 없어요	No code yet	まだコードがありません	还没有代码	Aún no hay código	Кода пока нет	Коду ще немає	Noch kein Code	Pas encore de code
+코드 실행 중	Code running	コード実行中	代码运行中	Código en ejecución	Код работает	Код працює	Code läuft	Code en cours
+코드 오류	Code error	コードエラー	代码错误	Error de código	Ошибка кода	Помилка коду	Codefehler	Erreur de code
 `;
 const HELP_TR={
 en:{b:`<li>Choose <b>IC</b> in <b>[Pick parts]</b> on the toolbar, then click anywhere on the board and the chip plugs into the center groove. If the spot you click overlaps another part, it is placed in the nearest free spot automatically. Double-click a part in the Pick parts window to place it in a free spot without clicking the board. Pin 1 is at the bottom left (the dot on the groove side).</li>
@@ -12473,6 +12510,730 @@ function p3Close(){PB3.on=false;cancelAnimationFrame(PB3.raf);$('p3Dlg').hidden=
 function p3View(k){PB3.th=k==='top'?0:k==='bot'?0:-.5;PB3.ph=k==='top'?.05:k==='bot'?Math.PI-.05:.9;PB3.tg={x:0,y:0,z:0};PB3.dist=Math.max(PCB.w,PCB.h)*1.4+20;p3Cam();}
 $('p3B').onclick=()=>PB3.on?p3Close():p3Open();$('p3X').onclick=p3Close;$('p3Top').onclick=()=>p3View('top');$('p3Iso').onclick=()=>p3View('iso');$('p3Bot').onclick=()=>p3View('bot');$('p3Re').onclick=()=>{if(PB3.on)p3Build(true);};
 $('p3Png').onclick=()=>{if(!PB3.R)return;PB3.R.render(PB3.scene,PB3.cam);const a=document.createElement('a');a.href=PB3.R.domElement.toDataURL('image/png');a.download=(curName||'pcb')+'-pcb-3d.png';a.click();};
+</script>
+<script>
+/* ═════════════ 아두이노 코드(스케치) → 시뮬레이션에서 돌아가는 자바스크립트 ═════════════
+   C/C++ 전체가 아니라 아두이노 입문 스케치에 흔한 부분만 옮긴다(타입은 지우고, 정수 나눗셈·자르기·char 출력은 흉내).
+   delay()·사용자 함수·Wi-Fi 연결처럼 기다리는 호출 앞에는 await를, 반복문 안에는 화면이 멈추지 않게 __y()를 넣는다.
+   바꾸는 동안 줄 수는 그대로 둬서, 실행 중 오류가 몇 번째 줄인지 알려 줄 수 있게 한다. */
+const ARD_INT='(?:unsigned\\s+long\\s+long|long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+short|unsigned\\s+char|long\\s+int|short\\s+int|int|long|short|byte|word|size_t|u?int(?:8|16|32|64)_t|unsigned)';
+const ARD_TY='(?:'+ARD_INT+'|float|double|bool|boolean|char|String|void)';
+const ARD_CLS=['Servo','LiquidCrystal','LiquidCrystal_I2C','WiFiClient','WiFiSSLClient','WiFiServer','IPAddress'];
+const ARD_ASYNC=['delay','delayMicroseconds','pulseIn','pulseInLong'];
+const ARD_AMETH=['connect','readString','readStringUntil','parseInt','parseFloat','readBytes','readBytesUntil','find','findUntil','begin'];
+function ardCompile(src){
+  const strs=[],libs=[],fmac=[],hoist=[];
+  let s=String(src||'').replace(/\r\n?/g,'\n').replace(/\t/g,'  ');
+  // ① 주석 빼기, 문자열·문자 상수는 자리표로(안의 괄호·세미콜론이 바꾸기를 흐트리지 않게)
+  {let o='';for(let i=0;i<s.length;){const ch=s[i];
+    if(ch==='/'&&s[i+1]==='/'){while(i<s.length&&s[i]!=='\n')i++;continue;}
+    if(ch==='/'&&s[i+1]==='*'){i+=2;while(i<s.length&&!(s[i]==='*'&&s[i+1]==='/')){if(s[i]==='\n')o+='\n';i++;}i+=2;continue;}
+    if(ch==='"'||ch==="'"){let j=i+1,t='';while(j<s.length&&s[j]!==ch&&s[j]!=='\n'){if(s[j]==='\\'){t+=s[j]+(s[j+1]||'');j+=2;}else t+=s[j++];}
+      if(ch==='"'){strs.push(t);o+='\u0001'+(strs.length-1)+'\u0002';}
+      else{let v=0;try{v=JSON.parse('"'+t.replace(/\\'/g,"'").replace(/"/g,'\\"')+'"').charCodeAt(0)||0;}catch(_){v=t.charCodeAt(0)||0;}o+='\u0003'+v+'\u0004';}
+      i=j+1;continue;}
+    o+=ch;i++;}s=o;}
+  s=s.replace(/\u0002\s*\u0001(\d+)\u0002/g,(m,n)=>'\u0002+\u0001'+n+'\u0002').replace(/\bF\(\s*(\u0001\d+\u0002)\s*\)/g,'$1');
+  // ② 전처리: #include(라이브러리 이름만 적어 둠), #define(글자 그대로 바꾸기 / 함수 모양은 화살표 함수로)
+  const macros=[];
+  s=s.split('\n').map(L=>{const m=/^\s*#\s*(\w+)\s*(.*)$/.exec(L);if(!m)return L;
+    if(m[1]==='include'){const q=/^<\s*([^>]+?)\s*>/.exec(m[2])||/^\u0001(\d+)\u0002/.exec(m[2]);if(q)libs.push(/^\d+$/.test(q[1])?strs[+q[1]]:q[1]);}
+    else if(m[1]==='define'){const d=/^(\w+)(\(([^)]*)\))?\s*(.*)$/.exec(m[2]);if(d){if(d[2])fmac.push(`const ${d[1]}=(${d[3]})=>(${d[4]});`);else macros.push([d[1],d[4].trim()||'1']);}}
+    return'';}).join('\n');
+  for(let r=0;r<3;r++)for(const [n,v] of macros)s=s.replace(new RegExp('\\b'+n+'\\b','g'),/^[\w.\u0001\u0002\u0003\u0004]+$/.test(v)?v:'('+v+')');
+  // ③ 숫자 꼬리표(100UL·1.5f), B0101, 형 변환
+  s=s.replace(/\b(0[xX][0-9a-fA-F]+)(?:[uU][lL]{0,2}|[lL]{1,2}[uU]?)\b/g,'$1')
+     .replace(/(^|[^\w.])(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)(?:[uU][lL]{0,2}|[lL]{1,2}[uU]?|[fF])\b/g,'$1$2')
+     .replace(/\bB([01]{1,8})\b/g,'0b$1')
+     .replace(/\(\s*(?:float|double)\s*\)/g,'+')
+     .replace(/\(\s*(?:bool|boolean)\s*\)/g,'!!')
+     .replace(/\(\s*(?:unsigned\s+)?(?:long|long\s+long|uint32_t|int32_t|size_t|uint64_t|int64_t)\s*\)/g,'+')
+     .replace(/\(\s*(?:unsigned\s+)?(?:int|byte|char|short|word|u?int(?:8|16)_t)\s*\)/g,'~~')
+     .replace(/(^|[^\w.])(?:int|long|byte|word)\s*\(/g,'$1__i(').replace(/(^|[^\w.])(?:float|double)\s*\(/g,'$1Number(').replace(/(^|[^\w.])char\s*\(/g,'$1__C(')
+     .replace(/->/g,'.').replace(/\b(?:NULL|nullptr)\b/g,'null').replace(/\bconstexpr\b/g,'const').replace(/\bPROGMEM\b/g,'')
+     .replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g,'$1.length').replace(/\bsizeof\s*\(/g,'__sz(');
+  // 괄호 깊이 표(중괄호)
+  const depthAt=str=>{const d=new Int32Array(str.length+1);let k=0;for(let i=0;i<str.length;i++){d[i]=k;if(str[i]==='{')k++;else if(str[i]==='}')k--;}d[str.length]=k;return d;};
+  const match=(str,i,o,c)=>{let k=0;for(let j=i;j<str.length;j++){if(str[j]===o)k++;else if(str[j]===c){k--;if(!k)return j;}}return -1;};
+  // 식의 끝(깊이 0의 ; , 또는 짝 없는 닫는 괄호)
+  const exprEnd=(str,i)=>{let k=0;for(let j=i;j<str.length;j++){const ch=str[j];if('([{'.includes(ch))k++;else if(')]}'.includes(ch)){if(!k)return j;k--;}else if(!k&&(ch===';'||ch===','))return j;}return str.length;};
+  // ④ 함수 머리(맨 바깥): 타입 이름(인자) { → async function 이름(인자) {, 원형 선언은 지운다
+  const funcs=new Map();
+  {const d=depthAt(s),rx=new RegExp('(^|\\n|;|\\})([ \\t]*)(?:(?:static|inline|const|unsigned|signed|virtual)\\s+)*('+ARD_TY+'|\\w+)\\s*[*&]?\\s+([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)\\s*(\\{|;)','g');let m,out='',last=0;
+    while((m=rx.exec(s))){const at=m.index+m[1].length;if(d[at]!==0||/^(return|else|new|delete|case)$/.test(m[3])||/^(if|for|while|switch|return)$/.test(m[4])){rx.lastIndex=m.index+1;continue;}
+      if(m[6]===';'&&!new RegExp('^'+ARD_TY+'$').test(m[3])){rx.lastIndex=m.index+1;continue;}
+      out+=s.slice(last,at);
+      if(m[6]===';')out+=m[0].slice(m[1].length).replace(/[^\n]/g,'');
+      else{const ps=m[5].trim()==='void'?'':m[5].split(',').map(p=>{const q=/([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*(=.*)?$/.exec(p.replace(/[&*]/g,' ').trim());return q?q[1]+(q[2]||''):'';}).filter(Boolean).join(', ');
+        funcs.set(m[4],m[3]);out+=m[2]+`async function ${m[4]}(${ps}){`;}
+      last=m.index+m[0].length;rx.lastIndex=last;}
+    s=out+s.slice(last);}
+  // ⑤ 변수 선언: 타입을 지우고 let으로(정수는 __i로 자르고, 배열·클래스 객체도)
+  const V={int:new Set(),flt:new Set(),chr:new Set(),str:new Set(),bool:new Set()};
+  const kindOf=t=>{t=t.replace(/\b(?:const|static|volatile|signed)\s+/g,'').trim();return/^(float|double)$/.test(t)?'flt':t==='char'||t==='unsigned char'?'chr':t==='String'?'str':/^(bool|boolean)$/.test(t)?'bool':t==='void'?null:'int';};
+  {const rx=new RegExp('(^|[;{}(\\n])([ \\t]*)((?:(?:const|static|volatile|signed)\\s+)*)('+ARD_TY.replace('|void','')+'|'+ARD_CLS.join('|')+')\\s*[*&]?\\s+(?=[A-Za-z_])','g');
+    let m,out='',last=0,guard=0;const d0=depthAt(s);
+    while((m=rx.exec(s))&&guard++<5000){const ty=m[4],isCls=ARD_CLS.includes(ty),st=/static/.test(m[3]),at=m.index+m[1].length;
+      // 함수 안의 static 변수는 맨 바깥으로 옮겨 값이 남게
+      let j=m.index+m[0].length;const decls=[];
+      for(;;){const nm=/^([A-Za-z_]\w*)\s*/.exec(s.slice(j));if(!nm)break;j+=nm[0].length;const name=nm[1];let dims=[];
+        while(s[j]==='['){const e=match(s,j,'[',']');dims.push(s.slice(j+1,e).trim());j=e+1;while(s[j]===' ')j++;}
+        let init=null,args=null;
+        if(s[j]==='='){const e=exprEnd(s,j+1);init=s.slice(j+1,e).trim();j=e;}
+        else if(s[j]==='('&&isCls){const e=match(s,j,'(',')');args=s.slice(j+1,e);j=e+1;}
+        decls.push({name,dims,init,args});while(s[j]===' ')j++;
+        if(s[j]===','){j++;while(s[j]===' ')j++;continue;}break;}
+      if(!decls.length){rx.lastIndex=m.index+1;continue;}
+      const k=isCls?null:kindOf(ty);
+      const js=decls.map(({name,dims,init,args})=>{if(k)V[k].add(name);
+        if(dims.length){const z=k==='str'?'""':k==='bool'?'false':'0';
+          if(init!=null){if(/^\u0001\d+\u0002$/.test(init)&&k==='chr')return`${name}=${init}`;return`${name}=${init.replace(/\{/g,'[').replace(/\}/g,']')}`;}
+          return`${name}=__arr([${dims.map(x=>x||'0').join(',')}],${z})`;}
+        if(isCls)return`${name}=${init!=null?init:`new ${ty}(${args||''})`}`;
+        if(init==null)return`${name}=${k==='str'?'""':k==='bool'?'false':'0'}`;
+        return`${name}=${k==='int'?`__i(${init})`:k==='chr'&&/^\u0001\d+\u0002$/.test(init)?init:init}`;}).join(', ');
+      out+=s.slice(last,at);
+      if(st&&d0[at]>0){hoist.push('let '+js+';');let e=j;if(s[e]===';')e++;out+=s.slice(at,e).replace(/[^\n]/g,'');last=e;}
+      else{out+=m[2]+'let '+js;last=j;}
+      rx.lastIndex=last;}
+    s=out+s.slice(last);}
+  // ⑥ 정수 변수에 넣는 값은 잘라서(7/2 → 3)
+  {const names=[...V.int];if(names.length){const rx=new RegExp('(^|[^\\w.=!<>+\\-*/%&|^\\]])((?:'+names.join('|')+')(?:\\[[^\\]=]*\\])*)\\s*([+\\-*/%]?)=(?!=)','g');let m,out='',last=0;
+    while((m=rx.exec(s))){if(/\blet\s*$/.test(s.slice(Math.max(0,m.index-6),m.index+m[1].length))){continue;}
+      const st=m.index+m[0].length,e=exprEnd(s,st),rhs=s.slice(st,e);if(/^\s*__i\(/.test(rhs)&&!m[3]){continue;}
+      out+=s.slice(last,m.index)+m[1]+m[2]+' = __i('+(m[3]?m[2]+m[3]+'('+rhs+')':rhs)+')';last=e;rx.lastIndex=e;}
+    s=out+s.slice(last);}}
+  // ⑦ 정수를 돌려주는 함수의 return도 자르기
+  for(const [fn,ty] of funcs){if(kindOf(ty)!=='int')continue;const h=s.indexOf(`async function ${fn}(`);if(h<0)continue;const b=s.indexOf('{',h),e=match(s,b,'{','}');if(e<0)continue;
+    s=s.slice(0,b)+s.slice(b,e).replace(/\breturn\s+([^;]+);/g,'return __i($1);')+s.slice(e);}
+  // ⑧ 기다리는 호출 앞에 await
+  {const names=[...funcs.keys(),...ARD_ASYNC];if(names.length)s=s.replace(new RegExp('(?<![\\w.])(?<!function\\s)(?<!await\\s)('+names.join('|')+')\\s*\\(','g'),'await $1(');
+    s=s.replace(new RegExp('(?<![\\w.])(?<!await\\s)([A-Za-z_]\\w*(?:\\[[^\\]]*\\])?\\.(?:'+ARD_AMETH.join('|')+')\\s*\\()','g'),'await $1');}
+  // ⑨ 반복문 안에서 숨 쉬기(__y): for·while·do
+  {const ins=[];let m;const rx=/\b(for|while)\s*\(/g;
+    while((m=rx.exec(s))){const p=s.indexOf('(',m.index),q=match(s,p,'(',')');if(q<0)break;
+      if(m[1]==='while'){let b=m.index-1;while(b>=0&&/\s/.test(s[b]))b--;if(s[b]==='}'){let k=0,a=b;for(;a>=0;a--){if(s[a]==='}')k++;else if(s[a]==='{'){k--;if(!k)break;}}let c=a-1;while(c>=0&&/\s/.test(s[c]))c--;if(/\bdo$/.test(s.slice(Math.max(0,c-2),c+1)))continue;}}
+      let j=q+1;while(/\s/.test(s[j]||''))j++;
+      if(s[j]==='{')ins.push([j+1,' await __y();']);else if(s[j]===';')ins.push([j,'{await __y();}',1]);
+      else{const e=exprEnd(s,j);ins.push([j,'{await __y();'],[e+1,'}']);}}
+    const rd=/\bdo\s*\{/g;while((m=rd.exec(s)))ins.push([m.index+m[0].length,' await __y();']);
+    ins.sort((a,b)=>b[0]-a[0]);for(const [at,t,del] of ins)s=s.slice(0,at)+t+s.slice(at+(del||0));}
+  // ⑩ 문자열(String) 다루기
+  s=s.replace(/\.length\s*\(\s*\)/g,'.length')
+     .replace(/(^|[;{}\n])(\s*)([A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\s*\)\s*;/g,'$1$2$3=$3.$4();')
+     .replace(/(^|[;{}\n])(\s*)([A-Za-z_]\w*)\.replace\(/g,'$1$2$3=$3.replaceAll(')
+     .replace(/(^|[;{}\n])(\s*)([A-Za-z_]\w*)\.remove\(/g,'$1$2$3=$3.__remove(')
+     .replace(/(^|[^\w.])String\s*\(/g,'$1__S(')
+     .replace(/\b(bitSet|bitClear|bitWrite)\(\s*([\w.\[\]]+)\s*,/g,'$2=__$1($2,');
+  if(V.chr.size){const cn=[...V.chr].join('|');
+    s=s.replace(new RegExp('\\.(print|println|write)\\(\\s*('+cn+')\\s*([,)])','g'),'.$1(__C($2)$3')
+     .replace(new RegExp('\\+=\\s*('+cn+')\\s*;','g'),'+= __C($1);');}
+  if(V.flt.size){const fn=[...V.flt].join('|');s=s.replace(new RegExp('\\.(print|println)\\(\\s*('+fn+')\\s*([,)])','g'),'.$1(__Fl($2)$3');}
+  // 문자 상수: print·write의 첫 인자이거나 문자열에 이어 붙일 때는 글자, 그 밖에는 숫자(비교·switch에 쓰이게)
+  s=s.replace(/(\.(?:print|println|write)\(\s*|\+=\s*|\u0002\s*\+\s*)\u0003(\d+)\u0004/g,(m,a,n)=>a+JSON.stringify(String.fromCharCode(+n)))
+     .replace(/\u0003(\d+)\u0004/g,'$1')
+     .replace(/\u0001(\d+)\u0002/g,(m,n)=>'"'+strs[+n].replace(/\\(?![nrt0"\\'xu])/g,'\\\\')+'"');
+  return{js:s,libs,fmac,hoist,funcs:[...funcs.keys()],vars:V};}
+// 짝 맞지 않는 괄호 찾기(문법 오류를 몇 번째 줄인지 알려 주려고)
+function ardBraces(src){const s=String(src||'').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,m=>m.replace(/[^\n]/g,' '));const st=[];let line=1;
+  for(const ch of s){if(ch==='\n')line++;else if('({['.includes(ch))st.push([ch,line]);else if(')}]'.includes(ch)){const o=st.pop();if(!o||'({['.indexOf(o[0])!==')}]'.indexOf(ch))return{line,msg:`'${ch}' 괄호의 짝이 맞지 않아요`};}}
+  if(st.length){const o=st[st.length-1];return{line:o[1],msg:`'${o[0]}' 괄호가 닫히지 않았어요`};}return null;}
+const ARD_HEAD=2;   // new Function이 붙이는 머리 줄 + 우리가 붙이는 줄
+function ardBuild(src,apiNames){const b=ardBraces(src);if(b)return{err:b.msg,line:b.line};
+  const r=ardCompile(src);
+  const body=`const {${apiNames.join(',')}}=__api;return (async function(){${r.fmac.join(' ')} ${r.hoist.join(' ')}\n${r.js}\nreturn {setup:typeof setup==='function'?setup:null,loop:typeof loop==='function'?loop:null};})();`;
+  try{return{fn:new Function('__api',body),libs:r.libs,info:r};}catch(e){return{err:'문법 오류: '+e.message,js:r.js};}}
+/* ═════════════ 아두이노 실행기: 보드마다 옮긴 코드를 돌리고, 핀 출력은 회로 계산(settle)에 넣는다 ═════════════
+   시간은 시뮬레이션 시계(simNow)를 따른다 → 슬로우 모션이면 delay()도 느려지고, 일시 정지하면 멈춘다. */
+const ARD_STOP={stop:1};
+const ARD_API=['pinMode','digitalWrite','digitalRead','analogWrite','analogRead','analogReadResolution','analogWriteResolution','analogReference','millis','micros','delay','delayMicroseconds',
+  'tone','noTone','pulseIn','pulseInLong','shiftOut','shiftIn','map','constrain','min','max','abs','sq','sqrt','pow','sin','cos','tan','atan','atan2','exp','log','floor','ceil','round','fabs','random','randomSeed',
+  'bit','bitRead','lowByte','highByte','isDigit','isAlpha','isAlphaNumeric','isSpace','isUpperCase','isLowerCase','isPunct','isHexadecimalDigit','toupper','tolower','attachInterrupt','detachInterrupt','digitalPinToInterrupt','interrupts','noInterrupts','yield',
+  'Serial','Serial1','WiFi','WiFiClient','WiFiSSLClient','WiFiServer','IPAddress','Servo','LiquidCrystal','LiquidCrystal_I2C','Wire','EEPROM','dtostrf',
+  '__i','__S','__C','__Fl','__sz','__arr','__y','__bitSet','__bitClear','__bitWrite',
+  'HIGH','LOW','INPUT','OUTPUT','INPUT_PULLUP','INPUT_PULLDOWN','LED_BUILTIN','HEX','DEC','BIN','OCT','PI','TWO_PI','HALF_PI','DEG_TO_RAD','RAD_TO_DEG','EULER','CHANGE','RISING','FALLING','LSBFIRST','MSBFIRST','DEFAULT','EXTERNAL','INTERNAL',
+  'WL_CONNECTED','WL_IDLE_STATUS','WL_CONNECT_FAILED','WL_NO_SHIELD','WL_NO_MODULE','WL_DISCONNECTED','WL_CONNECTION_LOST','WL_NO_SSID_AVAIL',
+  ...Array.from({length:16},(_,i)=>'A'+i)];
+// 문자열 메서드(아두이노 String과 이름이 같은 것)
+for(const [k,f] of Object.entries({toInt(){const m=/^\s*[+-]?\d+/.exec(this);return m?parseInt(m[0],10):0;},toFloat(){const v=parseFloat(this);return Number.isFinite(v)?v:0;},toDouble(){return this.toFloat();},
+  equals(x){return this===String(x);},equalsIgnoreCase(x){return this.toLowerCase()===String(x).toLowerCase();},c_str(){return String(this);},compareTo(x){return this<x?-1:this>x?1:0;},
+  __remove(i,n){return this.slice(0,i)+(n==null?'':this.slice(i+n));},reserve(){},isEmpty(){return!this.length;}}))
+  if(!String.prototype[k])Object.defineProperty(String.prototype,k,{value:f,configurable:true,writable:true});
+const ardCh=v=>({__ch:typeof v==='number'?v:String(v).charCodeAt(0)||0});
+const ardFl=v=>({__fl:+v});
+// print(x, 형식): 글자·실수(소수 2자리)·HEX·BIN …
+function ardFmt(x,f){if(x&&x.__ch!=null)return String.fromCharCode(x.__ch);
+  const fl=x&&x.__fl!=null;if(fl)x=x.__fl;
+  if(typeof x==='boolean')x=x?1:0;
+  if(typeof x==='number'){if(!Number.isFinite(x))return Number.isNaN(x)?'nan':'inf';
+    if(!fl&&Number.isInteger(x)){if(f===16)return(x>>>0).toString(16).toUpperCase();if(f===2)return(x>>>0).toString(2);if(f===8)return(x>>>0).toString(8);return String(x);}
+    return x.toFixed(f==null||f>7||f===16?2:f);}
+  if(x==null)return'';return String(x);}
+function ardS(x,f){if(x&&x.__ch!=null)return String.fromCharCode(x.__ch);if(x&&x.__fl!=null)return ardFmt(x,f);
+  if(typeof x==='number'&&f!=null&&!Number.isInteger(x))return x.toFixed(f);if(typeof x==='number'&&!Number.isInteger(x))return x.toFixed(2);return ardFmt(x,f);}
+const ardArr=(dims,z)=>{const mk=k=>Array.from({length:+dims[k]||0},()=>k+1<dims.length?mk(k+1):z);return mk(0);};
+const ardI=x=>{if(x&&x.__ch!=null)return x.__ch;if(x&&x.__fl!=null)x=x.__fl;if(typeof x==='string')x=x.length===1?x.charCodeAt(0):parseFloat(x);const v=Math.trunc(+x);return Number.isFinite(v)?v:0;};
+/* ── 가상 Wi-Fi와 가상 서버(이 화면 안에서만 도는 HTTP 서버) */
+const VS={ssid:'CAD-WiFi',pass:'12345678',ip:'192.168.0.10',host:'cad-server.local',vars:Object.assign({temp:'23.5',led:'off',msg:'hello'},store.get('vsVars',{})),log:[],ui:null};
+const vsSave=()=>{store.set('vsVars',VS.vars);if(VS.ui)VS.ui();};
+function vsLog(e){VS.log.unshift(Object.assign({t:new Date().toLocaleTimeString()},e));if(VS.log.length>60)VS.log.length=60;if(VS.ui)VS.ui();}
+const qsParse=q=>{const o={};for(const kv of String(q||'').split('&')){if(!kv)continue;const i=kv.indexOf('='),k=i<0?kv:kv.slice(0,i),v=i<0?'':kv.slice(i+1);try{o[decodeURIComponent(k.replace(/\+/g,' '))]=decodeURIComponent(v.replace(/\+/g,' '));}catch(_){o[k]=v;}}return o;};
+function vsHandle(method,url,body){const [path,q]=String(url||'/').split('?'),P=Object.assign(qsParse(q),method==='POST'?qsParse(body):{});
+  if(path==='/'||path==='/index.html')return[200,'text/plain','CAD virtual server OK. Try /api/get?key=temp , /api/set?key=led&value=on , /api/all'];
+  if(path==='/api/get'){if(!(P.key in VS.vars))return[404,'text/plain','no key: '+(P.key||'')];return[200,'text/plain',String(VS.vars[P.key])];}
+  if(path==='/api/set'){if(!P.key)return[400,'text/plain','need key'];VS.vars[P.key]=P.value??'';vsSave();return[200,'text/plain','OK'];}
+  if(path==='/api/all')return[200,'application/json',JSON.stringify(VS.vars)];
+  if(path==='/api/time')return[200,'text/plain',String(Math.floor(Date.now()/1000))];
+  return[404,'text/plain','not found'];}
+const HTTPTX={200:'OK',400:'Bad Request',404:'Not Found'};
+// 보드가 보낸 HTTP 요청 글을 받아 응답 글로(요청이 다 오면)
+function vsTake(tx,from){const e=tx.indexOf('\r\n\r\n')>=0?tx.indexOf('\r\n\r\n')+4:tx.indexOf('\n\n')>=0?tx.indexOf('\n\n')+2:-1;if(e<0)return null;
+  const head=tx.slice(0,e).split(/\r?\n/),[method,url]=head[0].split(' '),cl=+((head.find(h=>/^content-length:/i.test(h))||'').split(':')[1]||0);
+  if(tx.length-e<cl)return null;const body=tx.slice(e,e+cl),[st,ty,out]=vsHandle(method,url,body);
+  vsLog({from,line:`${method} ${url}`+(body?' · '+body:''),st,out});
+  return{rest:tx.slice(e+cl),resp:`HTTP/1.1 ${st} ${HTTPTX[st]||''}\r\nContent-Type: ${ty}\r\nContent-Length: ${new TextEncoder().encode(out).length}\r\nConnection: close\r\n\r\n${out}`};}
+/* ── 실행기 하나(보드 하나) */
+function ardRuntime(c){const D=ardSpec(c),names=ardNames(c),mega=D.form==='mega',Aoff=mega?54:D.form==='mkr'?15:14,wifi=!!(D.rad&&/Wi-Fi/.test(D.rad));
+  const R={id:c.id,src:c.code,on:true,err:null,errLine:null,out:new Map(),mode:new Map(),ser:'',inb:'',sto:1000,t0:simNow(),ly:performance.now(),irq:[],lcd:null,eep:new Map(),
+    wifi:{st:wifi?0:255,ssid:'',at:0,ip:'192.168.0.'+(20+(c.id%200))},srv:null,adcBits:10,pwmBits:8,libs:[],idxC:new Map(),dirty:0,D,stopWait:[]};
+  const t=()=>(simNow()-R.t0)*1000;R.t=t;
+  const chk=()=>{if(!R.on)throw ARD_STOP;};
+  const sleep=ms=>new Promise(res=>{const h=setTimeout(res,ms);R.stopWait.push(()=>{clearTimeout(h);res();});});
+  const y=()=>{chk();const n=performance.now();if(n-R.ly>12){R.ly=n;return sleep(0).then(()=>{chk();return irqPoll();});}};
+  const wait=async ms=>{const end=t()+(+ms||0);for(;;){chk();await irqPoll();const rem=end-t();if(rem<=0)break;await sleep(paused?40:Math.max(1,Math.min(40,rem/(SLOW.on?SLOW.rate:1))));}R.ly=performance.now();};
+  R.wait=wait;
+  const pinName=p=>{p=+p;return p>=Aoff&&p<Aoff+16?'A'+(p-Aoff):'D'+p;};
+  const idx=p=>{p=ardI(p);if(R.idxC.has(p))return R.idxC.get(p);const nm=pinName(p),L_=[];names.forEach((n,k)=>{if(n.split(' ')[0]===nm)L_.push(k);});R.idxC.set(p,L_);
+    if(!L_.length)throw new Error(`이 보드에는 ${nm} 핀이 없어요`);return L_;};
+  const netOfPin=p=>{const hs=SIM.ph&&SIM.ph.get(c.id);if(!hs||!SIM.netOf)return null;const k=idx(p)[0];return SIM.netOf[hs[k]];};
+  const chg=()=>{if(R.dirty)return;R.dirty=setTimeout(()=>{R.dirty=0;if(!R.on)return;if(typeof drag==='undefined'||!drag){settle();render();}if(typeof firmSync==='function')firmSync(R);},16);};
+  const setOut=(p,v)=>{idx(p);const o=R.out.get(+p);if(o&&JSON.stringify(o)===JSON.stringify(v))return;R.out.set(+p,v);chg();};
+  R.drive=(hs,netOf,add,srcV)=>{for(const [p,o] of R.out){let L_;try{L_=idx(p);}catch(_){continue;}for(const k of L_){const n=netOf[hs[k]];
+      if(o.srv!=null){add(n,L);ARDNETPWM.set(n,{srv:o.srv});continue;}
+      const d=o.d!=null?o.d:o.v?1:0;if(d<=0){add(n,L);srcV.set(n,0);}else{add(n,Hh);srcV.set(n,D.v);if(d<1)ARDNETPWM.set(n,{d,f:o.f});}}}};
+  const readV=p=>{const n=netOfPin(p);if(n==null)return null;const own=R.out.get(+p);if(own&&R.mode.get(+p)==='out')return(own.v||own.d>=.5)?D.v:0;return SIM.vOf?SIM.vOf(n):null;};
+  const dRead=p=>{p=ardI(p);if(typeof firmRead==='function'){const f=firmRead(R,p);if(f!=null)return f;}const v=readV(p),m=R.mode.get(p);if(v==null)return m==='pu'?1:0;return v>=D.v*.6?1:v<=D.v*.3?0:m==='pu'?1:0;};
+  async function irqPoll(){if(!R.irq.length||R.inIrq)return;R.inIrq=true;try{for(const q of R.irq){const v=dRead(q.p);if(q.last==null){q.last=v;continue;}
+      if(v!==q.last){const hit=q.m==='c'||(q.m==='r'&&v)||(q.m==='f'&&!v);q.last=v;if(hit)await q.fn();}}}finally{R.inIrq=false;}}
+  // Serial
+  const serOut=x=>{R.ser+=x;if(R.ser.length>30000)R.ser=R.ser.slice(-20000);if(typeof ardMonUI==='function')ardMonUI(R);};
+  const waitIn=async(cond)=>{const end=t()+R.sto;while(!cond()&&t()<end){chk();await sleep(15);}};
+  const Ser={begin(){R.serOn=true;},end(){},print(x,f){serOut(ardFmt(x,f));return 1;},println(x,f){serOut((x===undefined?'':ardFmt(x,f))+'\r\n');return 1;},
+    write(x){serOut(typeof x==='string'?x:x&&x.__ch!=null?String.fromCharCode(x.__ch):String.fromCharCode(+x&255));return 1;},printf(fm,...a){serOut(String(fm).replace(/%[-0-9.]*[dfsxXuclic]/g,m=>{const v=a.shift();return/x/i.test(m)?(v>>>0).toString(16):/f/.test(m)?(+v).toFixed(+(m.match(/\.(\d)/)||[0,2])[1]):ardFmt(v);}));},
+    available(){return R.inb.length;},availableForWrite(){return 63;},read(){if(!R.inb.length)return -1;const v=R.inb.charCodeAt(0);R.inb=R.inb.slice(1);return v;},peek(){return R.inb.length?R.inb.charCodeAt(0):-1;},flush(){},setTimeout(ms){R.sto=+ms;},
+    async readString(){await waitIn(()=>R.inb.length);let last=-1;while(R.inb.length!==last){last=R.inb.length;await sleep(30);}const s=R.inb;R.inb='';return s;},
+    async readStringUntil(ch){const c_=typeof ch==='string'?ch:String.fromCharCode(ardI(ch));await waitIn(()=>R.inb.includes(c_));const i=R.inb.indexOf(c_);let s;if(i<0){s=R.inb;R.inb='';}else{s=R.inb.slice(0,i);R.inb=R.inb.slice(i+1);}return s;},
+    async parseInt(){await waitIn(()=>/[-\d]/.test(R.inb));const m=/-?\d+/.exec(R.inb);if(!m){R.inb='';return 0;}R.inb=R.inb.slice(m.index+m[0].length);return parseInt(m[0],10);},
+    async parseFloat(){await waitIn(()=>/[-\d.]/.test(R.inb));const m=/-?\d*\.?\d+/.exec(R.inb);if(!m){R.inb='';return 0;}R.inb=R.inb.slice(m.index+m[0].length);return parseFloat(m[0]);},
+    async find(s){await waitIn(()=>R.inb.includes(String(s)));const i=R.inb.indexOf(String(s));if(i<0){R.inb='';return false;}R.inb=R.inb.slice(i+String(s).length);return true;}};
+  // Wi-Fi(이 보드에 무선이 있을 때만): 가상 공유기(CAD-WiFi)에 붙는다
+  const needWifi=()=>{if(!wifi)throw new Error('이 보드에는 Wi-Fi가 없어요 — Wi-Fi가 있는 보드(UNO R4형 + Wi-Fi, Nano 3.3V + Wi-Fi 등)를 써요');};
+  const ip=s=>({toString:()=>s,__ip:s});
+  const WiFi={async begin(ssid,pass){needWifi();R.wifi.st=0;R.wifi.ssid=String(ssid||'');await wait(1200);
+      R.wifi.st=String(ssid)===VS.ssid&&(pass==null?false:String(pass)===VS.pass)?3:String(ssid)===VS.ssid?4:1;R.wifi.at=t();chg();if(typeof ardSideUI==='function')ardSideUI();return R.wifi.st;},
+    status(){needWifi();return R.wifi.st;},localIP(){return ip(R.wifi.st===3?R.wifi.ip:'0.0.0.0');},gatewayIP(){return ip('192.168.0.1');},subnetMask(){return ip('255.255.255.0');},
+    SSID(){return R.wifi.st===3?R.wifi.ssid:'';},RSSI(){return R.wifi.st===3?-52-Math.round(Math.random()*6):0;},disconnect(){R.wifi.st=6;chg();},config(){},setHostname(){},
+    macAddress(){return'02:CA:D0:00:00:'+(c.id%256).toString(16).padStart(2,'0');},firmwareVersion(){return'1.0.0';},async hostByName(h,res){return 1;}};
+  const self=R;
+  class WiFiClient{constructor(){this.rx='';this.tx='';this.on=false;this.done=false;}
+    async connect(host,port){needWifi();host=String(host&&host.__ip||host);await wait(40);if(R.wifi.st!==3)return false;
+      if((host===VS.ip||host===VS.host)&&(+port===80||+port===443)){this.on=true;this.done=false;this.rx='';this.tx='';return true;}
+      vsLog({from:LBL.get(c.id)||'보드',line:`연결 실패: ${host}:${port}`,st:'—',out:'이 시뮬레이션의 가상 공유기는 가상 서버('+VS.ip+')에만 이어져요'});return false;}
+    _w(s){if(this.srvSide){this.tx+=s;return;}if(!this.on)return;this.tx+=s;const r=vsTake(this.tx,(LBL.get(c.id)||'보드')+' ('+R.wifi.ip+')');if(r){this.tx=r.rest;this.rx+=r.resp;this.done=true;}}
+    print(x,f){this._w(ardFmt(x,f));return 1;}println(x,f){this._w((x===undefined?'':ardFmt(x,f))+'\r\n');return 1;}write(x){this._w(typeof x==='string'?x:String.fromCharCode(ardI(x)));return 1;}
+    available(){return this.rx.length;}read(){if(!this.rx.length)return -1;const v=this.rx.charCodeAt(0);this.rx=this.rx.slice(1);return v;}peek(){return this.rx.length?this.rx.charCodeAt(0):-1;}
+    async readString(){await wait(5);const s=this.rx;this.rx='';return s;}
+    async readStringUntil(ch){const c_=typeof ch==='string'?ch:String.fromCharCode(ardI(ch));const i=this.rx.indexOf(c_);let s;if(i<0){s=this.rx;this.rx='';}else{s=this.rx.slice(0,i);this.rx=this.rx.slice(i+1);}return s;}
+    async find(s){s=String(s);const i=this.rx.indexOf(s);if(i<0){this.rx='';return false;}this.rx=this.rx.slice(i+s.length);return true;}
+    async parseInt(){const m=/-?\d+/.exec(this.rx);if(!m)return 0;this.rx=this.rx.slice(m.index+m[0].length);return parseInt(m[0],10);}
+    connected(){return this.srvSide?this.on:this.on&&(!this.done||this.rx.length>0);}flush(){}setTimeout(){}
+    stop(){if(this.srvSide&&this.on&&this.reply){this.reply(this.tx);this.reply=null;}this.on=false;this.rx='';}}
+  class WiFiServer{constructor(port){this.port=+port||80;this.q=[];}begin(){needWifi();R.srv=this;if(typeof ardSideUI==='function')ardSideUI();}
+    available(){const q=this.q.shift();if(!q)return null;const cl=new WiFiClient();cl.srvSide=true;cl.on=true;cl.rx=q.req;cl.reply=q.reply;return cl;}accept(){return this.available();}}
+  class Servo{attach(p){this.p=ardI(p);R.mode.set(this.p,'out');this.write(this.a??90);return 1;}write(a){a=+a;if(a>=500)return this.writeMicroseconds(a);this.a=Math.max(0,Math.min(180,a));if(this.p!=null)setOut(this.p,{srv:.05+this.a/180*.05});}
+    writeMicroseconds(us){this.write((Math.max(1000,Math.min(2000,+us))-1000)/1000*180);}read(){return Math.round(this.a??90);}attached(){return this.p!=null;}detach(){if(this.p!=null){R.out.delete(this.p);chg();}this.p=null;}}
+  class LiquidCrystal{constructor(){this.rows=2;this.cols=16;this.buf=['',''];this.cx=0;this.cy=0;R.lcd=this;}begin(c_,r_){this.cols=+c_||16;this.rows=+r_||2;this.clear();}init(){this.begin(16,2);}backlight(){}noBacklight(){}
+    clear(){this.buf=Array(this.rows).fill(' '.repeat(this.cols));this.cx=this.cy=0;this.ui();}home(){this.cx=this.cy=0;}setCursor(x,y_){this.cx=+x;this.cy=Math.min(this.rows-1,+y_);}
+    print(x,f){const s=ardFmt(x,f);let L_=this.buf[this.cy]||'';L_=(L_+' '.repeat(this.cols)).slice(0,this.cols);L_=(L_.slice(0,this.cx)+s+L_.slice(this.cx+s.length)).slice(0,this.cols);this.buf[this.cy]=L_;this.cx+=s.length;this.ui();return s.length;}
+    write(x){return this.print(ardCh(x));}display(){}noDisplay(){}cursor(){}noCursor(){}blink(){}noBlink(){}createChar(){}scrollDisplayLeft(){}scrollDisplayRight(){}
+    ui(){if(typeof ardLcdUI==='function')ardLcdUI(R);}}
+  const api={
+    pinMode(p,m){p=ardI(p);idx(p);R.mode.set(p,m===1?'out':m===2?'pu':'in');if(m!==1){if(R.out.delete(p))chg();}else if(!R.out.has(p))setOut(p,{v:0});if(typeof firmMode==='function')firmMode(R,p,m);},
+    digitalWrite(p,v){p=ardI(p);v=v?1:0;if(R.mode.get(p)!=='out'){if(v)R.mode.set(p,'pu');else R.mode.set(p,'in');return;}setOut(p,{v});},
+    digitalRead:dRead,
+    analogWrite(p,v){p=ardI(p);R.mode.set(p,'out');const mx=(1<<R.pwmBits)-1;v=Math.max(0,Math.min(mx,ardI(v)));const pw=D.pwm.includes(p)||(mega?false:false);
+      if(!pw||v<=0||v>=mx)setOut(p,{v:(pw?v>=mx:v>=mx/2)?1:0});else setOut(p,{d:v/mx,f:490});},
+    analogRead(p){p=ardI(p);if(p<Aoff)p+=Aoff;const v=readV(p),vr=D.v,mx=(1<<R.adcBits)-1;if(typeof firmARead==='function'){const f=firmARead(R,p-Aoff);if(f!=null)return Math.round(f/1023*mx);}
+      if(v==null)return Math.round(mx*(.3+.05*Math.sin(t()/97)));return Math.round(Math.max(0,Math.min(1,v/vr))*mx);},
+    analogReadResolution(b){R.adcBits=Math.max(1,Math.min(16,ardI(b)));},analogWriteResolution(b){R.pwmBits=Math.max(1,Math.min(16,ardI(b)));},analogReference(){},
+    millis:()=>Math.floor(t()),micros:()=>Math.floor(t()*1000),delay:wait,delayMicroseconds:async us=>{if(us>=1000)return wait(us/1000);return y();},yield:y,
+    tone(p,f,d){p=ardI(p);R.mode.set(p,'out');setOut(p,{d:.5,f:+f});if(d){const at=t()+(+d);R.toneEnd=at;R.toneP=p;}},noTone(p){p=ardI(p);setOut(p,{v:0});},
+    async pulseIn(p,lv,to){p=ardI(p);lv=lv?1:0;const lim=t()+(to?to/1000:1000);while(dRead(p)===lv){chk();await sleep(2);if(t()>lim)return 0;}while(dRead(p)!==lv){chk();await sleep(2);if(t()>lim)return 0;}const a=t();while(dRead(p)===lv){chk();await sleep(2);if(t()>lim)return 0;}return Math.round((t()-a)*1000);},
+    pulseInLong(...a){return api.pulseIn(...a);},
+    shiftOut(dp,cp,order,val){for(let i=0;i<8;i++){const b=order===0?(val>>i)&1:(val>>(7-i))&1;api.digitalWrite(dp,b);api.digitalWrite(cp,1);api.digitalWrite(cp,0);}},
+    shiftIn(dp,cp,order){let v=0;for(let i=0;i<8;i++){api.digitalWrite(cp,1);const b=dRead(dp);v|=order===0?b<<i:b<<(7-i);api.digitalWrite(cp,0);}return v;},
+    map:(x,a,b,c_,d)=>b===a?c_:Math.trunc((x-a)*(d-c_)/(b-a)+c_),constrain:(x,a,b)=>x<a?a:x>b?b:x,min:Math.min,max:Math.max,abs:Math.abs,sq:x=>x*x,sqrt:Math.sqrt,pow:Math.pow,
+    sin:Math.sin,cos:Math.cos,tan:Math.tan,atan:Math.atan,atan2:Math.atan2,exp:Math.exp,log:Math.log,floor:Math.floor,ceil:Math.ceil,round:Math.round,fabs:Math.abs,
+    random:(a,b)=>b===undefined?Math.floor(Math.random()*ardI(a)):ardI(a)+Math.floor(Math.random()*(ardI(b)-ardI(a))),randomSeed(){},
+    bit:n=>1<<n,bitRead:(x,n)=>(x>>n)&1,lowByte:x=>x&255,highByte:x=>(x>>8)&255,
+    isDigit:c_=>c_>=48&&c_<=57,isAlpha:c_=>/[A-Za-z]/.test(String.fromCharCode(c_)),isAlphaNumeric:c_=>/[A-Za-z0-9]/.test(String.fromCharCode(c_)),isSpace:c_=>/\s/.test(String.fromCharCode(c_)),
+    isUpperCase:c_=>c_>=65&&c_<=90,isLowerCase:c_=>c_>=97&&c_<=122,isPunct:c_=>/[!-\/:-@\[-`{-~]/.test(String.fromCharCode(c_)),isHexadecimalDigit:c_=>/[0-9a-fA-F]/.test(String.fromCharCode(c_)),toupper:c_=>String.fromCharCode(c_).toUpperCase().charCodeAt(0),tolower:c_=>String.fromCharCode(c_).toLowerCase().charCodeAt(0),
+    attachInterrupt(n,fn,m){R.irq.push({p:ardI(n),fn,m:m===1?'c':m===3?'r':'f',last:null});},detachInterrupt(n){R.irq=R.irq.filter(q=>q.p!==ardI(n));},digitalPinToInterrupt:p=>p,interrupts(){},noInterrupts(){},
+    Serial:Ser,Serial1:Ser,WiFi,WiFiClient,WiFiSSLClient:WiFiClient,WiFiServer,IPAddress:function(a,b,c_,d){return ip([a,b,c_,d].join('.'));},Servo,LiquidCrystal,LiquidCrystal_I2C:LiquidCrystal,
+    Wire:{begin(){},beginTransmission(){},write(){},endTransmission(){return 0;},requestFrom(){return 0;},available(){return 0;},read(){return -1;},setClock(){}},
+    EEPROM:{read:a=>R.eep.get(+a)??255,write(a,v){R.eep.set(+a,v&255);},update(a,v){R.eep.set(+a,v&255);},get(a,o){return R.eep.has('o'+a)?R.eep.get('o'+a):o;},put(a,v){R.eep.set('o'+a,v);},length:()=>1024,begin(){},commit(){}},
+    dtostrf:(v,w,p)=>(+v).toFixed(p).padStart(w),
+    __i:ardI,__S:ardS,__C:ardCh,__Fl:ardFl,__sz:x=>Array.isArray(x)?x.length*2:typeof x==='string'?x.length+1:4,__arr:ardArr,__y:y,
+    __bitSet:(x,n)=>x|(1<<n),__bitClear:(x,n)=>x&~(1<<n),__bitWrite:(x,n,b)=>b?x|(1<<n):x&~(1<<n),
+    HIGH:1,LOW:0,INPUT:0,OUTPUT:1,INPUT_PULLUP:2,INPUT_PULLDOWN:3,LED_BUILTIN:D.form==='mkr'?6:13,HEX:16,DEC:10,BIN:2,OCT:8,PI:Math.PI,TWO_PI:2*Math.PI,HALF_PI:Math.PI/2,DEG_TO_RAD:Math.PI/180,RAD_TO_DEG:180/Math.PI,EULER:Math.E,
+    CHANGE:1,FALLING:2,RISING:3,LSBFIRST:0,MSBFIRST:1,DEFAULT:1,EXTERNAL:0,INTERNAL:3,
+    WL_CONNECTED:3,WL_IDLE_STATUS:0,WL_CONNECT_FAILED:4,WL_NO_SHIELD:255,WL_NO_MODULE:255,WL_DISCONNECTED:6,WL_CONNECTION_LOST:5,WL_NO_SSID_AVAIL:1};
+  for(let i=0;i<16;i++)api['A'+i]=Aoff+i;
+  R.api=api;R.serOut=serOut;R.chg=chg;R.idx=idx;R.pinName=pinName;R.Aoff=Aoff;R.wifiOk=wifi;R.dRead=dRead;
+  R.stop=()=>{R.on=false;for(const f of R.stopWait.splice(0))f();if(R.dirty){clearTimeout(R.dirty);R.dirty=0;}};
+  return R;}
+// 실행 오류의 줄 번호(브라우저가 주는 위치에서 머리 줄을 뺀다)
+function ardErrLine(e){const m=/<anonymous>:(\d+):\d+/.exec(String(e&&e.stack||''));return m?Math.max(1,+m[1]-ARD_HEAD-1):null;}
+async function ardStart(c){const old=ARDRUN.get(c.id);if(old)old.stop();
+  const R=ardRuntime(c);ARDRUN.set(c.id,R);
+  const b=ardBuild(c.code,ARD_API);
+  if(b.err){R.err=b.err;R.errLine=b.line||null;R.on=false;R.done=true;ardNote(R);return R;}
+  R.libs=b.libs;R.serOut('');
+  (async()=>{try{const P=await b.fn(R.api);if(!P.setup&&!P.loop)throw new Error('setup()과 loop() 함수가 없어요');
+      if(P.setup)await P.setup();for(;;){if(!R.on)break;if(P.loop)await P.loop();else await R.wait(50);await R.api.__y();if(R.toneEnd&&R.t()>=R.toneEnd){R.toneEnd=0;R.api.noTone(R.toneP);}}}
+    catch(e){if(e===ARD_STOP)return;R.err=(e&&e.message)||String(e);R.errLine=ardErrLine(e);R.on=false;R.done=true;R.chg();ardNote(R);}})();
+  ardNote(R);return R;}
+function ardNote(R){if(typeof ardSideUI==='function')ardSideUI();if(R.err&&typeof toast==='function')toast(`${LBL.get(R.id)||'보드'} 코드 오류${R.errLine?' ('+R.errLine+'번째 줄)':''}: ${R.err}`);}
+// 관리: 전원이 켜진 보드에 코드가 있으면 돌리고, 꺼지거나 코드가 바뀌면 멈추거나 다시 시작
+const ARDHALT=new Set();
+function ardManage(){let ch=false;
+  for(const [id,R] of ARDRUN){const c=compById(id);if(!c||!isArd(c)||!c.code){R.stop();ARDRUN.delete(id);ch=true;}}
+  for(const c of S.comps){if(!isArd(c)||!c.code)continue;const want=S.power&&!!rt(c).apw&&!ARDHALT.has(c.id),R=ARDRUN.get(c.id);
+    if(want&&(!R||R.src!==c.code||(!R.on&&!R.done))){ardStart(c);ch=true;}
+    else if(!want&&R){R.stop();ARDRUN.delete(c.id);ch=true;}}
+  if(ch){settle();render();if(typeof ardSideUI==='function')ardSideUI();}}
+setInterval(()=>{try{ardManage();}catch(e){console.error(e);}},250);
+/* ═════════════ 오른쪽 창: AI 채팅 · 아두이노 코드(편집·시리얼 모니터·실물 보드) · 가상 서버 ═════════════ */
+const ARDEX={
+blink:['LED 깜빡이기 (D13)',`// 보드의 D13(L LED)을 0.5초마다 켜고 꺼요
+const int LED = 13;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  digitalWrite(LED, HIGH);
+  Serial.println("on");
+  delay(500);
+  digitalWrite(LED, LOW);
+  Serial.println("off");
+  delay(500);
+}
+`],
+button:['버튼으로 LED 켜기 (D2 → D13)',`// D2와 GND 사이에 누름 버튼을 달아요(내부 풀업이라 저항이 필요 없어요)
+// 누르면 D13 LED가 켜지고, 누른 횟수를 시리얼로 알려 줘요
+int count = 0;
+int before = HIGH;
+
+void setup() {
+  pinMode(2, INPUT_PULLUP);
+  pinMode(13, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int now = digitalRead(2);
+  digitalWrite(13, now == LOW ? HIGH : LOW);
+  if (before == HIGH && now == LOW) {
+    count++;
+    Serial.print("pressed ");
+    Serial.println(count);
+  }
+  before = now;
+  delay(10);
+}
+`],
+pot:['가변저항으로 LED 밝기 (A0 → D9 PWM)',`// 가변저항 가운데 다리를 A0에, 양 끝을 5V·GND에 이어요
+// D9(PWM)에 저항과 LED를 달면 손잡이를 돌릴수록 밝아져요
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int raw = analogRead(A0);          // 0 ~ 1023
+  int level = map(raw, 0, 1023, 0, 255);
+  analogWrite(9, level);
+  float volts = raw * 5.0 / 1023;
+  Serial.print("A0 = ");
+  Serial.print(volts);
+  Serial.println(" V");
+  delay(200);
+}
+`],
+echo:['시리얼로 명령 받기 (on / off)',`// 아래 시리얼 모니터에 on 이나 off 를 써서 보내 보세요
+void setup() {
+  pinMode(13, OUTPUT);
+  Serial.begin(9600);
+  Serial.println("type on or off");
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    String cmd = Serial.readStringUntil('\\n');
+    cmd.trim();
+    if (cmd == "on") digitalWrite(13, HIGH);
+    else if (cmd == "off") digitalWrite(13, LOW);
+    Serial.print("ok: ");
+    Serial.println(cmd);
+  }
+}
+`],
+wget:['Wi-Fi: 가상 서버에 값 올리고 읽기 (Wi-Fi 보드)',`// Wi-Fi가 있는 보드(예: UNO R4형 + Wi-Fi)에서 돌려요
+// 가상 공유기에 붙은 뒤, 3초마다 A0 값을 가상 서버에 올리고 led 값을 읽어 D13을 켜고 꺼요
+// 오른쪽 [서버] 탭에서 led 값을 on/off로 바꿔 보세요
+#include <WiFiS3.h>
+
+const char* ssid = "CAD-WiFi";
+const char* pass = "12345678";
+const char* server = "192.168.0.10";
+
+String request(String path) {
+  WiFiClient client;
+  if (!client.connect(server, 80)) return "";
+  client.print("GET " + path + " HTTP/1.1\\r\\n");
+  client.print("Host: cad-server.local\\r\\n");
+  client.print("Connection: close\\r\\n\\r\\n");
+  String reply = client.readString();
+  client.stop();
+  int body = reply.indexOf("\\r\\n\\r\\n");
+  return body < 0 ? "" : reply.substring(body + 4);
+}
+
+void setup() {
+  pinMode(13, OUTPUT);
+  Serial.begin(9600);
+  Serial.print("connecting");
+  while (WiFi.begin(ssid, pass) != WL_CONNECTED) {
+    Serial.print(".");
+    delay(1000);
+  }
+  Serial.println();
+  Serial.print("my IP: ");
+  Serial.println(WiFi.localIP());
+}
+
+void loop() {
+  int value = analogRead(A0);
+  request("/api/set?key=a0&value=" + String(value));
+  String led = request("/api/get?key=led");
+  digitalWrite(13, led == "on" ? HIGH : LOW);
+  Serial.println("a0=" + String(value) + " led=" + led);
+  delay(3000);
+}
+`],
+wsrv:['Wi-Fi: 보드가 웹 서버가 되어 LED 켜고 끄기 (Wi-Fi 보드)',`// 보드가 80번 포트로 요청을 받아요. 오른쪽 [서버] 탭의 [보드에 요청 보내기]로
+// /on 또는 /off 를 보내 보세요(D13 LED가 바뀌어요)
+#include <WiFiS3.h>
+
+WiFiServer web(80);
+
+void setup() {
+  pinMode(13, OUTPUT);
+  Serial.begin(9600);
+  while (WiFi.begin("CAD-WiFi", "12345678") != WL_CONNECTED) delay(500);
+  web.begin();
+  Serial.print("server ready at ");
+  Serial.println(WiFi.localIP());
+}
+
+void loop() {
+  WiFiClient client = web.available();
+  if (client) {
+    String first = client.readStringUntil('\\n');
+    Serial.println(first);
+    if (first.indexOf("GET /on") >= 0) digitalWrite(13, HIGH);
+    if (first.indexOf("GET /off") >= 0) digitalWrite(13, LOW);
+    client.println("HTTP/1.1 200 OK");
+    client.println("Content-Type: text/plain");
+    client.println();
+    client.print("LED is ");
+    client.println(digitalRead(13) ? "on" : "off");
+    client.stop();
+  }
+}
+`]};
+const RP={tab:store.get('rpTab','chat'),open:!!store.get('rpOpen',false),w:Math.max(300,Math.min(640,+store.get('rpW',400)||400)),bid:null};
+(function rpBuild(){
+  const st=document.createElement('style');st.textContent=`
+#rpanel{position:fixed;top:0;right:0;bottom:0;width:var(--rpw,400px);z-index:40;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);box-shadow:-6px 0 18px rgba(0,0,0,.08);font-size:13px;color:var(--fg)}
+#rpanel[hidden]{display:none}
+body.rpon .app{margin-right:var(--rpw,400px)}
+@media (max-width:760px){#rpanel{width:100vw}body.rpon .app{margin-right:0}}
+#rpanel .rph{display:flex;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--chrome)}
+#rpanel .rph button.tab{border:1px solid transparent;background:none;border-radius:6px;padding:5px 10px;font-weight:600;color:var(--muted)}
+#rpanel .rph button.tab[aria-selected=true]{background:var(--surface);border-color:var(--line);color:var(--fg)}
+#rpanel .rph .x{margin-left:auto;border:0;background:none;font-size:18px;padding:2px 8px;color:var(--muted)}
+#rpanel .rpb{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+#rpanel .rpb[hidden]{display:none}
+#rpanel .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#rpanel .mut{color:var(--muted);font-size:12px;line-height:1.5}
+#rpanel textarea,#rpanel input[type=text],#rpanel input[type=password],#rpanel select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--fg);font:inherit;min-width:0}
+#rpanel .edw{display:flex;border:1px solid var(--line);border-radius:6px;background:var(--surface);min-height:220px;flex:1 1 260px;overflow:hidden}
+#rpanel .edw pre{margin:0;padding:8px 6px;text-align:right;color:var(--muted);font:12px/1.5 var(--mono);background:var(--sunk);user-select:none;overflow:hidden;min-width:34px}
+#rpanel .edw pre b{color:#fff;background:var(--bad);border-radius:3px;padding:0 2px}
+#rpanel .edw textarea{flex:1;border:0;border-radius:0;resize:none;font:12px/1.5 var(--mono);padding:8px;white-space:pre;overflow:auto;tab-size:2;outline:none}
+#rpanel .mon{margin:0;background:#101418;color:#CFE8D4;font:12px/1.45 var(--mono);border-radius:6px;padding:8px;height:140px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+#rpanel .lcd{font:14px/1.2 var(--mono);background:#9DC03A;color:#1C2A06;border:6px solid #1E3A7A;border-radius:6px;padding:6px 8px;white-space:pre;letter-spacing:1px;align-self:flex-start}
+#rpanel .st{padding:6px 8px;border-radius:6px;background:var(--sunk);font-size:12px;line-height:1.5}
+#rpanel .st.ok{background:color-mix(in srgb,var(--ok) 14%,var(--surface))}#rpanel .st.bad{background:color-mix(in srgb,var(--bad) 14%,var(--surface))}
+#rpanel details{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--surface)}#rpanel details summary{cursor:pointer;font-weight:600}
+#rpanel .chat{flex:1;min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#rpanel .msg{padding:8px 10px;border-radius:10px;line-height:1.55;max-width:96%;overflow-wrap:anywhere}
+#rpanel .msg.u{align-self:flex-end;background:var(--accent);color:var(--accent-ink);white-space:pre-wrap}
+#rpanel .msg.a{align-self:flex-start;background:var(--surface);border:1px solid var(--line)}
+#rpanel .msg.a pre{background:var(--sunk);padding:6px;border-radius:6px;overflow:auto;max-height:260px;font-size:11.5px}
+#rpanel .msg.a p{margin:.3em 0}#rpanel .msg .tag{font-size:11px;color:var(--ok);margin-top:4px}
+#rpanel .vt{width:100%;border-collapse:collapse}#rpanel .vt td{border-bottom:1px solid var(--line2);padding:3px 4px}#rpanel .vt input{width:100%}
+#rpanel .log{font:11.5px/1.45 var(--mono);display:flex;flex-direction:column;gap:3px}#rpanel .log div{border-bottom:1px dashed var(--line2);padding-bottom:3px}
+#rpanel .grip{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:ew-resize}
+@media (max-width:760px){#rpanel .grip{display:none}}`;
+  document.head.appendChild(st);
+  const P=document.createElement('aside');P.id='rpanel';P.hidden=true;P.setAttribute('aria-label','AI 채팅 · 코드 · 가상 서버');
+  P.innerHTML=`<div class="grip" id="rpGrip"></div><div class="rph" role="tablist">
+<button class="tab" role="tab" data-tab="chat">AI 채팅</button><button class="tab" role="tab" data-tab="code">아두이노 코드</button><button class="tab" role="tab" data-tab="srv">가상 서버</button>
+<button class="x" id="rpX" aria-label="닫기" title="닫기">×</button></div>
+<section class="rpb" data-pane="chat">
+  <div class="st" id="chConn">AI 연결을 확인하고 있어요…</div>
+  <details id="chKeyBox"><summary>AI 연결 설정 (내 API 키)</summary><div class="mut" style="margin:6px 0">Claude 앱 미리보기에서는 지금 보는 Claude 계정으로 바로 대화해요. 깃허브 페이지 등에서는 Anthropic API 키(sk-ant-…)를 넣으면 이 브라우저에만 저장해 써요.</div>
+    <div class="row"><input type="password" id="chKey" placeholder="sk-ant-..." style="flex:1"><select id="chModel"><option value="claude-opus-5-5">Opus 5.5</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="claude-haiku-5-5">Haiku 5.5</option></select></div>
+    <div class="row" style="margin-top:6px"><button class="btn pri" id="chKeySave">저장</button><button class="btn" id="chKeyDel">지우기</button></div></details>
+  <div class="chat" id="chLog" data-noi18n></div>
+  <div class="row mut"><label><input type="checkbox" id="chAutoC" checked> 답에 회로가 있으면 보드에 놓기</label><label><input type="checkbox" id="chAutoK" checked> 코드가 있으면 보드에 올리기</label></div>
+  <textarea id="chIn" rows="3" placeholder="예: D9에 LED를 달고 가변저항으로 밝기를 바꾸는 회로와 코드를 만들어 줘 (Enter 보내기 · Shift+Enter 줄 바꿈)"></textarea>
+  <div class="row"><button class="btn pri" id="chSend">보내기</button><button class="btn" id="chClear">대화 지우기</button><span class="mut" id="chMsg"></span></div>
+</section>
+<section class="rpb" data-pane="code" hidden>
+  <div class="row"><select id="ardSel" style="flex:1"></select><select id="ardEx"><option value="">예제 코드 넣기…</option>${Object.entries(ARDEX).map(([k,[n]])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select></div>
+  <div class="st" id="ardSt">아두이노 호환 보드를 놓으면 여기서 코드를 써서 돌릴 수 있어요.</div>
+  <div class="edw"><pre id="ardGut">1</pre><textarea id="ardCode" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div>
+  <div class="row"><button class="btn pri" id="ardUp" title="Ctrl+Enter">▶ 시뮬레이션에 올리기</button><button class="btn" id="ardStop">■ 멈춤</button><button class="btn" id="ardIno">.ino 저장</button></div>
+  <div id="ardLcd" class="lcd" hidden data-noi18n></div>
+  <div class="row"><b style="font-size:12px">시리얼 모니터</b><span class="mut" id="ardBaud"></span><button class="btn" id="ardMonClr" style="margin-left:auto">지우기</button></div>
+  <pre class="mon" id="ardMon" data-noi18n></pre>
+  <div class="row"><input type="text" id="ardIn" placeholder="보드로 보낼 글 (Enter)" style="flex:1"><select id="ardEol"><option value="\\n">줄 바꿈</option><option value="">없음</option><option value="\\r\\n">CR+LF</option></select><button class="btn" id="ardSend">보내기</button></div>
+  <details id="ardReal"><summary>실물 보드에 넣기</summary>
+    <div class="mut" style="margin:6px 0">브라우저는 C++를 기계어로 바꿀 수 없어서, 실물 보드에는 세 가지 방법으로 넣어요. USB 연결(Web Serial)은 크롬·엣지에서, Claude 앱 미리보기 밖(깃허브 페이지)에서 돼요.</div>
+    <ol class="mut" style="margin:0 0 6px 18px;padding:0">
+      <li><b>.ino 저장</b> → 아두이노 IDE에서 열고 [업로드] (모든 보드)</li>
+      <li><b>실시간 연결</b>: 보드에 IDE 예제 <code>Firmata → StandardFirmata</code>를 한 번 올려 두면, 여기서 돌리는 코드가 USB로 실물 핀을 켜고 끄고 읽어요 (57600bps)</li>
+      <li><b>.hex 올리기</b>: IDE의 [스케치 → 컴파일된 바이너리 내보내기]로 만든 .hex를 UNO R3형·8비트 Nano(옵티부트)에 바로 올려요</li></ol>
+    <div class="row"><button class="btn" id="firmBtn">실시간 연결 (Firmata)</button><button class="btn" id="hexBtn">.hex 올리기</button><input type="file" id="hexFile" accept=".hex,.ihx" hidden></div>
+    <div class="mut" id="realMsg" style="margin-top:6px"></div></details>
+</section>
+<section class="rpb" data-pane="srv" hidden>
+  <div class="st">Wi-Fi 보드는 가상 공유기 <b>CAD-WiFi</b> (비밀번호 <b>12345678</b>)에 붙고, 가상 서버 <b>192.168.0.10</b> (cad-server.local, 80번)과 HTTP로 주고받아요. 모두 이 화면 안에서만 돌아요.</div>
+  <details open><summary>서버 주소(API)</summary><div class="mut" style="margin-top:6px"><code>GET /api/get?key=이름</code> → 값<br><code>GET /api/set?key=이름&amp;value=값</code> (POST 본문도 돼요) → OK<br><code>GET /api/all</code> → 모든 값(JSON)<br><code>GET /api/time</code> → 지금 시각(초)</div></details>
+  <b>서버에 저장된 값</b><table class="vt" id="vsVars"></table>
+  <div class="row"><button class="btn" id="vsAdd">값 추가</button></div>
+  <b>보드에 요청 보내기 (보드가 WiFiServer일 때)</b>
+  <div class="row"><select id="vsBoard" style="flex:1"></select><input type="text" id="vsPath" value="/on" style="width:110px"><button class="btn pri" id="vsGo">보내기</button></div>
+  <pre class="mon" id="vsResp" style="height:90px" data-noi18n></pre>
+  <div class="row"><b>주고받은 기록</b><button class="btn" id="vsClr" style="margin-left:auto">지우기</button></div>
+  <div class="log" id="vsLog" data-noi18n></div>
+</section>`;
+  document.body.appendChild(P);
+  const ai=$('aiBtn');if(ai){const b=document.createElement('button');b.className='tbtn';b.id='rpBtn';b.title='오른쪽 창: AI와 채팅하며 회로 설계 · 아두이노 코드 쓰고 돌리기 · 가상 서버';
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M16.5 8h2M16.5 11h2"/></svg>채팅·코드';ai.after(b);b.onclick=()=>rpOpen(!RP.open);}
+})();
+function rpOpen(on,tab){RP.open=on;store.set('rpOpen',on);if(tab)rpTab(tab);$('rpanel').hidden=!on;document.body.classList.toggle('rpon',on);document.documentElement.style.setProperty('--rpw',RP.w+'px');
+  const b=$('rpBtn');if(b)b.setAttribute('aria-pressed',on);if(on){rpTab(RP.tab);ardSideUI();}setTimeout(()=>dispatchEvent(new Event('resize')),30);}
+function rpTab(t){RP.tab=t;store.set('rpTab',t);document.querySelectorAll('#rpanel .tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));document.querySelectorAll('#rpanel .rpb').forEach(p=>p.hidden=p.dataset.pane!==t);
+  if(t==='code')ardSideUI();if(t==='srv')vsUI();if(t==='chat')chUI();}
+document.querySelectorAll('#rpanel .tab').forEach(b=>b.onclick=()=>rpTab(b.dataset.tab));
+$('rpX').onclick=()=>rpOpen(false);
+{const g=$('rpGrip');g.addEventListener('pointerdown',e=>{e.preventDefault();g.setPointerCapture(e.pointerId);const mv=ev=>{RP.w=Math.max(300,Math.min(Math.min(760,innerWidth-320),innerWidth-ev.clientX));document.documentElement.style.setProperty('--rpw',RP.w+'px');};
+  const up=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);store.set('rpW',RP.w);dispatchEvent(new Event('resize'));};g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);});}
+// [속성]의 [코드 편집] 단추
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ardcode]');if(!b)return;RP.bid=+b.dataset.ardcode;rpOpen(true,'code');ardLoadEd(true);});
+/* ── 코드 창 */
+const ardBoards=()=>S.comps.filter(isArd);
+const ardCur=()=>{const L_=ardBoards();let c=L_.find(x=>x.id===RP.bid);if(!c&&L_.length){c=L_[0];RP.bid=c.id;}return c||null;};
+const ARDDRAFT=new Map();   // 올리기 전 고친 글(보드마다)
+function ardLoadEd(force){const c=ardCur(),ta=$('ardCode');if(!ta)return;if(!c){ta.value='';ta.disabled=true;ardGut();return;}ta.disabled=false;
+  const want=ARDDRAFT.has(c.id)?ARDDRAFT.get(c.id):(c.code||ARDEX.blink[1]);if(force||ta.dataset.bid!==String(c.id)){ta.value=want;ta.dataset.bid=c.id;ardGut();}}
+function ardGut(){const ta=$('ardCode'),g=$('ardGut');const n=(ta.value.match(/\n/g)||[]).length+1,R=ARDRUN.get(+ta.dataset.bid),el=R&&R.err&&R.errLine;
+  let h='';for(let i=1;i<=n;i++)h+=(i===el?'<b>'+i+'</b>':i)+'\n';g.innerHTML=h;g.scrollTop=ta.scrollTop;}
+function ardSideUI(){if(!RP.open)return;const sel=$('ardSel');if(!sel)return;const L_=ardBoards(),c=ardCur();
+  sel.innerHTML=L_.length?L_.map(b=>`<option value="${b.id}"${c&&b.id===c.id?' selected':''}>${esc((LBL.get(b.id)||'U')+' · '+compName(b))}</option>`).join(''):'<option>아두이노 호환 보드가 없어요</option>';sel.disabled=!L_.length;
+  ardLoadEd(false);const R=c&&ARDRUN.get(c.id),st=$('ardSt');let t,cls='';
+  if(!c)t='먼저 부품 고르기 → 아두이노 호환 보드를 놓아요(Nano는 브레드보드에 꽂고, UNO·Mega는 옆에 두고 점퍼선으로 이어요).';
+  else if(!c.code)t='코드를 쓰거나 예제를 고른 뒤 [▶ 시뮬레이션에 올리기]를 누르세요.';
+  else if(R&&R.err){t=`<b>오류${R.errLine?' · '+R.errLine+'번째 줄':''}</b> — ${esc(R.err)}`;cls='bad';}
+  else if(R&&R.on){const w=R.wifiOk?` · Wi-Fi ${R.wifi.st===3?'연결됨 '+R.wifi.ip:R.wifi.st===4?'비밀번호 틀림':R.wifi.st===1?'공유기 못 찾음':'연결 안 됨'}${R.srv?' · 웹 서버 '+R.srv.port+'번 대기':''}`:'';
+    t=`<b>실행 중</b> · ${esc(LBL.get(c.id)||'')}${R.libs.length?' · 라이브러리 '+esc(R.libs.join(', ')):''}${w}${FIRM.R===R?' · <b>실물 보드와 실시간 연결</b>':''}`;cls='ok';}
+  else if(ARDHALT.has(c.id))t='멈춤 — [▶ 시뮬레이션에 올리기]로 다시 돌려요.';
+  else t=S.power?(rt(c).apw?'곧 시작해요…':'보드에 전원이 없어요 — USB를 꽂거나 VIN에 전원을 넣어요.'):'위 [전원] 단추를 켜면 코드가 돌아요.';
+  st.innerHTML=t;st.className='st '+cls;ardGut();if(R)ardMonUI(R,true);else{$('ardMon').textContent='';$('ardLcd').hidden=true;}}
+let ardMonT=0;
+function ardMonUI(R,now){if(!RP.open||RP.tab!=='code'||+$('ardCode').dataset.bid!==R.id)return;if(!now){if(ardMonT)return;ardMonT=setTimeout(()=>{ardMonT=0;ardMonUI(R,true);},80);return;}
+  const m=$('ardMon'),end=m.scrollTop+m.clientHeight>=m.scrollHeight-8;m.textContent=R.ser.replace(/\r/g,'');if(end)m.scrollTop=m.scrollHeight;$('ardBaud').textContent=R.serOn?'· 연결됨':'';if(R.lcd)ardLcdUI(R);}
+function ardLcdUI(R){const el=$('ardLcd');if(!el||+$('ardCode').dataset.bid!==R.id)return;el.hidden=false;el.textContent=R.lcd.buf.map(l=>(l+' '.repeat(R.lcd.cols)).slice(0,R.lcd.cols)).join('\n');el.title='가상 LCD 화면(코드의 LiquidCrystal 출력)';}
+$('ardSel').onchange=()=>{RP.bid=+$('ardSel').value;ardLoadEd(true);ardSideUI();};
+$('ardCode').addEventListener('input',()=>{const id=+$('ardCode').dataset.bid;if(id)ARDDRAFT.set(id,$('ardCode').value);ardGut();});
+$('ardCode').addEventListener('scroll',()=>{$('ardGut').scrollTop=$('ardCode').scrollTop;});
+$('ardCode').addEventListener('keydown',e=>{const ta=e.target;
+  if(e.key==='Tab'){e.preventDefault();const a=ta.selectionStart;ta.setRangeText('  ',a,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'));}
+  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();ardUpload();}
+  else if(e.key==='Enter'){const a=ta.selectionStart,ls=ta.value.lastIndexOf('\n',a-1)+1,ind=/^\s*/.exec(ta.value.slice(ls,a))[0]+(/\{\s*$/.test(ta.value.slice(ls,a))?'  ':'');e.preventDefault();ta.setRangeText('\n'+ind,a,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'));}
+  e.stopPropagation();});
+$('ardEx').onchange=()=>{const k=$('ardEx').value;$('ardEx').value='';if(!k||!ardCur())return;$('ardCode').value=ARDEX[k][1];$('ardCode').dispatchEvent(new Event('input'));toast('예제를 넣었어요 · [▶ 시뮬레이션에 올리기]를 누르세요');};
+function ardUpload(code){const c=ardCur();if(!c){toast('먼저 아두이노 호환 보드를 놓아요');return;}
+  const src=code!=null?code:$('ardCode').value;const b=ardBuild(src,ARD_API);
+  pushHist();c.code=src;ARDDRAFT.delete(c.id);ARDHALT.delete(c.id);
+  const old=ARDRUN.get(c.id);if(old){old.stop();ARDRUN.delete(c.id);}
+  commit(true);ardManage();
+  if(b.err)toast(`코드 오류${b.line?' ('+b.line+'번째 줄)':''}: ${b.err}`);
+  else toast(S.power&&rt(c).apw?'코드를 올렸어요 · 시뮬레이션에서 돌아요':'코드를 올렸어요 · 전원을 켜면 돌아요');
+  if(code!=null){$('ardCode').value=src;$('ardCode').dataset.bid=c.id;}ardSideUI();}
+$('ardUp').onclick=()=>ardUpload();
+$('ardStop').onclick=()=>{const c=ardCur();if(!c)return;ARDHALT.add(c.id);const R=ARDRUN.get(c.id);if(R){R.stop();ARDRUN.delete(c.id);}settle();render();ardSideUI();};
+$('ardIno').onclick=()=>{const c=ardCur();const src=$('ardCode').value||(c&&c.code)||'';saveTextFile(((curName||'sketch').replace(/[^\w가-힣-]+/g,'_')||'sketch')+'.ino',src,'text/plain','아두이노 스케치','.ino');};
+$('ardMonClr').onclick=()=>{const c=ardCur(),R=c&&ARDRUN.get(c.id);if(R)R.ser='';$('ardMon').textContent='';};
+function ardSendIn(){const c=ardCur(),R=c&&ARDRUN.get(c.id);const v=$('ardIn').value;if(!R||!R.on){toast('코드가 돌고 있을 때 보낼 수 있어요');return;}R.inb+=v+$('ardEol').value.replace(/\\n/g,'\n').replace(/\\r/g,'\r');$('ardIn').value='';}
+$('ardSend').onclick=ardSendIn;$('ardIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();ardSendIn();}});
+setInterval(()=>{if(RP.open&&RP.tab==='code'){const c=ardCur(),sel=$('ardSel');if(sel&&sel.options.length!==Math.max(1,ardBoards().length))ardSideUI();}},700);
+/* ── 가상 서버 창 */
+function vsUI(){if(!RP.open||RP.tab!=='srv')return;const T=$('vsVars');if(document.activeElement&&T.contains(document.activeElement)){}else
+  T.innerHTML=Object.entries(VS.vars).map(([k,v])=>`<tr><td style="width:38%"><input type="text" data-k="${esc(k)}" data-f="k" value="${esc(k)}"></td><td><input type="text" data-k="${esc(k)}" data-f="v" value="${esc(v)}"></td><td style="width:28px"><button class="btn" data-del="${esc(k)}" aria-label="지우기">×</button></td></tr>`).join('')||'<tr><td class="mut">값이 없어요</td></tr>';
+  const bs=[...ARDRUN.values()].filter(R=>R.on&&R.srv),sel=$('vsBoard'),cur=sel.value;sel.innerHTML=bs.length?bs.map(R=>`<option value="${R.id}">${esc((LBL.get(R.id)||'보드')+' · '+R.wifi.ip+':'+R.srv.port)}</option>`).join(''):'<option value="">웹 서버를 켠 보드가 없어요</option>';if(cur)sel.value=cur;
+  $('vsLog').innerHTML=VS.log.map(e=>`<div><span class="mut">${esc(e.t)}</span> ${esc(e.from||'')} → <b>${esc(e.line)}</b> <span class="mut">[${esc(String(e.st))}]</span> ${esc(String(e.out||'').slice(0,120))}</div>`).join('')||'<div class="mut">아직 주고받은 것이 없어요</div>';}
+VS.ui=()=>{clearTimeout(VS.uit);VS.uit=setTimeout(vsUI,60);};
+$('vsVars').addEventListener('change',e=>{const i=e.target;if(!i.dataset||!i.dataset.f)return;const k=i.dataset.k;
+  if(i.dataset.f==='v')VS.vars[k]=i.value;else{const nk=i.value.trim();if(nk&&nk!==k){VS.vars[nk]=VS.vars[k];delete VS.vars[k];}}vsSave();vsUI();});
+$('vsVars').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;delete VS.vars[b.dataset.del];vsSave();vsUI();});
+$('vsAdd').onclick=()=>{let n=1;while(('key'+n) in VS.vars)n++;VS.vars['key'+n]='';vsSave();vsUI();};
+$('vsClr').onclick=()=>{VS.log.length=0;vsUI();};
+$('vsGo').onclick=()=>{const R=ARDRUN.get(+$('vsBoard').value);if(!R||!R.srv){toast('먼저 WiFiServer를 begin()한 Wi-Fi 보드 코드를 돌려요');return;}
+  const path=$('vsPath').value.trim()||'/';const req=`GET ${path} HTTP/1.1\r\nHost: ${R.wifi.ip}\r\nConnection: close\r\n\r\n`;$('vsResp').textContent='보냈어요… 보드의 답을 기다려요';
+  let done=false;const to=setTimeout(()=>{if(!done)$('vsResp').textContent='5초 안에 답이 없어요 — 코드가 server.available()로 받아 client.stop()까지 하는지 확인해요';},5000);
+  R.srv.q.push({req,reply:tx=>{done=true;clearTimeout(to);$('vsResp').textContent=tx||'(빈 답)';vsLog({from:'서버 창 → '+(LBL.get(R.id)||'보드'),line:'GET '+path,st:/^HTTP\/1\.\d (\d+)/.exec(tx||'')?.[1]||'—',out:(tx||'').split(/\r?\n\r?\n/).slice(1).join('\n')});}});};
+$('vsPath').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('vsGo').click();});
+/* ── AI 채팅 */
+const CH={log:(()=>{const v=store.get('chatLog',[]);return Array.isArray(v)?v.slice(-40):[];})(),ctl:null};
+const chSave=()=>store.set('chatLog',CH.log.slice(-40));
+const CH_SYS=()=>`너는 "브레드보드 CAD" 안에서 사용자와 채팅하며 전자 회로를 함께 설계하는 도우미야. 사용자의 말투에 맞춰 짧고 쉬운 말로 답해(한국어면 ~해요체).
+- 회로를 새로 만들거나 고칠 때는 아래 안내서의 형식으로 **회로 전체**를 코드 블록 하나에 넣어 줘. 앱이 그 블록을 읽어 보드에 바로 놓아. 회로를 바꿀 필요가 없는 질문(설명·계산 등)에는 회로 블록을 넣지 마.
+- 아두이노 호환 보드에 넣을 프로그램은 \`\`\`cpp 블록 하나에 스케치 전체(setup·loop)를 줘. 앱이 보드에 올려 시뮬레이션해. 지원: pinMode·digitalWrite·digitalRead·analogWrite(PWM 핀)·analogRead·millis·delay·Serial(시리얼 모니터)·Servo·LiquidCrystal(가상 화면)·attachInterrupt, Wi-Fi 보드는 WiFi.begin("CAD-WiFi","12345678")로 가상 공유기에 붙고 WiFiClient로 가상 서버 192.168.0.10:80(GET /api/get?key= · /api/set?key=&value= · /api/all)과 주고받거나 WiFiServer로 요청을 받아. 포인터·클래스 정의·템플릿 같은 어려운 C++는 쓰지 마.
+- 부품 값(저항 등)과 핀 번호를 회로와 코드에서 똑같이 맞춰.
+
+--- 안내서 ---
+${GUIDE_MD()}`;
+function chCtx(){const parts=[],cur=aiBoardText();if(cur)parts.push('지금 브레드보드 회로:\n```\n'+cur+'\n```');const c=ardCur();if(c&&c.code)parts.push(`지금 ${LBL.get(c.id)||'보드'}에 올린 코드:\n\`\`\`cpp\n${c.code}\n\`\`\``);
+  return parts.length?'\n\n(참고 — 지금 상태)\n'+parts.join('\n\n'):'';}
+function chUI(){const L_=$('chLog');if(!L_)return;
+  L_.innerHTML=CH.log.length?CH.log.map((m,i)=>m.role==='user'?`<div class="msg u">${esc(m.content)}</div>`:`<div class="msg a">${mdHtml(m.content||'')}${m.tag?`<div class="tag">${esc(m.tag)}</div>`:''}</div>`).join('')
+    :'<div class="mut">무엇을 만들고 싶은지 말해 보세요. 예: “버튼을 누르면 부저가 울리는 회로”, “지금 회로에서 LED가 왜 안 켜져?”, “Wi-Fi 보드로 온도를 서버에 올리는 코드”. 지금 보드의 회로와 코드를 함께 보내서, AI가 그것을 바탕으로 고쳐 줘요.</div>';
+  L_.scrollTop=L_.scrollHeight;chConnUI();}
+function chConnUI(){const el=$('chConn');if(!el)return;$('chModel').value=store.get('aiModel','claude-opus-5-5');if(document.activeElement!==$('chKey'))$('chKey').value=aiKey();
+  let t,cls='';if(AI.sample){t='Claude에 바로 연결됐어요 (지금 보는 Claude 계정 · 키 필요 없음)';cls='ok';}else if(aiKey()){t='내 API 키로 연결해요 · '+$('chModel').selectedOptions[0].textContent;cls='ok';}
+  else if(!AI.ready)t='AI 연결을 확인하고 있어요…';else{t='아직 연결 안 됨 · 아래 [AI 연결 설정]에 Anthropic API 키를 넣어 주세요';cls='bad';$('chKeyBox').open=true;}el.textContent=aiT(t);el.className='st '+cls;}
+$('chKeySave').onclick=()=>{const k=$('chKey').value.trim();if(!/^sk-ant-/.test(k)){$('chMsg').textContent='API 키는 sk-ant- 로 시작해요';return;}store.set('aiKey',k);store.set('aiModel',$('chModel').value);$('chKeyBox').open=false;chConnUI();if(typeof aiConnUI==='function')aiConnUI();$('chMsg').textContent='키를 이 브라우저에 저장했어요';};
+$('chKeyDel').onclick=()=>{try{localStorage.removeItem(KEY+'.aiKey');}catch(_){}$('chKey').value='';chConnUI();};
+$('chModel').onchange=()=>{store.set('aiModel',$('chModel').value);chConnUI();};
+$('chClear').onclick=()=>{if(CH.ctl)CH.ctl.abort();CH.log=[];chSave();chUI();};
+$('chIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();chSend();}});
+$('chSend').onclick=()=>chSend();
+async function chViaKey(msgs,signal,onText){if(!AI.sdk)AI.sdk=await import(AI_SDK_URL);const Anthropic=AI.sdk.default;
+  const client=new Anthropic({apiKey:aiKey(),dangerouslyAllowBrowser:true}),model=store.get('aiModel','claude-opus-5-5'),fb=model!=='claude-haiku-5-5';
+  const stream=client.beta.messages.stream({model,max_tokens:32000,thinking:{type:'adaptive'},output_config:{effort:'medium'},...(fb?{betas:['server-side-fallback-2026-07-01'],fallbacks:'default'}:{}),
+    system:[{type:'text',text:CH_SYS(),cache_control:{type:'ephemeral'}}],messages:msgs},{signal});
+  let acc='';stream.on('text',d=>{acc+=d;onText(acc);});const msg=await stream.finalMessage();
+  if(msg.stop_reason==='refusal')throw{code:'refusal'};if(msg.stop_reason==='max_tokens')throw{code:'truncated',text:acc};
+  return msg.content.filter(b=>b.type==='text').map(b=>b.text).join('');}
+async function chSend(text){if(CH.ctl){CH.ctl.abort();return;}const q=(text!=null?text:$('chIn').value).trim();if(!q)return;
+  if(!AI.sample&&!aiKey()){chConnUI();$('chMsg').textContent='AI 연결이 아직 없어요';$('chKeyBox').open=true;return;}
+  $('chIn').value='';CH.log.push({role:'user',content:q});chSave();chUI();
+  const hist=CH.log.slice(-12).map(m=>({role:m.role,content:m.content}));hist[hist.length-1]={role:'user',content:q+chCtx()};
+  while(hist.length&&hist[0].role!=='user')hist.shift();
+  const box=document.createElement('div');box.className='msg a';box.textContent='…';$('chLog').appendChild(box);
+  const ctl=new AbortController();CH.ctl=ctl;$('chSend').textContent=aiT('멈추기');$('chMsg').textContent='';
+  const show=x=>{box.innerHTML=mdHtml(x);const L_=$('chLog');L_.scrollTop=L_.scrollHeight;};let out='';
+  try{if(AI.sample){const inp=hist.map((m,i)=>i===0?{role:'user',content:CH_SYS()+'\n\n--- 대화 ---\n'+m.content}:m);const r=await AI.sample(inp,{onText:({text:x})=>{out=x;show(x);},signal:ctl.signal,modelTier:'complex',cache:false});out=r.text;if(r.truncated)throw{code:'truncated'};}
+    else out=await chViaKey(hist,ctl.signal,x=>{out=x;show(x);});}
+  catch(e){CH.ctl=null;$('chSend').textContent=aiT('보내기');const code=e&&(e.code||e.name);box.remove();
+    $('chMsg').textContent=code==='AbortError'||code==='cancelled'?'멈췄어요':code==='truncated'?'답이 너무 길어 끊겼어요':code==='rate_limited'?'잠깐 뒤에 다시 해 보세요':'AI를 부르지 못했어요: '+((e&&e.message)||code||e);
+    if(out){CH.log.push({role:'assistant',content:out});chSave();chUI();}return;}
+  CH.ctl=null;$('chSend').textContent=aiT('보내기');
+  const tags=chApply(out);CH.log.push({role:'assistant',content:out,tag:tags.join(' · ')});chSave();chUI();}
+// 답에서 회로와 코드를 꺼내 보드에 놓기
+function chApply(text){const tags=[],code=[...String(text).matchAll(/```(?:cpp|c\+\+|ino|arduino|c)\s*\n([\s\S]*?)```/gi)].map(m=>m[1]);
+  const rest=String(text).replace(/```(?:cpp|c\+\+|ino|arduino|c)\s*\n[\s\S]*?```/gi,'');
+  if($('chAutoC').checked){const pl=pickPayload(rest);const ok=pl.json?Array.isArray(pl.json.comps)||!!(pl.json.parts):parseSpec(pl.text||'').parts.length>0;
+    if(ok&&/```/.test(rest)){$('impText').value=pl.json?JSON.stringify(pl.json,null,1):pl.text;try{runImport();tags.push('회로를 보드에 놓았어요 (Ctrl+Z로 되돌리기)');}catch(e){tags.push('회로를 놓지 못했어요: '+e.message);}}}
+  if(code.length&&$('chAutoK').checked){const c=ardCur();if(c){ardUpload(code[code.length-1]);tags.push(`코드를 ${LBL.get(c.id)||'보드'}에 올렸어요`);}else tags.push('코드를 올릴 아두이노 호환 보드가 없어요');}
+  return tags;}
+setTimeout(()=>{chConnUI();},1500);setTimeout(()=>{chConnUI();},12500);
+/* ── 실물 보드 ① 실시간 연결(Firmata): 시뮬레이션에서 도는 코드의 핀 출력을 USB로 실물 보드에 보내고, 입력은 실물에서 읽는다 */
+const FIRM={port:null,R:null,w:null,dig:new Map(),ana:new Map(),sent:new Map(),modes:new Map(),rep:new Set()};
+const realMsg=t=>{const e=$('realMsg');if(e)e.innerHTML=t;};
+const serialOk=()=>{if(!('serial' in navigator)){realMsg('이 브라우저는 USB 시리얼(Web Serial)을 쓸 수 없어요 — 컴퓨터의 크롬·엣지에서 깃허브 페이지 주소로 열어 주세요.');return false;}
+  if(inFrame()){realMsg('Claude 앱 미리보기 틀 안에서는 USB 장치에 닿을 수 없어요 — 깃허브 페이지 주소를 크롬·엣지에서 열어 주세요.');}return true;};
+async function firmWrite(bytes){if(FIRM.w)try{await FIRM.w.write(new Uint8Array(bytes));}catch(_){}}
+function firmMode(R,p,m){if(FIRM.R!==R)return;const md=m===1?1:m===2?11:0;FIRM.modes.set(p,md);firmWrite([0xF4,p,md]);if(md!==1){const port=p>>3;if(!FIRM.rep.has(port)){FIRM.rep.add(port);firmWrite([0xD0|port,1]);}}}
+function firmSync(R){if(FIRM.R!==R)return;for(const [p,o] of R.out){const key=JSON.stringify(o);if(FIRM.sent.get(p)===key)continue;FIRM.sent.set(p,key);
+    if(o.srv!=null){if(FIRM.modes.get(p)!==4){FIRM.modes.set(p,4);firmWrite([0xF4,p,4]);}const a=Math.round((o.srv-.05)/.05*180);firmWrite([0xE0|(p&15),a&127,a>>7]);}
+    else if(o.d!=null){if(FIRM.modes.get(p)!==3){FIRM.modes.set(p,3);firmWrite([0xF4,p,3]);}const v=Math.round(o.d*255);firmWrite([0xE0|(p&15),v&127,v>>7]);}
+    else firmWrite([0xF5,p,o.v?1:0]);}}
+function firmRead(R,p){if(FIRM.R!==R||!FIRM.port)return null;return FIRM.dig.has(p)?FIRM.dig.get(p):null;}
+function firmARead(R,ch){if(FIRM.R!==R||!FIRM.port)return null;if(!FIRM.rep.has('a'+ch)){FIRM.rep.add('a'+ch);firmWrite([0xF4,R.Aoff+ch,2]);firmWrite([0xC0|ch,1]);}return FIRM.ana.has(ch)?FIRM.ana.get(ch):null;}
+function firmParse(buf){const out=[];let i=0;while(i<buf.length){const b=buf[i];
+    if(b===0xF0){const e=buf.indexOf(0xF7,i);if(e<0)break;i=e+1;continue;}
+    if((b&0xF0)===0x90||(b&0xF0)===0xE0||b===0xF9){if(i+2>=buf.length)break;out.push([b,buf[i+1],buf[i+2]]);i+=3;continue;}i++;}
+  return{msgs:out,rest:buf.slice(i)};}
+async function firmConnect(){if(FIRM.port){await firmClose();return;}if(!serialOk())return;const c=ardCur(),R=c&&ARDRUN.get(c.id);if(!R||!R.on){realMsg('먼저 이 보드의 코드를 시뮬레이션에서 돌려 주세요(전원 켜기 + [▶ 올리기]).');return;}
+  let port;try{port=await navigator.serial.requestPort();}catch(e){realMsg('포트를 고르지 않았어요.');return;}
+  try{await port.open({baudRate:57600});}catch(e){realMsg('포트를 열지 못했어요: '+esc(e.message)+' (아두이노 IDE의 시리얼 모니터가 열려 있으면 닫아요)');return;}
+  FIRM.port=port;FIRM.R=R;FIRM.w=port.writable.getWriter();FIRM.sent.clear();FIRM.modes.clear();FIRM.rep.clear();FIRM.dig.clear();FIRM.ana.clear();$('firmBtn').textContent='실시간 연결 끊기';
+  realMsg('보드가 다시 시작하는 동안 2초 기다려요…');
+  (async()=>{let buf=[];const rd=port.readable.getReader();FIRM.rd=rd;try{for(;;){const {value,done}=await rd.read();if(done)break;buf=buf.concat([...value]);const r=firmParse(buf);buf=r.rest;
+      for(const [b,l,h] of r.msgs){if((b&0xF0)===0x90){const port_=b&15,v=l|(h<<7);for(let k=0;k<8;k++)FIRM.dig.set(port_*8+k,(v>>k)&1);}else if((b&0xF0)===0xE0)FIRM.ana.set(b&15,l|(h<<7));else if(b===0xF9)realMsg(`실물 보드와 이어졌어요 (Firmata ${l}.${h}) · 코드의 핀 출력이 실물 보드로 가고, digitalRead·analogRead는 실물 값을 읽어요.`);}}}catch(_){}})();
+  await new Promise(r=>setTimeout(r,2000));await firmWrite([0xF9]);for(const [p,m] of R.mode)firmMode(R,p,m==='out'?1:m==='pu'?2:0);firmSync(R);ardSideUI();}
+async function firmClose(){const p=FIRM.port;FIRM.port=null;FIRM.R=null;try{FIRM.rd&&await FIRM.rd.cancel();}catch(_){}try{FIRM.w&&FIRM.w.releaseLock();}catch(_){}try{await p.close();}catch(_){}FIRM.w=null;$('firmBtn').textContent='실시간 연결 (Firmata)';realMsg('실시간 연결을 끊었어요.');ardSideUI();}
+$('firmBtn').onclick=firmConnect;
+/* ── 실물 보드 ② .hex 올리기: 인텔 HEX → STK500(옵티부트 부트로더) 쪽마다 128바이트 */
+function hexParse(txt){const mem=new Uint8Array(256*1024).fill(0xFF);let base=0,max=0;
+  for(const raw of String(txt).split(/\r?\n/)){const l=raw.trim();if(!l)continue;if(l[0]!==':')throw new Error('인텔 HEX 형식이 아니에요');
+    const b=l.slice(1).match(/../g).map(h=>parseInt(h,16)),n=b[0],addr=(b[1]<<8)|b[2],type=b[3],sum=b.reduce((a,x)=>a+x,0)&255;if(sum!==0)throw new Error('HEX 줄의 검사합이 맞지 않아요');
+    if(type===0){for(let i=0;i<n;i++)mem[base+addr+i]=b[4+i];max=Math.max(max,base+addr+n);}else if(type===1)break;else if(type===2)base=((b[4]<<8)|b[5])<<4;else if(type===4)base=((b[4]<<8)|b[5])<<16;}
+  return mem.slice(0,max);}
+async function stkUpload(port,hexText,log=()=>{},opt={}){const data=hexParse(hexText),PG=opt.page||128;if(!data.length)throw new Error('HEX에 데이터가 없어요');if(data.length>(opt.max||32256))throw new Error(`프로그램이 너무 커요 (${data.length}바이트)`);
+  let rd=null,w=null,buf=[];const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const recv=async(n,ms=400)=>{const end=Date.now()+ms;while(buf.length<n){const left=end-Date.now();if(left<=0)break;const r=await Promise.race([rd.read(),sleep(left).then(()=>null)]);if(r&&r.value)buf.push(...r.value);if(r&&r.done)break;}
+    const out=buf.slice(0,n);buf=buf.slice(n);return out;};
+  const cmd=async(bytes,extra=0,ms)=>{buf=[];await w.write(new Uint8Array(bytes));const r=await recv(2+extra,ms);if(r[0]!==0x14||r[r.length-1]!==0x10)throw new Error('보드 응답이 이상해요');return r.slice(1,1+extra);};
+  for(const baud of opt.bauds||[115200,57600]){log(`${baud}bps로 부트로더를 불러요…`);
+    try{await port.open({baudRate:baud});}catch(e){throw new Error('포트를 열지 못했어요: '+e.message);}
+    rd=port.readable.getReader();w=port.writable.getWriter();
+    try{await port.setSignals({dataTerminalReady:false,requestToSend:false});await sleep(opt.rst||120);await port.setSignals({dataTerminalReady:true,requestToSend:true});await sleep(opt.boot||60);
+      let ok=false;for(let i=0;i<8&&!ok;i++){buf=[];await w.write(new Uint8Array([0x30,0x20]));const r=await recv(2,250);ok=r[0]===0x14&&r[1]===0x10;}
+      if(!ok)throw{sync:1};
+      await cmd([0x50,0x20]);log(`부트로더와 이어졌어요 · ${data.length}바이트 쓰는 중`);
+      for(let a=0;a<data.length;a+=PG){const pg=Array.from(data.slice(a,a+PG));while(pg.length<PG)pg.push(0xFF);const wa=a>>1;
+        await cmd([0x55,wa&255,wa>>8,0x20]);await cmd([0x64,PG>>8,PG&255,0x46,...pg,0x20],0,1500);log(`쓰는 중 ${Math.min(100,Math.round((a+PG)/data.length*100))}%`);}
+      for(let a=0;a<data.length;a+=PG){const wa=a>>1;await cmd([0x55,wa&255,wa>>8,0x20]);const got=await cmd([0x74,PG>>8,PG&255,0x46,0x20],PG,1500);
+        for(let i=0;i<PG&&a+i<data.length;i++)if(got[i]!==data[a+i])throw new Error(`확인 실패: ${a+i}번 바이트가 달라요`);}
+      await cmd([0x51,0x20]);log('다 올렸어요 · 보드가 새 프로그램으로 다시 시작해요');return{ok:true,bytes:data.length,baud};}
+    catch(e){if(!(e&&e.sync))throw e;log(`${baud}bps에서 부트로더가 답하지 않았어요`);}
+    finally{try{rd.releaseLock();}catch(_){}try{w.releaseLock();}catch(_){}try{await port.close();}catch(_){}}}
+  throw new Error('부트로더가 답하지 않았어요 — 보드 종류(UNO R3형·8비트 Nano)와 포트를 확인하고, 실시간 연결을 끊은 뒤 다시 해 보세요');}
+$('hexBtn').onclick=()=>{if(serialOk())$('hexFile').click();};
+$('hexFile').onchange=async()=>{const f=$('hexFile').files[0];$('hexFile').value='';if(!f)return;const c=ardCur();
+  if(c&&!/^(auno3|ano)$/.test(c.t==='px'?c.kind:c.t))realMsg('주의: .hex 바로 올리기는 UNO R3형·8비트 Nano(옵티부트)용이에요. 다른 보드는 아두이노 IDE로 올려 주세요.');
+  if(FIRM.port)await firmClose();let port;try{port=await navigator.serial.requestPort();}catch(_){realMsg('포트를 고르지 않았어요.');return;}
+  try{const txt=await f.text();const r=await stkUpload(port,txt,m=>realMsg(esc(m)));realMsg(`<b>올렸어요</b> · ${r.bytes}바이트 (${r.baud}bps)`);toast('실물 보드에 .hex를 올렸어요');}catch(e){realMsg('<b>올리지 못했어요</b> — '+esc(e.message||String(e)));}};
+if(RP.open)setTimeout(()=>rpOpen(true),0);
 </script>
 </body>
 </html>

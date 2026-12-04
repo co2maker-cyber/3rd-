@@ -5,6 +5,9 @@
 - 보류 중 큰 일: 계측기 3D 모델링(psu·bat·fg·osc·spa·dmm)
 
 ## 현황
+- **2026-12-04 (49~53차)**: 회로도·PCB 신호 흐름 애니메이션, 슬로우 배속 직접 조절, 오실로스코프 Hz·주기·듀티, **아두이노 코드 실행 + 실물 보드 + Wi-Fi 가상 서버 + 오른쪽 AI 채팅 창**
+  - 아두이노: index.html 맨 끝 `<script>` = `ardCompile`(스케치→JS, 줄 수 보존, await·`__y` 넣기) · `ardRuntime`(보드별 실행기, `ARDRUN` id→R, 출력은 `ardDrive` 끝의 `R.drive`, PWM·서보는 `ARDNETPWM` 줄→{d|srv}) · `ardManage`(250ms, 전원·코드 따라 시작/멈춤) · `VS`(가상 공유기 CAD-WiFi/12345678, 서버 192.168.0.10) · `RP`(오른쪽 창 #rpanel, 탭 chat/code/srv) · `FIRM`(Firmata 실시간) · `stkUpload`(STK500 .hex)
+  - 코드는 보드 부품의 `c.code`에 저장(FILE-FORMAT.md에 적음). 시험 `tests/ui/ard-code.js`
 - 작업 브랜치 `ccr-957126bc-kqjtgb` = main = `520b9c7`. 아티팩트 v105 = 같은 판. 작업 트리 깨끗(이 메모 커밋 제외)
 - `APP_VER='2026-12-03 · 예제 ⑪ 555 → 74LS193 업/다운(푸시 버튼) → 7세그 숫자 0~15'`
 ✓ 예제 ⑪ `cnt555`(옵션은 ⑦ ls90 바로 아래, 코드 = `Object.assign(EXAMPLES,ICEX);` 바로 뒤 `EXAMPLES.cnt555`, `ledKit(3)` 보드 3장)
