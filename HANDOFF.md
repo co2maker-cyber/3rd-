@@ -1,11 +1,12 @@
-# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-04, 49~54차)
+# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-05, 49~55차)
 
 ## 목표
 - `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML, 약 1.33만 줄): 브레드보드+회로도+PCB 편집·시뮬레이터. 사용자 요청마다 기능 추가
 
 ## 현황
 - 브랜치 `ccr-957126bc-kqjtgb` = main = `93faf96`. 아티팩트 v116 = 같은 판. 작업 트리 깨끗(이 메모 커밋 제외)
-- `APP_VER='2026-12-04 · 계측기 3D 모델(전원·건전지·함수 발생기·오실로스코프·스펙트럼 분석기·멀티미터)'`
+- `APP_VER='2026-12-05 · 3D에서 계측기를 누르면 값 바꾸는 창'`
+✓ 55차 3D 계측기 누르기: `v3Pick`이 `V3.hit`(맞은 점) 저장 → pointerup에서 `v3InstKey(c,pt)`(compSVGr의 data-ied 칸 중 안/가장 가까운 칸) → `openInstPop`. 값 창 열려 있으면 3D Esc 처리 건너뜀
 ✓ 54차 계측기 3D(`v3InstModel`, v3Leads 바로 위): 계측기별 텍스처(2D instSVG만, 200ms마다 바뀌면 다시 그림), 위 보는 면 UV=평면 자리(`uvP`), 둥근 판 `slab`(Extrude, 구멍 가능). 높이 `V3I`, 바닥 `v3InstBase`(보드와 안 겹치면 −60), 단자 높이 `v3InstJack`→`V3.termY`, 화면·키·노브 자리 `v3InstScreens/Keys/Knobs`(2D 좌표 그대로). 공용 `v3SvgCv(B,inner,k)`(v3Texture도 사용, `V3.css` 캐시). 시험 `tests/ui/inst3d.js`
 ✓ 회로도 신호 흐름(`schFlowScan`·`SFL`, 버튼 #sFlow) · PCB 신호 흐름+연속 애니메이션(`pcbFlowRun`·`PFL`, #pFlow, 50ms interval)
 ✓ 슬로우 배속 직접 조절: `SLOW.rate`(store 'slowRate', 0.01~1/1.1), `.srate` 로그 슬라이더+`.srateN` 숫자칸, O키
@@ -44,7 +45,7 @@
 ## 다음 할 일
 1. 사용자 다음 요청 대기
 2. 사용자가 원하면: 실물 보드로 Firmata·.hex 확인 안내, 채팅에서 실제 AI 답 확인
-3. 계측기 3D 다듬기 후보: 3D에서 계측기 눌러 앞판 값 창 열기, 세워 놓기(앞판 정면) 선택
+3. 계측기 3D 다듬기 후보: 세워 놓기(앞판 정면) 선택
 
 ## 참조
 - 파일: /home/user/3rd-/breadboard/index.html — 앱 전체

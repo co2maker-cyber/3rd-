@@ -34,6 +34,18 @@ const re=await p.evaluate(async id=>{const c=compById(id);let g=null;V3.root.chi
 T('전압을 바꾸면 3D 앞판(화면 숫자)도 다시 그림',re[1]>re[0],JSON.stringify(re));
 // 누르면 그 계측기를 고름
 T('계측기 모델을 누르면 그 계측기가 골라짐',await p.evaluate(id=>{let g=null;V3.root.children.forEach(o=>{if(o.userData.id===id)g=o;});let m=null;g.traverse(o=>{if(!m&&o.isMesh)m=o;});let q=m;while(q&&q.userData.id==null)q=q.parent;return q&&q.userData.id===id;},ids.osc));
+// 3D에서 계측기를 누르면 그 자리의 값 바꾸는 창(2D 앞판 창과 같은 것)
+const clk=async(id,dx,dy)=>{const pt=await p.evaluate(([id,dx,dy])=>{const c=compById(id),o=V3.toW(c.x+dx,c.y+dy),top=v3InstBase(c)+V3I[c.t].H+.5;V3.th=0;V3.ph=.05;V3.tg={x:o.x,y:top,z:o.z};V3.dist=600;v3Cam();V3.R.render(V3.scene,V3.cam);const v=new THREE.Vector3(o.x,top,o.z).project(V3.cam),r=$('v3Cv').getBoundingClientRect();
+  return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height};},[id,dx,dy]);await p.mouse.click(pt.x,pt.y);await p.waitForTimeout(300);
+  return p.evaluate(()=>({open:!!$('valPop'),key:typeof IPST!=='undefined'&&IPST?IPST.key:null,title:$('valPop')?$('valPop').querySelector('.iph').textContent:''}));};
+await p.evaluate(()=>{v3View('top');V3.dist*=.8;v3Cam();});await p.waitForTimeout(300);
+const k1=await clk(ids.psu,82,34+38+17);T('3D: 파워 서플라이 CH2 화면을 누르면 CH2 값 창',k1.open&&k1.key==='psu:1',JSON.stringify(k1));
+await p.keyboard.press('Escape');await p.waitForTimeout(200);T('Esc는 값 창만 닫고 3D는 그대로',await p.evaluate(()=>!$('valPop')&&V3.on));
+const k2=await clk(ids.osc,100,110);T('3D: 오실로스코프 화면을 누르면 시간/칸 창',k2.open&&k2.key==='osc:t',JSON.stringify(k2));
+await p.mouse.click(5,300);await p.waitForTimeout(200);
+const k3=await clk(ids.fg,200,20);T('3D: 화면 밖(케이스)을 눌러도 가장 가까운 값 창',k3.open,JSON.stringify(k3));
+await p.evaluate(()=>closeValPop());
+const k4=await p.evaluate(id=>v3InstKey(compById(id),null),ids.psu);T('3D: 누른 자리 없으면 창 안 엶',k4===null);
 // 화면 사진
 await p.evaluate(()=>{V3.th=-.35;V3.ph=.75;V3.tg={x:0,y:0,z:200};V3.dist*=.62;v3Cam();});await p.waitForTimeout(600);
 await p.locator('#v3Cv').screenshot({path:require('path').join(process.env.SHOT_DIR||'/tmp','inst3d.png')});

@@ -7288,7 +7288,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-04 · 계측기 3D 모델(전원·건전지·함수 발생기·오실로스코프·스펙트럼 분석기·멀티미터)';
+const APP_VER='2026-12-05 · 3D에서 계측기를 누르면 값 바꾸는 창';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -12417,7 +12417,10 @@ async function v3Open(){if(!S.boards.length&&!S.comps.length){toast(t_('보드�
 function v3Close(){V3.on=false;cancelAnimationFrame(V3.raf);$('v3Dlg').hidden=true;$('v3B').setAttribute('aria-pressed','false');try{store.set('v3on',false);}catch(e){}}
 /* 3D에서 부품 누르기: 버튼은 누르는 동안 눌림, 스위치는 켜고 끄기, 가변저항·택트 같은 탭 부품은 2D와 같은 동작, 그리고 그 부품을 골라 [속성]에 보여 줌 */
 function v3Pick(e){const cv=$('v3Cv'),r=cv.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(m,V3.cam);
-  for(const it of rc.intersectObject(V3.root,true)){let o=it.object;while(o&&o.userData.id==null)o=o.parent;if(!o)continue;const c=compById(o.userData.id);if(c&&c.t!=='wire')return c;}return null;}
+  for(const it of rc.intersectObject(V3.root,true)){let o=it.object;while(o&&o.userData.id==null)o=o.parent;if(!o)continue;const c=compById(o.userData.id);if(c&&c.t!=='wire'){V3.hit=it.point.clone();return c;}}return null;}
+/* 3D에서 누른 계측기 자리 → 2D 그림의 값 바꾸는 칸(data-ied). 칸 안이면 그 칸, 아니면(케이스·단자·노브) 가장 가까운 칸 */
+function v3InstKey(c,pt){if(!INST.has(c.t)||ARDX[c.t]||!pt||!V3.toW)return null;const o=V3.toW(0,0),px=pt.x-o.x,py=pt.z-o.z;let s='';try{s=compSVGr(c,simNow());}catch(e){return null;}
+  let best=null,bd=1e9;for(const m of s.matchAll(/data-ied="([^"]+)" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)){const [x,y,w,h]=m.slice(2).map(Number),dx=Math.max(x-px,0,px-x-w),dy=Math.max(y-py,0,py-y-h),d=Math.hypot(dx,dy)-(dx||dy?0:1/(w*h));if(d<bd){bd=d;best=m[1];}}return best;}
 function v3Press(c,down){if(c.t==='btn'){rt(c).pressed=down;settle();render();return true;}if(!down)return false;
   if(c.t==='sw'){pushHist();c.on=!c.on;commit(true);return true;}
   if(c.t==='px'){const d=PX[c.kind];if(d.tap){pushHist();d.tap(c,0);commit(true);return true;}}return false;}
@@ -12428,18 +12431,18 @@ function v3Events(cv){const P=V3.pts;
     const f=new THREE.Vector3(-Math.sin(V3.th),0,-Math.cos(V3.th));V3.tg.x+=(-r.x*dx+f.x*dy)*s;V3.tg.z+=(-r.z*dx+f.z*dy)*s;v3Cam();};
   cv.addEventListener('contextmenu',e=>e.preventDefault());
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});V3.drag={btn:e.button,shift:e.shiftKey,x:e.clientX,y:e.clientY,moved:false};
-    if(e.button===0&&P.size===1){const c=v3Pick(e);V3.drag.c=c;if(c&&c.t==='btn'){v3Press(c,true);V3.drag.hold=c;}}});
+    if(e.button===0&&P.size===1){const c=v3Pick(e);V3.drag.c=c;V3.drag.hit=c?V3.hit:null;if(c&&c.t==='btn'){v3Press(c,true);V3.drag.hold=c;}}});
   cv.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o.x,dy=e.clientY-o.y;
     if(P.size>=2){const [a,b]=[...P.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);o.x=e.clientX;o.y=e.clientY;const [a2,b2]=[...P.values()],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);
       if(d0>0&&d1>0){V3.dist=Math.max(60,Math.min(40000,V3.dist*d0/d1));}pan(dx/2,dy/2);return;}
     o.x=e.clientX;o.y=e.clientY;if(V3.drag&&Math.hypot(e.clientX-V3.drag.x,e.clientY-V3.drag.y)>4)V3.drag.moved=true;if(V3.drag&&V3.drag.hold)return;if(V3.drag&&(V3.drag.btn===2||V3.drag.btn===1||V3.drag.shift))pan(dx,dy);else{V3.th-=dx*.006;V3.ph=Math.max(.05,Math.min(1.55,V3.ph-dy*.006));v3Cam();}});
-  const up=e=>{P.delete(e.pointerId);const d=V3.drag;if(d&&d.hold){v3Press(d.hold,false);}else if(d&&!d.moved&&d.c&&e.type==='pointerup'){v3Press(d.c,true);setSelIds([d.c.id]);renderInfo();}if(!P.size)V3.drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  const up=e=>{P.delete(e.pointerId);const d=V3.drag;if(d&&d.hold){v3Press(d.hold,false);}else if(d&&!d.moved&&d.c&&e.type==='pointerup'){v3Press(d.c,true);setSelIds([d.c.id]);renderInfo();const ik=v3InstKey(d.c,d.hit);if(ik)openInstPop(d.c,ik,e.clientX,e.clientY);}if(!P.size)V3.drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();V3.dist=Math.max(60,Math.min(40000,V3.dist*Math.exp(e.deltaY*.0012)));v3Cam();},{passive:false});}
 $('v3B').onclick=()=>V3.on?v3Close():v3Open();$('v3X').onclick=v3Close;$('v3Top').onclick=()=>v3View('top');$('v3Iso').onclick=()=>v3View('iso');$('v3Side').onclick=()=>v3View('side');
 $('v3Re').onclick=()=>{if(V3.on)v3Build();};
 $('v3Parts').onchange=e=>{V3.parts=e.target.checked;if(V3.on)v3Build();};$('v3Lift').onchange=e=>{V3.lift=e.target.checked;if(V3.on)v3Build();};
 $('v3Png').onclick=()=>{if(!V3.R)return;V3.R.render(V3.scene,V3.cam);const a=document.createElement('a');a.href=V3.R.domElement.toDataURL('image/png');a.download=(curName||'breadboard')+'-3d.png';a.click();};
-document.addEventListener('keydown',e=>{if(V3.on&&e.key==='Escape'&&!e.target.closest('input:not([type=checkbox]),textarea,select,.modal')&&![...document.querySelectorAll('.modal:not([hidden])')].some(m=>m.offsetParent!==null)){v3Close();e.stopPropagation();}},true);
+document.addEventListener('keydown',e=>{if(V3.on&&e.key==='Escape'&&!$('valPop')&&!e.target.closest('input:not([type=checkbox]),textarea,select,.modal')&&![...document.querySelectorAll('.modal:not([hidden])')].some(m=>m.offsetParent!==null)){v3Close();e.stopPropagation();}},true);
 </script>
 <script>
 'use strict';
