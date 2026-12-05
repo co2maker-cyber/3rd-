@@ -1,11 +1,12 @@
-# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-05, 49~55차)
+# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-05, 49~56차)
 
 ## 목표
 - `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML, 약 1.33만 줄): 브레드보드+회로도+PCB 편집·시뮬레이터. 사용자 요청마다 기능 추가
 
 ## 현황
 - 브랜치 `ccr-957126bc-kqjtgb` = main = `93faf96`. 아티팩트 v116 = 같은 판. 작업 트리 깨끗(이 메모 커밋 제외)
-- `APP_VER='2026-12-05 · 3D에서 계측기를 누르면 값 바꾸는 창'`
+- `APP_VER='2026-12-05 · ⑬ 60진 카운터 예제(555·74LS90·74LS76·74LS08·74LS47)'`
+✓ 56차 예제 ⑬ `cnt60`(EXAMPLES.cnt60, cnt555 아래): 555 1Hz → 08 AND(스위치) → 90 일의 자리 → 76 JK 3개+08 동기식 6진 십의 자리(클럭=QD) → 47×2 → 7세그 2개, 남은 JK=분 LED, RESET 버튼(btnLo → CLR̅ 4개 + 분 JK PRE̅ → AND(Q,Q̅) → 90 R0). 시뮬레이터 JK는 켤 때 떠 있는 클럭(HIGH)→LOW를 에지로 봐서 Q=1로 시작 → RESET로 해결(코어 안 고침). 시험 `tests/ui/cnt60.js`(555 C를 4e-7로 줄여 빠르게)
 ✓ 55차 3D 계측기 누르기: `v3Pick`이 `V3.hit`(맞은 점) 저장 → pointerup에서 `v3InstKey(c,pt)`(compSVGr의 data-ied 칸 중 안/가장 가까운 칸) → `openInstPop`. 값 창 열려 있으면 3D Esc 처리 건너뜀
 ✓ 54차 계측기 3D(`v3InstModel`, v3Leads 바로 위): 계측기별 텍스처(2D instSVG만, 200ms마다 바뀌면 다시 그림), 위 보는 면 UV=평면 자리(`uvP`), 둥근 판 `slab`(Extrude, 구멍 가능). 높이 `V3I`, 바닥 `v3InstBase`(보드와 안 겹치면 −60), 단자 높이 `v3InstJack`→`V3.termY`, 화면·키·노브 자리 `v3InstScreens/Keys/Knobs`(2D 좌표 그대로). 공용 `v3SvgCv(B,inner,k)`(v3Texture도 사용, `V3.css` 캐시). 시험 `tests/ui/inst3d.js`
 ✓ 회로도 신호 흐름(`schFlowScan`·`SFL`, 버튼 #sFlow) · PCB 신호 흐름+연속 애니메이션(`pcbFlowRun`·`PFL`, #pFlow, 50ms interval)
