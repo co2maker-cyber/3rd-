@@ -1,4 +1,4 @@
-// ⑭ 00~19 카운터: NE555 발진 AND 스위치(74LS08) → 74LS90 일의 자리 → 74LS48 → 7세그, 74LS76 JK 십의 자리(0·1), RESET 버튼
+// ⑭ 00~19 카운터: NE555 발진 AND 스위치(74LS08) → 74LS90 일의 자리 → 74LS47 → 공통 애노드 7세그, 74LS76 JK 십의 자리(0·1), RESET 버튼
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1400,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+require('path').join(__dirname,'../../index.html'));await p.waitForTimeout(900);
@@ -7,8 +7,8 @@ const out=[],T=(k,ok,m)=>out.push([k,!!ok,m||'']);
 const info=await p.evaluate(()=>{const chips=S.comps.filter(c=>c.t==='ic').map(c=>c.chip).sort();const bad=(SIM.warns||[]).filter(w=>w[0]==='bad'||w[0]==='warn').map(w=>w[1]);
   return{chips,bad,segs:S.comps.filter(c=>c.t==='seg7').map(c=>c.ca),sw:S.comps.filter(c=>c.t==='sw').length,btn:S.comps.filter(c=>c.t==='btn').length,opt:[...$('ex').options].some(o=>o.value==='cnt20')};});
 T('예제 메뉴에 ⑭',info.opt);
-T('칩: 74LS08·74LS48·74LS76·74LS90·NE555 하나씩',JSON.stringify(info.chips)===JSON.stringify(['74LS08','74LS48','74LS76','74LS90','NE555']),JSON.stringify(info.chips));
-T('공통 캐소드 7세그 2개·스위치·버튼',info.segs.length===2&&info.segs.every(x=>!x)&&info.sw===1&&info.btn===1,JSON.stringify(info));
+T('칩: 74LS08·74LS47·74LS76·74LS90·NE555 하나씩',JSON.stringify(info.chips)===JSON.stringify(['74LS08','74LS47','74LS76','74LS90','NE555']),JSON.stringify(info.chips));
+T('공통 애노드 7세그 2개·스위치·버튼',info.segs.length===2&&info.segs.every(x=>x)&&info.sw===1&&info.btn===1,JSON.stringify(info));
 T('NE555 발진 부품: 22µF·0.01µF, 클럭 부품 없음',(await p.evaluate(()=>JSON.stringify([S.comps.filter(c=>c.t==='cap').map(c=>c.farad).sort((a,b)=>a-b),S.comps.filter(c=>c.t==='clk').length])))==='[[1e-8,0.000022],0]');
 T('회로 점검 경고 없음',!info.bad.length,JSON.stringify(info.bad));
 // 십의 자리는 b·c만(1) 또는 꺼짐(0 → 빈칸 ' ')

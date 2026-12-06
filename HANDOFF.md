@@ -1,11 +1,11 @@
-# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-05, 49~58차)
+# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-06, 49~59차)
 
 ## 목표
 - `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML, 약 1.34만 줄): 브레드보드+회로도+PCB 편집·시뮬레이터. 사용자 요청마다 기능 추가
 
 ## 현황
 - 브랜치 `ccr-957126bc-kqjtgb` = main = `1d88cb7`(+ 이 메모 커밋). 아티팩트 v119 = 같은 판
-- `APP_VER='2026-12-05 · ⑭ 00~19 카운터 + NE555 발진(74LS90 하나·74LS76·74LS08·74LS48)'`
+- `APP_VER='2026-12-05 · ⑭ 00~19 카운터 공통 애노드(NE555·74LS90 하나·74LS76·74LS08·74LS47)'`
 ✓ 54차 계측기 3D 모델(`v3InstModel`, `v3Leads` 바로 위): psu·fg·osc·spa 케이스·고무발·통풍구·손잡이·베젤·유리·노브·키·BNC·바나나, dmm 홀스터·돌림 스위치(모드 따라 회전), bat 받침+9V/AA+스냅
   - 계측기별 텍스처 = 2D instSVG만(`compSVGr`), 200ms마다 바뀌면 다시 그림. 위 보는 면 UV = 평면 자리(`uvP`), 둥근 판 `slab`(Extrude, 구멍 가능)
   - 높이 `V3I`, 바닥 `v3InstBase`(보드와 안 겹치면 −60 = 탁자), 단자 높이 `v3InstJack`→`V3.termY`, 자리 `v3InstScreens/Keys/Knobs`(2D 좌표 그대로)
@@ -16,6 +16,7 @@
   - RESET 버튼(`btnLo`) → JK 4개 CLR̅ + 분 JK PRE̅ → Q=Q̅=1 → 08 4번 AND(Q,Q̅) → 90 R01(R02와 묶음)
 ✓ 57차 예제 ⑭ `cnt20`(00~19, 보드 2장, 사용자: 7490은 하나뿐): 클럭 2Hz AND 토글 스위치(08 1번) → 74LS90 일의 자리 → 74LS48 → 공통 캐소드 7세그. 십의 자리 = 76 1번 JK(J=K=1, 클럭 90 QD) → Q로 세그 b·c만(디코더 없음, 0이면 꺼짐). RESET `btnLo` → 1번 CLR̅ + 2번 PRE̅·CLR̅ → 08 4번 AND(Q,Q̅) → 90 R01·R02. 74LS47 안 씀. 시험 `tests/ui/cnt20.js`(11항목). 이전 ⑬ 번역 줄이 메뉴 HTML 안(688줄)에 잘못 들어가 있던 것 번역표(⑫ 다음)로 옮김
 ✓ 58차 ⑭에 NE555 발진 추가(클럭 부품 대신): R1 1k·R2 15k·C 22µF ≈ 2.1Hz, 칩 자리 555=2·08=9·76=19·90=31, 스위치 하단 44열·RESET 상단 46열. 시험은 C를 1.5µF로 줄여 빠르게(약 31Hz)
+✓ 59차 ⑭ 세그먼트 공통 애노드로: 74LS48 → 74LS47(~a~g, LOW로 켬), COM = VCC, 십의 자리 "1"은 76 ~1Q → b·c(330Ω). 74LS48 안 씀
 ✓ 시험: `tests/ui/inst3d.js`(19항목), `tests/ui/cnt60.js`(12항목) 단독 PASS. view3d·inst-pop·pcb3d·lang PASS. README 3D 절·예제 13번, HANDOFF 갱신
 ✗ 미확인: 실물 보드(Firmata·.hex)·실제 AI 채팅 답은 가짜로만 시험
 
