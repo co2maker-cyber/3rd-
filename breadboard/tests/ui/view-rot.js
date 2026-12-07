@@ -42,6 +42,25 @@ T('보드 화면: 끝없이 축소(120번 → 1/1000 아래)',s0<1e-3,s0);
 await p.evaluate(()=>fitView());
 const ss=await p.evaluate(()=>{setVM('sch');for(let i=0;i<80;i++)schZoom(1/1.2);const a=sv.s;setVM('pcb');for(let i=0;i<80;i++)pcbZoom(1/1.2);const b2=pv.s;setVM('bb');return[a,b2];});
 T('회로도·PCB도 축소 한도 없음',ss[0]<0.01&&ss[1]<0.01,JSON.stringify(ss));
+// 회로도·PCB 화면 회전: 도면 ↔ 화면 좌표, 그린 위치, 끌기 방향, 다이얼·키
+for(const [vm,V,SZ,EL,PT,ROT,DIAL] of [['sch','sv','schSize','schSvg','schPt','schRot','srot'],['pcb','pv','pcbSize','pcbSvg','pcbPt','pcbRot','prot']]){
+  await p.evaluate(vm=>{setVM(vm);vm==='sch'?schFit():pcbFit();},vm);await p.waitForTimeout(400);
+  for(const deg of [37,90,211.5]){const r=await p.evaluate(([V,SZ,EL,PT,ROT,deg])=>{const v=eval(V);eval(ROT)(deg);const {w,h}=eval(SZ)(),el=eval(EL)(),R=el.getBoundingClientRect();
+      const P=rvPt(v,w,h,w*.3,h*.4),sc=rvScr(v,w,h,P.x,P.y),q=eval(PT)({clientX:R.left+sc.x,clientY:R.top+sc.y});
+      const G=el.firstElementChild,m=G.getScreenCTM(),pt=el.createSVGPoint();pt.x=P.x;pt.y=P.y;const sp=pt.matrixTransform(m);
+      const vx=v.x,vy=v.y;rvPan(v,vx,vy,30,-20);const s2=rvScr(v,w,h,P.x,P.y);v.x=vx;v.y=vy;
+      return{r:v.r,rt:Math.hypot(sc.x-w*.3,sc.y-h*.4)+Math.hypot(q.x-P.x,q.y-P.y),draw:Math.hypot(sp.x-(R.left+sc.x),sp.y-(R.top+sc.y)),pan:[s2.x-sc.x,s2.y-sc.y],wrap:G.getAttribute('transform')||''};},[V,SZ,EL,PT,ROT,deg]);
+    T(vm+' '+deg+'°: 좌표·그림·끌기 맞음',r.r===deg&&r.rt<1e-6&&r.draw<0.5&&Math.abs(r.pan[0]-30)<.01&&Math.abs(r.pan[1]+20)<.01&&r.wrap.startsWith('rotate('),JSON.stringify(r));}
+  // 돌린 채 확대: 커서 아래 점 고정
+  const zz=await p.evaluate(([V,SZ,vm])=>{const v=eval(V),{w,h}=eval(SZ)(),a=rvPt(v,w,h,120,90);vm==='sch'?schZoom(1.5,120,90):pcbZoom(1.5,120,90);const b2=rvPt(v,w,h,120,90);return Math.hypot(a.x-b2.x,a.y-b2.y);},[V,SZ,vm]);
+  T(vm+': 돌린 채 확대해도 커서 아래 점 고정',zz<1e-6,zz);
+  await p.evaluate(ROT=>eval(ROT)(0),ROT);await p.keyboard.press(']');const k1=await p.evaluate(V=>eval(V).r,V);
+  const db=await p.evaluate(id=>{const r=$(id).getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};},DIAL);
+  await p.mouse.move(db.x+10,db.y);await p.mouse.down();await p.mouse.move(db.x+7,db.y+7,{steps:4});await p.mouse.move(db.x,db.y+10,{steps:4});await p.mouse.up();const k2=await p.evaluate(V=>eval(V).r,V);
+  const lab=await p.evaluate(id=>$(id).textContent,DIAL);await p.click('#'+DIAL);const k3=await p.evaluate(V=>eval(V).r,V);
+  T(vm+': ] 키 15°, 다이얼 끌기 약 +90°, 누르면 0°',k1===15&&Math.abs(k2-105)<6&&lab.includes('°')&&k3===0,JSON.stringify([k1,k2,lab,k3]));
+  await p.evaluate(ROT=>eval(ROT)(0),ROT);}
+await p.evaluate(()=>setVM('bb'));
 const keep=await p.evaluate(()=>localStorage.getItem('bbRot'));T('회전은 기억(다시 열어도 그대로)',keep==='0',keep);
 for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
 console.log(out.every(x=>x[1])&&!errs.length?'view-rot PASS':'view-rot FAIL');await b.close();})();
