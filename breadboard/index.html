@@ -687,6 +687,7 @@ select.ex.lang{max-width:110px;height:28px}
         <option value="hct">⑫ 74HC와 74HCT 입력 문턱 비교: 가변저항으로 입력 전압을 바꾸면 2.0~3.5V에서는 74HCT만 HIGH로 읽어요</option>
         <option value="cnt60">⑬ 60진 카운터 00~59: 555 클럭(약 1초) → 74LS90 일의 자리 + 74LS76·74LS08 십의 자리(0~5) → 74LS47 ×2 → 7세그먼트 2개</option>
         <option value="cnt20">⑭ 00~19 카운터: NE555 발진(약 2Hz) · 시작/정지 스위치 · 74LS08 · 74LS90 일의 자리 + 74LS76 십의 자리 → 74LS47 → 공통 애노드 7세그먼트 2개</option>
+        <option value="trseg">⑮ 트랜지스터로 7세그먼트 켜기: NE555(약 1Hz) → 74LS90 업카운터 0~9 → 74LS48 → NPN 2N3904 ×7 → 공통 애노드 7세그먼트</option>
         <optgroup label="LED · 표시 소자">
         <option value="ledpk">Ⓛ1 낱개 LED 모양 14가지 · 렌즈 4가지 (켜짐·꺼짐 비교)</option>
         <option value="ledfn">Ⓛ2 다색·기능 내장 LED (점멸·양극성·2색·RGB 색 섞기·스마트)</option>
@@ -4529,7 +4530,7 @@ function settle(){
       else if(d.disp==='rgb'){const com=d.ca?'A':'K',rgb=['R','G','B'].map(x=>{const l=d.ca?(v(com)===Hh&&v(x)===L):(v(x)===Hh&&v(com)===L);if(l&&strongPair(x,com))noR=true;return l?1:0;});SIM.disp.set(c.id,{rgb});}
       else if(d.disp==='hex'){const r=rt(c);let seg='';if(r.pw&&r.st&&r.st.v&&!r.st.bl){const b=r.st.v;seg=b.some(x=>x!==L&&x!==Hh)?'g':HEXSEG[b.reduce((n,x,i)=>n|(x===Hh?1<<i:0),0)];}SIM.disp.set(c.id,{seg});}
       if(noR)W_.push(['warn',`${LBL.get(c.id)} ${d.title}에 저항 없이 전압이 바로 걸린 칸이 있어요. 실제로는 그 LED가 탈 수 있으니 칸(색)마다 220Ω~1kΩ 저항을 직렬로 넣으세요.`]);}
-    if(c.t==='seg7'){const v=hs.map(lvAt),on={},act=c.ca?L:Hh,cv=c.ca?Hh:L;const com=v[2]===cv||v[7]===cv;
+    if(c.t==='seg7'){const v=hs.map(i=>{const x=lvAt(i);if(x!==Z)return x;const u=volt.get(netOf[i]);return u==null?x:u>=2.5?Hh:u<=0.8?L:x;}),on={},act=c.ca?L:Hh,cv=c.ca?Hh:L;const com=v[2]===cv||v[7]===cv;
       SEG7PINS.forEach((s,i)=>{if(s!=='COM')on[s]=com&&v[i]===act;});SIM.seg.set(c.id,on);}
     for(let i=w0;i<W_.length;i++)W_[i][2]=c.id;   // 이 부품에서 난 문제: 알림·테두리·[보기]에 쓴다
   }
@@ -7290,7 +7291,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-05 · ⑭ 00~19 카운터 공통 애노드(NE555·74LS90 하나·74LS76·74LS08·74LS47)';
+const APP_VER='2026-12-07 · ⑮ 트랜지스터로 7세그 켜기 업카운터(NE555·74LS90·74LS48·2N3904 ×7)';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -8998,6 +8999,22 @@ EXAMPLES.cnt20=()=>{const K=ledKit(2),T=K.chip('NE555',2,1),G=K.chip('74LS08',9,
   K.vcc(L('COM'));K.link(F('~1Q'),L('b'),330,GRN);K.link(F('~1Q'),L('c'),330,GRN);
   K.vcc(Rg('COM'));for(const sg of 'abcdefg')K.link(D('~'+sg),Rg(sg),330,PUR);K.link(G('1Y'),Rg('dp'),330,YEL);
   return K.fin();};
+/* ⑮ 트랜지스터로 7세그먼트 켜기(0~9 업카운터): NE555 → 74LS90(7490) → 74LS48(7448) → NPN 2N3904 7개 → 공통 애노드 7세그
+   NE555 비안정: R1 1kΩ · R2 33kΩ · C 22µF ≈ 1Hz. 3번 핀 → 74LS90 CKA, QA → CKB로 BCD 0~9(위로 셈)
+   74LS48은 켤 세그먼트를 HIGH로 내보낸다 → 4.7kΩ → NPN 베이스. 트랜지스터가 켜지면 컬렉터가 GND 쪽으로 붙어
+     +5V(COM) → 세그먼트 LED → 330Ω → 컬렉터 → 이미터 → GND 로 전류가 흐른다(낮은 쪽 스위치, 이미터는 GND)
+   7447을 쓰면 트랜지스터 없이 바로 켤 수 있지만, 여기서는 트랜지스터가 큰 전류를 대신 흘려 주는 방식을 보여 준다(큰 표시기·LED도 같은 방법)
+   RESET 버튼(누르면 HIGH, 10kΩ 풀다운) → 74LS90 R01·R02 → 0. R91·R92는 GND */
+EXAMPLES.trseg=()=>{const K=ledKit(2),T=K.chip('NE555',2,1),U=K.chip('74LS90',10,1),D=K.chip('74LS48',22,1),S=K.seg7(2,40,true);
+  for(const [P,n] of [[T,'NE555'],[U,'74LS90'],[D,'74LS48']])K.pwr(P,CHIPS[n]);
+  K.vcc(T('~RESET'));K.vcc(T('DISCH'),1000);K.link(T('DISCH'),T('THRES'),33000);K.link(T('THRES'),T('TRIG'),0,GRN);
+  K.add({t:'cap',pins:[K.hole(T('TRIG')),K.rail(1,'bn',T('TRIG').col)],farad:2.2e-5});K.add({t:'cap',pins:[K.hole(T('CTRL')),K.rail(1,'tn',T('CTRL').col)],farad:1e-8});
+  K.link(T('OUT'),U('CKA'),0,YEL);K.link(U('QA'),U('CKB'),0,ORG);for(const n of ['R91','R92'])K.gnd(U(n));K.link(U('R01'),U('R02'),0,ORG);
+  const rs=K.btn(K.at(1,true,40));K.link(rs,U('R01'),0,PUR);
+  [['QA','A'],['QB','B'],['QC','C'],['QD','D']].forEach(([q,a])=>K.link(U(q),D(a),0,BLU));for(const n of ['~LT','~BI','~RBI'])K.vcc(D(n));
+  K.vcc(S('COM'));
+  'abcdefg'.split('').forEach((sg,i)=>{const Q=K.px('q3904',2,'c',2+i*5);K.gnd(Q(0));K.link(D(sg),Q(1),4700,GRN);K.link(Q(2),S(sg),330,PUR);});
+  return K.fin();};
 // ⑫ 예제: 74HC vs 74HCT 입력 문턱. 가변저항 와이퍼(0~5V)를 74HC04와 74HCT04 입력에 똑같이 넣고, 인버터 두 번(→ 같은 값)으로 LED를 켠다.
 // 74HCT는 2.0V 위면 HIGH(TTL과 같음), 74HC는 3.5V 위여야 HIGH. 그 사이(예: 74LS 출력 HIGH 2.4~3.4V)에서는 74HCT만 확실히 켜진다. 멀티미터로 입력 전압을 본다
 EXAMPLES.hct=()=>{const K=ledKit(1),VR=K.px('pot9',1,'c',3,{pos:.56,taper:'B'});K.gnd(VR(0));K.vcc(VR(2));
@@ -10177,6 +10194,7 @@ AI 회로	AI circuit	AI回路	AI 电路	Circuito IA	ИИ-схема	ШІ-схе�
 ⑫ 74HC와 74HCT 입력 문턱 비교: 가변저항으로 입력 전압을 바꾸면 2.0~3.5V에서는 74HCT만 HIGH로 읽어요	⑫ 74HC vs 74HCT input thresholds: turn the pot — between 2.0 and 3.5 V only the 74HCT reads HIGH	⑫ 74HCと74HCTの入力しきい値比較: 可変抵抗で入力電圧を変えると2.0~3.5Vでは74HCTだけがHIGHと読みます	⑫ 74HC 与 74HCT 输入阈值比较: 转动电位器改变输入电压, 在 2.0~3.5V 之间只有 74HCT 读为 HIGH	⑫ Umbrales de entrada 74HC vs 74HCT: gira el potenciómetro — entre 2,0 y 3,5 V solo el 74HCT lee HIGH	⑫ Пороги входа 74HC и 74HCT: крутите потенциометр — между 2.0 и 3.5 V только 74HCT видит HIGH	⑫ Пороги входу 74HC і 74HCT: крутіть потенціометр — між 2.0 і 3.5 V лише 74HCT бачить HIGH	⑫ Eingangsschwellen 74HC vs 74HCT: Poti drehen — zwischen 2.0 und 3.5 V liest nur der 74HCT HIGH	⑫ Seuils d'entrée 74HC et 74HCT : tournez le potentiomètre — entre 2.0 et 3.5 V, seul le 74HCT lit HIGH
 ⑬ 60진 카운터 00~59: 555 클럭(약 1초) → 74LS90 일의 자리 + 74LS76·74LS08 십의 자리(0~5) → 74LS47 ×2 → 7세그먼트 2개	⑬ Mod-60 counter 00–59: 555 clock (about 1 s) → 74LS90 ones + 74LS76·74LS08 tens (0–5) → two 74LS47 → two 7-seg digits	⑬ 60進カウンタ 00~59: 555クロック(約1秒) → 74LS90 一の位 + 74LS76·74LS08 十の位(0~5) → 74LS47 ×2 → 7セグ2桁	⑬ 六十进制计数器 00~59: 555 时钟(约 1 秒) → 74LS90 个位 + 74LS76·74LS08 十位(0~5) → 74LS47 ×2 → 两位七段显示	⑬ Contador módulo 60 00–59: reloj 555 (aprox. 1 s) → unidades 74LS90 + decenas 74LS76·74LS08 (0–5) → dos 74LS47 → dos dígitos de 7 seg	⑬ Счётчик по модулю 60 00–59: тактовый сигнал 555 (около 1 с) → единицы 74LS90 + десятки 74LS76·74LS08 (0–5) → два 74LS47 → две 7-сегментные цифры	⑬ Лічильник за модулем 60 00–59: тактовий сигнал 555 (близько 1 с) → одиниці 74LS90 + десятки 74LS76·74LS08 (0–5) → два 74LS47 → дві 7-сегментні цифри	⑬ Modulo-60-Zähler 00–59: 555-Takt (etwa 1 s) → Einer 74LS90 + Zehner 74LS76·74LS08 (0–5) → zwei 74LS47 → zwei 7-Segment-Ziffern	⑬ Compteur modulo 60 00–59 : horloge 555 (environ 1 s) → unités 74LS90 + dizaines 74LS76·74LS08 (0–5) → deux 74LS47 → deux afficheurs 7 seg.
 ⑭ 00~19 카운터: NE555 발진(약 2Hz) · 시작/정지 스위치 · 74LS08 · 74LS90 일의 자리 + 74LS76 십의 자리 → 74LS47 → 공통 애노드 7세그먼트 2개	⑭ 00–19 counter: NE555 oscillator (about 2 Hz) · start/stop switch · 74LS08 · 74LS90 ones + 74LS76 tens → 74LS47 → two common-anode 7-seg digits	⑭ 00~19 カウンタ: NE555発振(約2Hz) · スタート/ストップスイッチ · 74LS08 · 74LS90 一の位 + 74LS76 十の位 → 74LS47 → アノードコモン7セグ2桁	⑭ 00~19 计数器: NE555 振荡(约 2Hz) · 启动/停止开关 · 74LS08 · 74LS90 个位 + 74LS76 十位 → 74LS47 → 两位共阳七段显示	⑭ Contador 00–19: oscilador NE555 (aprox. 2 Hz) · interruptor de inicio/parada · 74LS08 · unidades 74LS90 + decenas 74LS76 → 74LS47 → dos dígitos de 7 seg de ánodo común	⑭ Счётчик 00–19: генератор NE555 (около 2 Гц) · переключатель пуск/стоп · 74LS08 · единицы 74LS90 + десятки 74LS76 → 74LS47 → две 7-сегментные цифры с общим анодом	⑭ Лічильник 00–19: генератор NE555 (близько 2 Гц) · перемикач пуск/стоп · 74LS08 · одиниці 74LS90 + десятки 74LS76 → 74LS47 → дві 7-сегментні цифри зі спільним анодом	⑭ Zähler 00–19: NE555-Oszillator (etwa 2 Hz) · Start/Stopp-Schalter · 74LS08 · Einer 74LS90 + Zehner 74LS76 → 74LS47 → zwei 7-Segment-Ziffern mit gemeinsamer Anode	⑭ Compteur 00–19 : oscillateur NE555 (environ 2 Hz) · interrupteur marche/arrêt · 74LS08 · unités 74LS90 + dizaines 74LS76 → 74LS47 → deux afficheurs 7 seg. à anode commune
+⑮ 트랜지스터로 7세그먼트 켜기: NE555(약 1Hz) → 74LS90 업카운터 0~9 → 74LS48 → NPN 2N3904 ×7 → 공통 애노드 7세그먼트	⑮ Driving a 7-seg with transistors: NE555 (about 1 Hz) → 74LS90 up counter 0–9 → 74LS48 → seven NPN 2N3904 → common-anode 7-seg	⑮ トランジスタで7セグを点灯: NE555(約1Hz) → 74LS90 アップカウンタ0~9 → 74LS48 → NPN 2N3904 ×7 → アノードコモン7セグ	⑮ 用晶体管驱动七段显示: NE555(约 1Hz) → 74LS90 加计数器 0~9 → 74LS48 → NPN 2N3904 ×7 → 共阳七段显示	⑮ 7 seg con transistores: NE555 (aprox. 1 Hz) → contador ascendente 74LS90 0–9 → 74LS48 → siete NPN 2N3904 → 7 seg de ánodo común	⑮ 7-сегментный индикатор через транзисторы: NE555 (около 1 Гц) → суммирующий счётчик 74LS90 0–9 → 74LS48 → семь NPN 2N3904 → индикатор с общим анодом	⑮ 7-сегментний індикатор через транзистори: NE555 (близько 1 Гц) → лічильник 74LS90 0–9 → 74LS48 → сім NPN 2N3904 → індикатор зі спільним анодом	⑮ 7-Segment mit Transistoren: NE555 (etwa 1 Hz) → 74LS90 Aufwärtszähler 0–9 → 74LS48 → sieben NPN 2N3904 → 7-Segment mit gemeinsamer Anode	⑮ Afficheur 7 seg. par transistors : NE555 (environ 1 Hz) → compteur 74LS90 0–9 → 74LS48 → sept NPN 2N3904 → afficheur à anode commune
 Ⓛ1 낱개 LED 모양 14가지 · 렌즈 4가지 (켜짐·꺼짐 비교)	Ⓛ1 14 single-LED shapes · 4 lenses (on vs off)	Ⓛ1 単体LEDの形14種 · レンズ4種 (点灯・消灯の比較)	Ⓛ1 14 种单颗 LED 外形 · 4 种透镜 (亮灭对比)	Ⓛ1 14 formas de LED · 4 lentes (encendido vs apagado)	Ⓛ1 14 форм одиночных светодиодов · 4 линзы (вкл. и выкл.)	Ⓛ1 14 форм одиночних світлодіодів · 4 лінзи (увімк. і вимк.)	Ⓛ1 14 Einzel-LED-Formen · 4 Linsen (an vs aus)	Ⓛ1 14 formes de LED simples · 4 lentilles (allumée ou éteinte)
 Ⓛ2 다색·기능 내장 LED (점멸·양극성·2색·RGB 색 섞기·스마트)	Ⓛ2 Multicolor & built-in-function LEDs (blink · bipolar · bicolor · RGB mixing · smart)	Ⓛ2 多色・機能内蔵LED (点滅・両極性・2色・RGB混色・スマート)	Ⓛ2 多色及功能内置 LED (闪烁·双极性·双色·RGB混色·智能)	Ⓛ2 LED multicolor y con funciones (parpadeo · bipolar · bicolor · mezcla RGB · inteligente)	Ⓛ2 Многоцветные светодиоды и светодиоды со встроенными функциями (мигание · двуполярные · двухцветные · смешение RGB · умные)	Ⓛ2 Багатоколірні світлодіоди та світлодіоди з вбудованими функціями (блимання · двополярні · двоколірні · змішування RGB · розумні)	Ⓛ2 Mehrfarbige LEDs & LEDs mit eingebauter Funktion (Blinken · bipolar · zweifarbig · RGB-Mischung · smart)	Ⓛ2 LED multicolores et à fonction intégrée (clignotante · bipolaire · bicolore · mélange RGB · intelligente)
 Ⓛ3 기판 표시등(CBI) · 패널 (가로 4연은 2진수로 세기)	Ⓛ3 Circuit board indicators (CBI) · panels (row of 4 counts in binary)	Ⓛ3 基板表示灯(CBI) · パネル (横4連で2進カウント)	Ⓛ3 板载指示灯(CBI) · 面板 (横排4连按二进制计数)	Ⓛ3 Indicadores de placa (CBI) · paneles (fila de 4 cuenta en binario)	Ⓛ3 Индикаторы для плат (CBI) · панели (ряд из 4 считает в двоичном коде)	Ⓛ3 Індикатори для плат (CBI) · панелі (ряд із 4 рахує у двійковому коді)	Ⓛ3 Leiterplatten-Anzeigen (CBI) · Panels (4er-Reihe zählt binär)	Ⓛ3 Voyants pour circuit imprimé (CBI) · panneaux (rangée de 4 qui compte en binaire)
