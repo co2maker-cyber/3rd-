@@ -688,6 +688,7 @@ select.ex.lang{max-width:110px;height:28px}
         <option value="cnt60">⑬ 60진 카운터 00~59: 555 클럭(약 1초) → 74LS90 일의 자리 + 74LS76·74LS08 십의 자리(0~5) → 74LS47 ×2 → 7세그먼트 2개</option>
         <option value="cnt20">⑭ 00~19 카운터: NE555 발진(약 2Hz) · 시작/정지 스위치 · 74LS08 · 74LS90 일의 자리 + 74LS76 십의 자리 → 74LS47 → 공통 애노드 7세그먼트 2개</option>
         <option value="trseg">⑮ 트랜지스터로 7세그먼트 켜기: NE555(약 1Hz) → 74LS90 업카운터 0~9 → 74LS48 → NPN 2N3904 ×7 → 공통 애노드 7세그먼트</option>
+        <option value="trcnt">⑯ 트랜지스터만으로 업카운터 0~3 (IC 없음): 트랜지스터 2개 발진 → 두 상 클럭 → 마스터-슬레이브 플립플롭 2개 → 트랜지스터 해독 → 7세그먼트 (2N3904 44개)</option>
         <optgroup label="LED · 표시 소자">
         <option value="ledpk">Ⓛ1 낱개 LED 모양 14가지 · 렌즈 4가지 (켜짐·꺼짐 비교)</option>
         <option value="ledfn">Ⓛ2 다색·기능 내장 LED (점멸·양극성·2색·RGB 색 섞기·스마트)</option>
@@ -4198,7 +4199,7 @@ function settle(){
   const dioL=[];for(const c of S.comps)if(c.t==='px'&&PX[c.kind].dio){const hs=ph.get(c.id),r=rt(c);r.di=[];PX[c.kind].dio.forEach(([i,j,m],q)=>{const d={c,a:netOf[hs[i]],k:netOf[hs[j]],m:DIOM[m],st:0,i:0};r.di[q]=d;dioL.push(d);});}
   // 트랜지스터: {r, T, bj, pol(+1 NPN·N, −1 PNP·P), b 베이스·게이트 줄, cN 컬렉터·드레인 줄, e 이미터·소스 줄, d 베이스-이미터 다이오드, st 아날로그 상태}
   const trL=[];for(const c of S.comps)if(c.t==='px'&&PX[c.kind].tr){const T=PX[c.kind].tr,hs=ph.get(c.id),r=rt(c),bj=T.b!=null,n=k=>netOf[hs[k]];
-    trL.push({c,r,T,bj,pol:T.t==='npn'||T.t==='nmos'?1:-1,b:n(bj?T.b:T.g),cN:n(bj?T.c:T.d),e:n(bj?T.e:T.s),d:bj?(r.di||[])[0]:null,st:0,hb:hs[bj?T.b:T.g],he:hs[bj?T.e:T.s]});}
+    trL.push({c,r,T,bj,pol:T.t==='npn'||T.t==='nmos'?1:-1,b:n(bj?T.b:T.g),cN:n(bj?T.c:T.d),e:n(bj?T.e:T.s),d:bj?(r.di||[])[0]:null,st:r.stS||0,hb:hs[bj?T.b:T.g],he:hs[bj?T.e:T.s]});}
   // LED: 아날로그로 푸는 줄(트랜지스터·커패시터·다이오드 쪽)에 닿으면 다이오드처럼(색마다 켜지는 전압) 함께 푼다. 아니면 지금처럼 논리 값으로
   const LEDVF={red:1.8,orange:2,yellow:2,green:2.1,blue:2.9,white:2.9};
   const ledL=S.comps.filter(c=>c.t==='led').map(c=>{const hs=ph.get(c.id);rt(c).ai=null;return{c,a:netOf[hs[0]],k:netOf[hs[1]],m:{vf:LEDVF[c.color]||2,rs:15},st:0,i:0};});
@@ -4319,7 +4320,7 @@ function settle(){
         else{const vd=vK(a.vdd),vg=vK(a.g);a.on=vd!=null&&vg!=null&&vd-vg>=4.5;if(!a.on)continue;const R=M.dac.R;let D_=0;a.bits.forEach((n,i)=>{const v=lvl.get(n),va=v===undefined||weak.has(n)?vK(n):null;if(va!=null?va>=2.4:v===Hh)D_|=1<<(a.bits.length-1-i);});if(a.cs!=null&&!(lvl.get(a.cs)===L&&lvl.get(a.wr)===L))D_=a.r.dcode||0;else a.r.dcode=D_;a.code=D_;const full=1<<a.bits.length;
           stamp(a.vref,a.io1,Math.max(1e-12,D_/full/R),0);stamp(a.vref,a.io2,Math.max(1e-12,(full-D_)/full/R),0);stamp(a.rfb,a.io1,1/R,0);}}
       for(const t of trA){const {T}=t,[hi,lo]=t.pol>0?[t.cN,t.e]:[t.e,t.cN];if(t.cN===t.e)continue;
-        if(t.bj){const m=t.d&&t.d.m;if(t.st==='sat'){const [v0,rs]=trSat(T);stamp(hi,lo,1/rs,v0/rs);}else if(t.d&&t.d.st===1){const gm=T.beta/m.rs;if(t.pol>0)vccs(t.cN,t.e,t.b,t.e,gm,gm*m.vf);else vccs(t.e,t.cN,t.e,t.b,gm,gm*m.vf);}}
+        if(t.bj){const m=t.d&&t.d.m;if(t.st==='sat'){const [v0,rs]=trSat(T);stamp(hi,lo,1/rs,v0/rs);}else if(t.st==='sat0')stamp(hi,lo,1e-6,0);else if(t.d&&t.d.st===1){const gm=T.beta/m.rs;if(t.pol>0)vccs(t.cN,t.e,t.b,t.e,gm,gm*m.vf);else vccs(t.e,t.cN,t.e,t.b,gm,gm*m.vf);}}
         else{const vt=T.vth;if(t.st==='lin')stamp(hi,lo,1/T.ron,0);else if(t.st==='on'){if(t.pol>0)vccs(t.cN,t.e,t.b,t.e,T.gm,T.gm*vt);else vccs(t.e,t.cN,t.e,t.b,T.gm,T.gm*vt);}}}
       if(indL.length)A0=A.map(r=>r.slice());   /* 코일 역전압 계산용(바깥 저항을 따로 푼다) */
       solveB(A);
@@ -4337,15 +4338,15 @@ function settle(){
       for(const d of ledA){const va=V.has(d.a)?V.get(d.a):known.get(d.a),vk=V.has(d.k)?V.get(d.k):known.get(d.k);if(va==null||vk==null)continue;const v=va-vk,st=v>d.m.vf+(d.st===1?-1e-6:1e-6)?1:0;if(st!==d.st)chg.push(()=>{d.st=st;});d.i=st?(v-d.m.vf)/d.m.rs:0;}
       {const vv=n=>V.has(n)?V.get(n):known.has(n)?known.get(n):0;
         for(const t of trA){if(t.cN===t.e)continue;const {T}=t,vce=t.pol*(vv(t.cN)-vv(t.e));let st=t.st;
-          if(t.bj){const on=t.d&&t.d.st===1;if(!on)st=0;else if(st!=='sat'){if(vce<trSat(T)[0]-1e-6)st='sat';else st='act';}else{const [v0,rs]=trSat(T),isat=(vce-v0)/rs,ib=t.d.i;if(isat>T.beta*ib+1e-9||isat<-1e-6)st='act';}}
+          if(t.bj){const on=t.d&&t.d.st===1,[v0,rs]=trSat(T);if(!on)st=0;else if(st==='sat0'){if(vce>v0+1e-6)st='sat';}else if(st!=='sat'){if(vce<v0-1e-6)st='sat';else st='act';}else{const isat=(vce-v0)/rs,ib=t.d.i;if(isat>T.beta*ib+1e-9)st='act';else if(isat<-1e-6)st='sat0';}}   /* sat0: 포화인데 Vce가 포화 전압보다 낮음(옆 트랜지스터가 먼저 내림) → 전류 거의 0. 예전엔 act로 갔다가 되돌아와 끝없이 맴돌았음 */
           else{const x=t.pol*(vv(t.b)-vv(t.e))-T.vth;if(x<=0)st=0;else if(st==='lin'){if(vce/T.ron>T.gm*x+1e-9||vce<-1e-6)st='on';}else if(vce<T.gm*x*T.ron-1e-9)st='lin';else st='on';}
           if(st!==t.st)chg.push(()=>{t.st=st;});}}
       if(chg.length){dCh=true;if(dIt<3)chg.forEach(f=>f());else chg[dIt%chg.length]();}
-      }while(dCh&&++dIt<60);
+      }while(dCh&&++dIt<Math.max(60,4*(trA.length+dioL.length+ledA.length)+20));
       const vn=n=>V.has(n)?V.get(n):known.has(n)?known.get(n):null;
       for(const a of anaL)a.r.ast=[];for(const a of anaL)a.r.ast.push({k:a.k,st:a.on?a.st:'off',code:a.code,n:a.bits?a.bits.length:0});
-      for(const t of trA){t.r.on=!!t.st;if(t.bj)t.r.ib=t.d&&t.d.st===1?t.d.i:0;else{const g=vn(t.b),sv=vn(t.e);t.r.vgs=g!=null&&sv!=null?g-sv:null;}
-        const vc=vn(t.cN),ve=vn(t.e);t.r.vce=vc!=null&&ve!=null?t.pol*(vc-ve):null;t.r.sat=t.st==='sat'||t.st==='lin';}
+      for(const t of trA){t.r.stS=t.st;t.r.on=!!t.st;if(t.bj)t.r.ib=t.d&&t.d.st===1?t.d.i:0;else{const g=vn(t.b),sv=vn(t.e);t.r.vgs=g!=null&&sv!=null?g-sv:null;}
+        const vc=vn(t.cN),ve=vn(t.e);t.r.vce=vc!=null&&ve!=null?t.pol*(vc-ve):null;t.r.sat=t.st==='sat'||t.st==='sat0'||t.st==='lin';}
       for(const e of Cl){const a=vn(e.a),b=vn(e.b);if(a!=null&&b!=null){const v0=e.r.v||0,i=(a-b-v0)/(h/e.C+e.esr);e.r.v=v0+i*h/e.C;e.r.ic=i;}}
       for(const e of indL){const a=vn(e.a),b=vn(e.b);if(e.a===e.b||a==null||b==null){e.r.iL=0;e.r.vL=0;continue;}const ip=e.r.iL||0,i=(a-b+(e.L/h)*ip)/(e.R+e.L/h),vl=a-b;e.r.iL=i;e.r.vL=vl;let kick=vl*i<0?Math.abs(vl):0;if(A0&&vl*i<0&&Math.abs(ip)>5e-3&&Math.abs(i)<.5*Math.abs(ip)){const ia=ix.get(e.a),ib=ix.get(e.b),G=1/(e.R+e.L/h),q=ia!==undefined?ia:ib,s0=OF[q],n0=LN[q],M=A0.slice(s0,s0+n0).map(r=>r.slice());for(const r of M)r[n0]=0;if(ia!==undefined){M[ia-s0][ia-s0]-=G;M[ia-s0][n0]=1;}if(ib!==undefined){M[ib-s0][ib-s0]-=G;M[ib-s0][n0]=-1;}if(ia!==undefined&&ib!==undefined){M[ia-s0][ib-s0]+=G;M[ib-s0][ia-s0]+=G;}gsolve(M,n0);const Rth=Math.abs((ia!==undefined?M[ia-s0][n0]:0)-(ib!==undefined?M[ib-s0][n0]:0));kick=Math.max(kick,Math.min(1e4,Math.abs(ip)*Math.min(Rth,Math.sqrt(e.L/IND_CP))));}e.r.vpk=Math.max(kick,(e.r.vpk||0)*Math.exp(-h/.5));}   /* 코일이 전류를 내보낼 때(끊는 순간) 진짜 역전압 = 그때 전류 × 바깥 저항 */
       for(const c of t555){const d=CHIPS[c.chip],hs=ph.get(c.id);const va=k=>{const n=netOf[hs[d.idx[k]]];const x=vn(n);return x!=null?x:vOf(n);};
@@ -7291,7 +7292,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-07 · ⑮ 트랜지스터로 7세그 켜기 업카운터(NE555·74LS90·74LS48·2N3904 ×7)';
+const APP_VER='2026-12-07 · ⑯ 트랜지스터만으로 업카운터 0~3(2N3904 44개, IC 없음)';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9015,6 +9016,42 @@ EXAMPLES.trseg=()=>{const K=ledKit(2),T=K.chip('NE555',2,1),U=K.chip('74LS90',10
   K.vcc(S('COM'));
   'abcdefg'.split('').forEach((sg,i)=>{const Q=K.px('q3904',2,'c',2+i*5);K.gnd(Q(0));K.link(D(sg),Q(1),4700,GRN);K.link(Q(2),S(sg),330,PUR);});
   return K.fin();};
+/* ⑯ 트랜지스터만으로 업카운터(0~3): IC 없이 NPN 2N3904 44개 + 저항·커패시터로 클럭 → 2비트 카운터 → 7세그먼트 해독까지
+   모든 논리는 RTL(저항-트랜지스터 논리): 출력 줄에 1kΩ 풀업, 입력은 10kΩ으로 베이스에. 트랜지스터가 켜지면 출력이 LOW
+     NOT = 트랜지스터 1개 · NOR = 컬렉터를 한 줄에 묶은 트랜지스터 여러 개 · AND로 당기기 = 트랜지스터 2개를 위아래로 겹침(직렬)
+   ① 클럭: 비안정 멀티바이브레이터(트랜지스터 2개가 22µF 무극성 커패시터로 서로 껐다 켬, 47k·39k → 약 1.3초) → NOT 2개로 CK·CK̅
+   ② 두 상 클럭: NOR 2개를 엇갈려 묶어 P1·P2가 절대 동시에 HIGH가 되지 않게(겹치면 마스터·슬레이브가 함께 열려 값이 되돌아감)
+   ③ 비트 하나 = 마스터-슬레이브 T 플립플롭(트랜지스터 12개): 래치 2개(서로 물린 NOT 2개씩) + 직렬 트랜지스터 4쌍
+     P1이 HIGH면 마스터 ← 지금 값의 반대(Q̅), P2가 HIGH면 슬레이브 Q ← 마스터 → 클럭마다 Q가 뒤집힘
+     래치 줄마다 22µF를 GND로(전압이 한순간에 튀지 않게 = 잡음·떨림 막기)
+   ④ 둘째 비트는 Q0·Q̅0으로 다시 두 상 클럭을 만들어 받음 → Q0이 1 → 0으로 떨어질 때 뒤집힘 = 위로 세기(0 → 1 → 2 → 3 → 0)
+   ⑤ 해독(공통 애노드, 켤 획을 NPN이 GND로 당김, 획마다 330Ω): b는 늘 켬
+     a·d = Q1 + Q̅0(트랜지스터 2개 나란히) · c = Q̅1 + Q0 · e = Q̅0 · f = Q̅1·Q̅0(2개 직렬) · g = Q1
+   전선은 보드 위 절반 줄을 "모음 줄"로 써서 한 신호를 여러 곳에 나눠 준다(회색 선 = 모음 줄 잇기) */
+EXAMPLES.trcnt=()=>{const NB=4,K=ledKit(NB);
+  let slot=0;const T=()=>{const b=1+Math.floor(slot/12),col=1+(slot%12)*4;slot++;const q=K.px('q3904',b,'f',col);return{E:q(0),B:q(1),C:q(2)};};
+  const hubCols=[];for(let b=1;b<=NB;b++)for(let c=1;c<=50;c++)if(c%6!==0&&!(b===NB&&c>=37))hubCols.push([b,c]);
+  const usedH=new Set(),takeHub=near=>{let best=null,bd=1e9;for(const [b,c] of hubCols){if(usedH.has(b+':'+c))continue;const d=near?Math.abs(b-near.b)*100+Math.abs(c-near.col):0;if(d<bd){bd=d;best=[b,c];}}usedH.add(best[0]+':'+best[1]);const at=K.at(best[0],true,best[1]);return{at,res:K.hole(at)};};
+  const NET={},slotFor=(n,near)=>{const N=NET[n]||(NET[n]={hub:null,left:0});if(!N.hub){N.hub=takeHub(near);N.left=3;}else if(N.left<=1){const h2=takeHub(near||N.hub.at);K.add(w(K.hole(N.hub.at),h2.res,'#8A8F98'));N.hub=h2;N.left=3;}N.left--;return N.hub.at;};
+  const join=(n,p,ohm,col)=>K.link(p,slotFor(n,p),ohm,col),pu=n=>K.vcc(slotFor(n),1000);
+  const inv=(inp,out)=>{const t=T();K.gnd(t.E);join(inp,t.B,10000,GRN);join(out,t.C,0,BLU);};
+  const stack=(a,b2,out)=>{const lo=T(),hi=T();K.gnd(lo.E);K.link(lo.C,hi.E,0,ORG);K.gnd(hi.E,100000);join(a,lo.B,10000,GRN);join(b2,hi.B,10000,GRN);join(out,hi.C,0,BLU);};
+  const nor=(out,ins)=>{for(const n of ins){const t=T();K.gnd(t.E);join(n,t.B,10000,GRN);join(out,t.C,0,BLU);}pu(out);};
+  const CN=[],latch=(x,y)=>{inv(y,x);inv(x,y);pu(x);pu(y);CN.push(x,y);};
+  const tff=(ck,ckn,q,qn,m,mn)=>{latch(m,mn);stack(ck,q,m);stack(ck,qn,mn);latch(q,qn);stack(ckn,mn,q);stack(ckn,m,qn);};
+  const A=T(),B=T();K.gnd(A.E);K.gnd(B.E);join('OA',A.C,0,BLU);join('OB',B.C,0,BLU);pu('OA');pu('OB');K.vcc(A.B,47000);K.vcc(B.B,39000);
+  inv('OA','CKN');pu('CKN');inv('CKN','CK');pu('CK');
+  nor('P1',['CKN','P2']);nor('P2',['CK','P1']);tff('P1','P2','Q0','Q0N','M0','M0N');
+  nor('R1',['Q0N','R2']);nor('R2',['Q0','R1']);tff('R1','R2','Q1','Q1N','M1','M1N');
+  const S7=K.seg7(NB,42,true);K.vcc(S7('COM'));K.gnd(S7('b'),330);
+  const sink=(segs,ins,series)=>{let top;if(series){const lo=T(),hi=T();K.gnd(lo.E);K.link(lo.C,hi.E,0,ORG);K.gnd(hi.E,100000);join(ins[0],lo.B,10000,GRN);join(ins[1],hi.B,10000,GRN);top=hi.C;}
+    else{const ts=ins.map(n=>{const t=T();K.gnd(t.E);join(n,t.B,10000,GRN);return t;});top=ts[0].C;for(const t of ts.slice(1))K.link(t.C,top,0,PUR);}
+    for(const sg of segs)K.link(S7(sg),top,330,PUR);};
+  sink(['a','d'],['Q1','Q0N']);sink(['c'],['Q1N','Q0']);sink(['e'],['Q0N']);sink(['f'],['Q1N','Q0N'],true);sink(['g'],['Q1']);
+  const capAt=CN.map(n=>slotFor(n));
+  K.add({t:'cap',pins:[K.hole(A.C),K.hole(B.B)],farad:2.2e-5,dk:'alubp'});K.add({t:'cap',pins:[K.hole(B.C),K.hole(A.B)],farad:2.2e-5,dk:'alubp'});
+  for(const at of capAt)K.add({t:'cap',pins:[K.hole(at),K.rail(at.b,'tn',at.col)],farad:2.2e-5});
+  return K.fin();};
 // ⑫ 예제: 74HC vs 74HCT 입력 문턱. 가변저항 와이퍼(0~5V)를 74HC04와 74HCT04 입력에 똑같이 넣고, 인버터 두 번(→ 같은 값)으로 LED를 켠다.
 // 74HCT는 2.0V 위면 HIGH(TTL과 같음), 74HC는 3.5V 위여야 HIGH. 그 사이(예: 74LS 출력 HIGH 2.4~3.4V)에서는 74HCT만 확실히 켜진다. 멀티미터로 입력 전압을 본다
 EXAMPLES.hct=()=>{const K=ledKit(1),VR=K.px('pot9',1,'c',3,{pos:.56,taper:'B'});K.gnd(VR(0));K.vcc(VR(2));
@@ -10195,6 +10232,7 @@ AI 회로	AI circuit	AI回路	AI 电路	Circuito IA	ИИ-схема	ШІ-схе�
 ⑬ 60진 카운터 00~59: 555 클럭(약 1초) → 74LS90 일의 자리 + 74LS76·74LS08 십의 자리(0~5) → 74LS47 ×2 → 7세그먼트 2개	⑬ Mod-60 counter 00–59: 555 clock (about 1 s) → 74LS90 ones + 74LS76·74LS08 tens (0–5) → two 74LS47 → two 7-seg digits	⑬ 60進カウンタ 00~59: 555クロック(約1秒) → 74LS90 一の位 + 74LS76·74LS08 十の位(0~5) → 74LS47 ×2 → 7セグ2桁	⑬ 六十进制计数器 00~59: 555 时钟(约 1 秒) → 74LS90 个位 + 74LS76·74LS08 十位(0~5) → 74LS47 ×2 → 两位七段显示	⑬ Contador módulo 60 00–59: reloj 555 (aprox. 1 s) → unidades 74LS90 + decenas 74LS76·74LS08 (0–5) → dos 74LS47 → dos dígitos de 7 seg	⑬ Счётчик по модулю 60 00–59: тактовый сигнал 555 (около 1 с) → единицы 74LS90 + десятки 74LS76·74LS08 (0–5) → два 74LS47 → две 7-сегментные цифры	⑬ Лічильник за модулем 60 00–59: тактовий сигнал 555 (близько 1 с) → одиниці 74LS90 + десятки 74LS76·74LS08 (0–5) → два 74LS47 → дві 7-сегментні цифри	⑬ Modulo-60-Zähler 00–59: 555-Takt (etwa 1 s) → Einer 74LS90 + Zehner 74LS76·74LS08 (0–5) → zwei 74LS47 → zwei 7-Segment-Ziffern	⑬ Compteur modulo 60 00–59 : horloge 555 (environ 1 s) → unités 74LS90 + dizaines 74LS76·74LS08 (0–5) → deux 74LS47 → deux afficheurs 7 seg.
 ⑭ 00~19 카운터: NE555 발진(약 2Hz) · 시작/정지 스위치 · 74LS08 · 74LS90 일의 자리 + 74LS76 십의 자리 → 74LS47 → 공통 애노드 7세그먼트 2개	⑭ 00–19 counter: NE555 oscillator (about 2 Hz) · start/stop switch · 74LS08 · 74LS90 ones + 74LS76 tens → 74LS47 → two common-anode 7-seg digits	⑭ 00~19 カウンタ: NE555発振(約2Hz) · スタート/ストップスイッチ · 74LS08 · 74LS90 一の位 + 74LS76 十の位 → 74LS47 → アノードコモン7セグ2桁	⑭ 00~19 计数器: NE555 振荡(约 2Hz) · 启动/停止开关 · 74LS08 · 74LS90 个位 + 74LS76 十位 → 74LS47 → 两位共阳七段显示	⑭ Contador 00–19: oscilador NE555 (aprox. 2 Hz) · interruptor de inicio/parada · 74LS08 · unidades 74LS90 + decenas 74LS76 → 74LS47 → dos dígitos de 7 seg de ánodo común	⑭ Счётчик 00–19: генератор NE555 (около 2 Гц) · переключатель пуск/стоп · 74LS08 · единицы 74LS90 + десятки 74LS76 → 74LS47 → две 7-сегментные цифры с общим анодом	⑭ Лічильник 00–19: генератор NE555 (близько 2 Гц) · перемикач пуск/стоп · 74LS08 · одиниці 74LS90 + десятки 74LS76 → 74LS47 → дві 7-сегментні цифри зі спільним анодом	⑭ Zähler 00–19: NE555-Oszillator (etwa 2 Hz) · Start/Stopp-Schalter · 74LS08 · Einer 74LS90 + Zehner 74LS76 → 74LS47 → zwei 7-Segment-Ziffern mit gemeinsamer Anode	⑭ Compteur 00–19 : oscillateur NE555 (environ 2 Hz) · interrupteur marche/arrêt · 74LS08 · unités 74LS90 + dizaines 74LS76 → 74LS47 → deux afficheurs 7 seg. à anode commune
 ⑮ 트랜지스터로 7세그먼트 켜기: NE555(약 1Hz) → 74LS90 업카운터 0~9 → 74LS48 → NPN 2N3904 ×7 → 공통 애노드 7세그먼트	⑮ Driving a 7-seg with transistors: NE555 (about 1 Hz) → 74LS90 up counter 0–9 → 74LS48 → seven NPN 2N3904 → common-anode 7-seg	⑮ トランジスタで7セグを点灯: NE555(約1Hz) → 74LS90 アップカウンタ0~9 → 74LS48 → NPN 2N3904 ×7 → アノードコモン7セグ	⑮ 用晶体管驱动七段显示: NE555(约 1Hz) → 74LS90 加计数器 0~9 → 74LS48 → NPN 2N3904 ×7 → 共阳七段显示	⑮ 7 seg con transistores: NE555 (aprox. 1 Hz) → contador ascendente 74LS90 0–9 → 74LS48 → siete NPN 2N3904 → 7 seg de ánodo común	⑮ 7-сегментный индикатор через транзисторы: NE555 (около 1 Гц) → суммирующий счётчик 74LS90 0–9 → 74LS48 → семь NPN 2N3904 → индикатор с общим анодом	⑮ 7-сегментний індикатор через транзистори: NE555 (близько 1 Гц) → лічильник 74LS90 0–9 → 74LS48 → сім NPN 2N3904 → індикатор зі спільним анодом	⑮ 7-Segment mit Transistoren: NE555 (etwa 1 Hz) → 74LS90 Aufwärtszähler 0–9 → 74LS48 → sieben NPN 2N3904 → 7-Segment mit gemeinsamer Anode	⑮ Afficheur 7 seg. par transistors : NE555 (environ 1 Hz) → compteur 74LS90 0–9 → 74LS48 → sept NPN 2N3904 → afficheur à anode commune
+⑯ 트랜지스터만으로 업카운터 0~3 (IC 없음): 트랜지스터 2개 발진 → 두 상 클럭 → 마스터-슬레이브 플립플롭 2개 → 트랜지스터 해독 → 7세그먼트 (2N3904 44개)	⑯ Transistor-only up counter 0–3 (no ICs): 2-transistor oscillator → two-phase clock → two master-slave flip-flops → transistor decoder → 7-seg (44 × 2N3904)	⑯ トランジスタだけのアップカウンタ0~3 (IC なし): 2石発振 → 2相クロック → マスタースレーブFF 2個 → トランジスタデコーダ → 7セグ (2N3904 44個)	⑯ 仅用晶体管的加计数器 0~3 (无 IC): 双管振荡 → 两相时钟 → 两个主从触发器 → 晶体管译码 → 七段显示 (2N3904 44 个)	⑯ Contador ascendente 0–3 solo con transistores (sin CI): oscilador de 2 transistores → reloj de dos fases → dos flip-flops maestro-esclavo → decodificador con transistores → 7 seg (44 × 2N3904)	⑯ Суммирующий счётчик 0–3 только на транзисторах (без ИС): генератор на 2 транзисторах → двухфазный такт → два триггера «ведущий-ведомый» → транзисторный дешифратор → 7-сегментный индикатор (44 × 2N3904)	⑯ Лічильник 0–3 лише на транзисторах (без ІС): генератор на 2 транзисторах → двофазний такт → два тригери «ведучий-ведений» → транзисторний дешифратор → 7-сегментний індикатор (44 × 2N3904)	⑯ Aufwärtszähler 0–3 nur mit Transistoren (ohne ICs): 2-Transistor-Oszillator → Zweiphasentakt → zwei Master-Slave-Flipflops → Transistor-Decoder → 7-Segment (44 × 2N3904)	⑯ Compteur 0–3 uniquement à transistors (sans CI) : oscillateur à 2 transistors → horloge biphasée → deux bascules maître-esclave → décodeur à transistors → afficheur 7 seg. (44 × 2N3904)
 Ⓛ1 낱개 LED 모양 14가지 · 렌즈 4가지 (켜짐·꺼짐 비교)	Ⓛ1 14 single-LED shapes · 4 lenses (on vs off)	Ⓛ1 単体LEDの形14種 · レンズ4種 (点灯・消灯の比較)	Ⓛ1 14 种单颗 LED 外形 · 4 种透镜 (亮灭对比)	Ⓛ1 14 formas de LED · 4 lentes (encendido vs apagado)	Ⓛ1 14 форм одиночных светодиодов · 4 линзы (вкл. и выкл.)	Ⓛ1 14 форм одиночних світлодіодів · 4 лінзи (увімк. і вимк.)	Ⓛ1 14 Einzel-LED-Formen · 4 Linsen (an vs aus)	Ⓛ1 14 formes de LED simples · 4 lentilles (allumée ou éteinte)
 Ⓛ2 다색·기능 내장 LED (점멸·양극성·2색·RGB 색 섞기·스마트)	Ⓛ2 Multicolor & built-in-function LEDs (blink · bipolar · bicolor · RGB mixing · smart)	Ⓛ2 多色・機能内蔵LED (点滅・両極性・2色・RGB混色・スマート)	Ⓛ2 多色及功能内置 LED (闪烁·双极性·双色·RGB混色·智能)	Ⓛ2 LED multicolor y con funciones (parpadeo · bipolar · bicolor · mezcla RGB · inteligente)	Ⓛ2 Многоцветные светодиоды и светодиоды со встроенными функциями (мигание · двуполярные · двухцветные · смешение RGB · умные)	Ⓛ2 Багатоколірні світлодіоди та світлодіоди з вбудованими функціями (блимання · двополярні · двоколірні · змішування RGB · розумні)	Ⓛ2 Mehrfarbige LEDs & LEDs mit eingebauter Funktion (Blinken · bipolar · zweifarbig · RGB-Mischung · smart)	Ⓛ2 LED multicolores et à fonction intégrée (clignotante · bipolaire · bicolore · mélange RGB · intelligente)
 Ⓛ3 기판 표시등(CBI) · 패널 (가로 4연은 2진수로 세기)	Ⓛ3 Circuit board indicators (CBI) · panels (row of 4 counts in binary)	Ⓛ3 基板表示灯(CBI) · パネル (横4連で2進カウント)	Ⓛ3 板载指示灯(CBI) · 面板 (横排4连按二进制计数)	Ⓛ3 Indicadores de placa (CBI) · paneles (fila de 4 cuenta en binario)	Ⓛ3 Индикаторы для плат (CBI) · панели (ряд из 4 считает в двоичном коде)	Ⓛ3 Індикатори для плат (CBI) · панелі (ряд із 4 рахує у двійковому коді)	Ⓛ3 Leiterplatten-Anzeigen (CBI) · Panels (4er-Reihe zählt binär)	Ⓛ3 Voyants pour circuit imprimé (CBI) · panneaux (rangée de 4 qui compte en binaire)
