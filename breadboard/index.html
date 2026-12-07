@@ -647,6 +647,7 @@ select.ex.lang{max-width:110px;height:28px}
       <button class="tbtn" id="zo" title="축소 (−)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6"/></svg>축소</button>
       <span class="zv" id="zv">100%</span>
       <button class="tbtn" id="zi" title="확대 (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6M10 7v6"/></svg>확대</button>
+      <button class="tbtn" id="rotV" title="화면 회전 (90°씩)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>회전</button>
       <button class="tbtn" id="fit" title="화면에 맞춤 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg>맞춤</button>
       <button class="tbtn" id="v3B" aria-pressed="false" title="3D 보기: 지금 브레드보드의 부품·전선 배치를 입체로 돌려 봐요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>3D</button>
       <button class="tbtn" id="anaB" aria-pressed="false" title="분석 패널: 오실로스코프처럼 화면 아래에 고른 구멍의 전압을 시간에 따라 그려요(미터·트리거·시간 눈금)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>분석</button>
@@ -4648,7 +4649,7 @@ function oneBoardSVG(B){const t=BTYPES[B.type],Wb=bW(B.type),N_=t.cols,cx=c=>X0+
 function boardTab(B){const t=BTYPES[B.type],bx=boardBox(B),label0=`보드 ${B.id} · ${t.name}${B.rot?' · '+B.rot+'°':''}${B.grp!=null?' · 묶음':''}`,label=typeof t_==='function'?t_(label0):label0;const w=label.length*7.4+34;
   return`<g class="btab" data-board="${B.id}" transform="translate(${bx.x0} ${bx.y0-26})"><title>${esc(typeof t_==='function'?t_('끌면 보드가 옮겨지고, 누르면 메뉴가 떠요'):'끌면 보드가 옮겨지고, 누르면 메뉴가 떠요')}</title><rect width="${w}" height="20" rx="5"/><text x="9" y="14">${esc(label)}</text><path d="M${w-15} 8l4 4 4-4" fill="none" stroke-width="1.6"/></g>`;}
 function renderBoards(){$('gB').innerHTML=DEFS+S.boards.map(B=>{const C=bCtr(B);return`<g transform="${B.rot?`rotate(${B.rot} ${C.x} ${C.y}) `:''}translate(${B.x} ${B.y})">${oneBoardSVG(B)}</g>`;}).join('')+S.boards.map(boardTab).join('');}
-svg.innerHTML=`<g id="gB"></g><g id="gH"></g><g id="gC"></g><g id="gF" pointer-events="none"></g><g id="gO"></g>`;
+svg.innerHTML=`<g id="gR"><g id="gB"></g><g id="gH"></g><g id="gC"></g><g id="gF" pointer-events="none"></g><g id="gO"></g></g>`;
 const gH=document.getElementById('gH'),gC=document.getElementById('gC'),gO=document.getElementById('gO');
 const LVCOL=['var(--lo)','var(--hi)','var(--xx)','var(--zz)','var(--sh)'];
 /* 점퍼선: 곧은 직선. 꺾는 점이 있으면 그 점들을 차례로 잇고, 모서리는 둥글게 굴린다 */
@@ -5208,7 +5209,7 @@ function renderOrd(){const big=S.comps.length>BIG_N,L=big?[]:planSteps(),nd=L.fi
   if(lst._h===html)return;lst._h=html;lst.innerHTML=html;lst.scrollTop=sc;
   lst.querySelectorAll('.ostep').forEach(r=>{const k=r.dataset.k;r.querySelector('.ck').onclick=()=>ordMark(k);
     r.querySelector('.tx').onclick=()=>{ordCur=k;const st=planSteps().find(x=>x.key===k);if(!st)return;setSelIds(st.ids.filter(id=>compById(id)));
-      const b=planBox(st);if(b){const vw=cw()/view.s,vh=ch()/view.s;if(b.x0<view.x||b.y0<view.y||b.x1>view.x+vw||b.y1>view.y+vh){view.x=(b.x0+b.x1)/2-vw/2;view.y=(b.y0+b.y1)/2-vh/2;applyView();}}render();renderInfo();};});}
+      const b=planBox(st);if(b){const vw=cw()/view.s,vh=ch()/view.s,V=vis();if(b.x0<V.x0||b.y0<V.y0||b.x1>V.x1||b.y1>V.y1){view.x=(b.x0+b.x1)/2-vw/2;view.y=(b.y0+b.y1)/2-vh/2;applyView();}}render();renderInfo();};});}
 function planOpen(on){PLAN.on=on;document.body.classList.toggle('planon',on);if(on){if(!bchk)$('bChk').click();PLAN.key=null;$('toast').classList.remove('on');}renderPlan();if(on)requestAnimationFrame(planShow);else render();}
 function planGo(){const {L,i}=planCur(),st=L[i];if(!st)return;const done=stepDone(st);pushHist();
   for(const id of st.ids){const c=compById(id);if(!c)continue;if(done)delete c.done;else c.done=true;}save();
@@ -5450,7 +5451,7 @@ function warnRings(){if(!SIM.warns)return'';const best=new Map();
   return s;}
 function focusComp(id){const c=compById(id);if(!c)return;if(VM!=='bb'){setVM('bb');requestAnimationFrame(()=>requestAnimationFrame(()=>focusComp(id)));return;}
   setSelIds([id]);const b=compBox(c);
-  if(b){const vw=cw()/view.s,vh=ch()/view.s;if(b.x0<view.x||b.y0<view.y||b.x1>view.x+vw||b.y1>view.y+vh){view.x=(b.x0+b.x1)/2-vw/2;view.y=(b.y0+b.y1)/2-vh/2;applyView();}}
+  if(b){const vw=cw()/view.s,vh=ch()/view.s,V=vis();if(b.x0<V.x0||b.y0<V.y0||b.x1>V.x1||b.y1>V.y1){view.x=(b.x0+b.x1)/2-vw/2;view.y=(b.y0+b.y1)/2-vh/2;applyView();}}
   render();renderInfo();}
 function closeAlerts(){$('alerts').innerHTML='';clearTimeout(alertT);}
 function notifyWarns(){const now=Date.now(),fresh=[];
@@ -6092,18 +6093,29 @@ let toastT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add(
 
 /* ───────── 포인터 ───────── */
 /* ───────── 뷰(확대·이동) ───────── */
-const view={x:0,y:0,s:1};let panState=null;const ptrs=new Map();
+const ZMIN=1e-4;   // 축소는 사실상 끝없이(숫자가 깨지지 않을 만큼만 남김)
+const view={x:0,y:0,s:1,r:0};let panState=null;const ptrs=new Map();
 const cw=()=>$('bw').clientWidth,ch=()=>$('bw').clientHeight;
+/* 화면 회전(view.r = 0·90·180·270도): 보드 좌표는 그대로, 화면 가운데를 축으로 #gR을 돌린다.
+   view.x·y·s는 돌리기 전 기준(가운데 vCtr가 화면 가운데). 화면 ↔ 보드 변환은 svgPt·toScr, 화면에서 끈 거리는 vRot(-1)로 보드 방향으로 */
+const vRot=(x,y,k)=>{const a=view.r*Math.PI/180*(k||1),c=Math.round(Math.cos(a)*1e9)/1e9,s_=Math.round(Math.sin(a)*1e9)/1e9;return{x:x*c-y*s_,y:x*s_+y*c};};
+const vCtr=()=>({x:view.x+cw()/2/view.s,y:view.y+ch()/2/view.s});
+const vis=()=>{const C=vCtr(),sw=view.r%180?ch():cw(),sh=view.r%180?cw():ch();return{x0:C.x-sw/2/view.s,y0:C.y-sh/2/view.s,x1:C.x+sw/2/view.s,y1:C.y+sh/2/view.s};};   // 지금 보이는 보드 영역
+const panFrom=(vx,vy,dx,dy)=>{const q=vRot(dx,dy,-1);view.x=vx-q.x/view.s;view.y=vy-q.y/view.s;};   // 화면에서 dx·dy만큼 끈 만큼 옮김
+function toScr(px,py){const r=svg.getBoundingClientRect(),C=vCtr(),d=vRot(px-C.x,py-C.y);return{x:r.left+(C.x+d.x-view.x)*view.s,y:r.top+(C.y+d.y-view.y)*view.s};}
+function rotView(){const C=vCtr();view.r=(view.r+90)%360;view.x=C.x-cw()/2/view.s;view.y=C.y-ch()/2/view.s;applyView();
+  try{localStorage.setItem('bbRot',view.r);}catch(e){}if(typeof render==='function')render();toast(view.r?'화면을 '+view.r+'° 돌렸어요':'화면을 원래대로 돌렸어요');}
 function applyView(){const w=Math.max(1,cw()),h=Math.max(1,ch());svg.setAttribute('viewBox',`${view.x} ${view.y} ${w/view.s} ${h/view.s}`);
+  {const C=vCtr(),g=$('gR');if(g){if(view.r)g.setAttribute('transform',`rotate(${view.r} ${C.x} ${C.y})`);else g.removeAttribute('transform');}const b=$('rotV');if(b)b.setAttribute('aria-pressed',view.r?'true':'false');}
   if(SEL.size&&typeof render==='function'){const k=hScale();if(Math.abs(k-lastHK)>.004){lastHK=k;render();}}
-  const z=Math.round(view.s*100)+'%';$('zv').textContent=z;$('sZoom').textContent=z;if(typeof renderFbar==='function'&&SEL.size)renderFbar();}
+  const pc=view.s*100,z=(pc>=10?Math.round(pc):pc>=1?pc.toFixed(1):+pc.toPrecision(2))+'%';$('zv').textContent=z;$('sZoom').textContent=z;if(typeof renderFbar==='function'&&SEL.size)renderFbar();}
 function boardsBox(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const B of S.boards){const b=boardBox(B);x0=Math.min(x0,b.x0);y0=Math.min(y0,b.y0-30);x1=Math.max(x1,b.x1);y1=Math.max(y1,b.y1);}return{x0,y0,x1,y1};}
-function fitView(){const w=cw(),h=ch();if(!w||!h)return;const b=allBox(),bw_=b.x1-b.x0+40,bh_=b.y1-b.y0+40;view.s=Math.max(.15,Math.min(3,Math.min(w/bw_,h/bh_)));
-  view.x=(b.x0+b.x1)/2-w/view.s/2;view.y=(b.y0+b.y1)/2-h/view.s/2;applyView();}
+function fitView(){const w0=cw(),h0=ch();if(!w0||!h0)return;const w=view.r%180?h0:w0,h=view.r%180?w0:h0;const b=allBox(),bw_=b.x1-b.x0+40,bh_=b.y1-b.y0+40;view.s=Math.max(ZMIN,Math.min(3,Math.min(w/bw_,h/bh_)));
+  view.x=(b.x0+b.x1)/2-w0/view.s/2;view.y=(b.y0+b.y1)/2-h0/view.s/2;applyView();}
 function zoomAt(f,cx,cy){const r=svg.getBoundingClientRect();if(cx===undefined){cx=r.left+r.width/2;cy=r.top+r.height/2;}
-  const px=view.x+(cx-r.left)/view.s,py=view.y+(cy-r.top)/view.s;view.s=Math.max(.2,Math.min(6,view.s*f));
-  view.x=px-(cx-r.left)/view.s;view.y=py-(cy-r.top)/view.s;applyView();}
-function svgPt(e){const r=svg.getBoundingClientRect();return{x:view.x+(e.clientX-r.left)/view.s,y:view.y+(e.clientY-r.top)/view.s};}
+  const p=svgPt({clientX:cx,clientY:cy});view.s=Math.max(ZMIN,Math.min(6,view.s*f));
+  const q=vRot(cx-r.left-cw()/2,cy-r.top-ch()/2,-1),Cx=p.x-q.x/view.s,Cy=p.y-q.y/view.s;view.x=Cx-cw()/2/view.s;view.y=Cy-ch()/2/view.s;applyView();}
+function svgPt(e){const r=svg.getBoundingClientRect(),dx=view.x+(e.clientX-r.left)/view.s,dy=view.y+(e.clientY-r.top)/view.s;if(!view.r)return{x:dx,y:dy};const C=vCtr(),q=vRot(dx-C.x,dy-C.y,-1);return{x:C.x+q.x,y:C.y+q.y};}
 let spaceDown=false;
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.deltaMode===1?.05:.0015)),e.clientX,e.clientY);lastPt=svgPt(e);renderOverlay();},{passive:false});
 new ResizeObserver(()=>{const r=svg.getBoundingClientRect();if(!r.width)return;applyView();}).observe($('bw'));
@@ -6122,12 +6134,12 @@ svg.addEventListener('pointermove',e=>{lastPtrType=e.pointerType||'mouse';
   if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   // 두 손가락 확대 중: 한 손가락을 먼저 떼도 나머지 손가락으로 화면이 튀지 않게 여기서 끝낸다. 터치 이벤트가 오는 기기에서는 아래 touchmove가 확대를 맡는다
   if(panState&&panState.pinch){if(ptrs.size!==2||tpinch)return;const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
-    zoomAt(d/panState.d,mx,my);view.x-=(mx-panState.mx)/view.s;view.y-=(my-panState.my)/view.s;applyView();panState.d=d;panState.mx=mx;panState.my=my;return;}
+    zoomAt(d/panState.d,mx,my);panFrom(view.x,view.y,mx-panState.mx,my-panState.my);applyView();panState.d=d;panState.mx=mx;panState.my=my;return;}
   if(rightDown){const dx=e.clientX-rightDown.sx,dy=e.clientY-rightDown.sy;if(!rightDown.moved&&Math.hypot(dx,dy)>5){rightDown.moved=true;svg.classList.add('panning');$('tip').hidden=true;}
-    if(rightDown.moved){view.x=rightDown.vx-dx/view.s;view.y=rightDown.vy-dy/view.s;applyView();}return;}
+    if(rightDown.moved){panFrom(rightDown.vx,rightDown.vy,dx,dy);applyView();}return;}
   if(panState){const dx=e.clientX-panState.sx,dy=e.clientY-panState.sy;
     if(!panState.on&&Math.hypot(dx,dy)>5){panState.on=true;svg.classList.add('panning');}
-    if(panState.on){view.x=panState.vx-dx/view.s;view.y=panState.vy-dy/view.s;applyView();return;}}
+    if(panState.on){panFrom(panState.vx,panState.vy,dx,dy);applyView();return;}}
   const p=svgPt(e);lastPt=p;const h=nearHole(p);
   if(drag){altKey=!!e.altKey;doDrag(p);updTip(e);return;}
   if(erase){eraseAt(e);return;}
@@ -6148,7 +6160,7 @@ let tpinch=null;
    if(drag){const c=compById(drag.id);if(c&&c.t==='btn')rt(c).pressed=false;drag=null;}wireDrag=null;boxSel=null;erase=null;rightDown=null;
    panState={pinch:true,on:true};svg.classList.remove('panning');const m=mid(e.touches);tpinch={d:dist(e.touches),mx:m.x,my:m.y};renderOverlay();},{passive:false});
  svg.addEventListener('touchmove',e=>{if(!tpinch)return;e.preventDefault();if(e.touches.length<2)return;const d=dist(e.touches),m=mid(e.touches);
-   zoomAt(d/tpinch.d,m.x,m.y);view.x-=(m.x-tpinch.mx)/view.s;view.y-=(m.y-tpinch.my)/view.s;applyView();tpinch.d=d;tpinch.mx=m.x;tpinch.my=m.y;},{passive:false});
+   zoomAt(d/tpinch.d,m.x,m.y);panFrom(view.x,view.y,m.x-tpinch.mx,m.y-tpinch.my);applyView();tpinch.d=d;tpinch.mx=m.x;tpinch.my=m.y;},{passive:false});
  const end=e=>{if(tpinch&&e.touches.length===0){tpinch=null;panState=null;ptrs.clear();svg.classList.remove('panning');}};
  svg.addEventListener('touchend',end);svg.addEventListener('touchcancel',end);
  // 사파리의 제스처 이벤트: 페이지 전체가 확대되는 것을 막고, 터치가 아닌 트랙패드 확대는 여기서 처리
@@ -6227,7 +6239,7 @@ function place(h,p){if(tool==='move')return;const o=occ();
   // 계측기·건전지: 먼저 몸통 자리를 잡는다. 전선은 놓은 뒤에 단자에서 끌어 잇는다
   if(INST.has(tool)){if(!p)return;const t=tool,g=instGhost(p),first=!S.comps.some(x=>x.t==='psu'||x.t==='bat');const c={t,k:newKey(),...IDEF[t](),x:g.x,y:g.y};c.pins=termIds(c);
     addComp(c);sel={type:'comp',id:c.id};setTool('select');render();renderInfo();
-    const r=instRect(c),vw=cw()/view.s,vh=ch()/view.s;if(r.x0<view.x||r.y0<view.y||r.x1>view.x+vw||r.y1>view.y+vh)fitView();
+    const r=instRect(c),V=vis();if(r.x0<V.x0||r.y0<V.y0||r.x1>V.x1||r.y1>V.y1)fitView();
     toast((t==='psu'||t==='bat')&&first?TNAME[t]+'를 놓았어요 · 단자에서 레일 구멍까지 끌어 전선을 이으세요. 이제 보드의 자동 전원은 꺼져요':TNAME[t]+'를 놓았어요 · 단자(동그라미)에서 구멍까지 끌면 전선이 이어져요');return;}
   if(tool.startsWith('gate:')){const g=gateGhost(p);if(!g)return;if(!g.ok){toast('겹치지 않게 놓을 빈자리가 없어요 · 부품을 정리하거나 브레드보드를 추가해 보세요');return;}
     addComp({t:'gate',kind:tool.slice(5),pins:g.hs.map(h=>h.id)});sel={type:'comp',id:S.nextId-1};renderInfo();render();if(g.shift)toast('겹치지 않게 가장 가까운 빈자리에 놓았어요');return;}
@@ -6718,7 +6730,7 @@ function endDrag(){if(!drag)return;
   if(c&&drag.kind==='move'){if(c.t==='btn'){rt(c).pressed=false;}
     if(c.t==='px'){const d=PX[c.kind];if(rt(c).pr)rt(c).pr=0;else if(!drag.moved&&d.tap&&!d.pot)d.tap(c,drag.side||0);}
     if(!drag.moved&&tool==='select'&&!bchk&&valSpec(c)){const ph=pinHoles(c).map(h=>HOLES.get(h)),r=svg.getBoundingClientRect(),bx=ph.reduce((a,q)=>a+q.x,0)/ph.length,by=Math.max(...ph.map(q=>q.y));
-      const id=c.id;openValPop(c,r.left+(bx-view.x)*view.s,r.top+(by-view.y)*view.s+10,(u,live)=>{const cc=compById(id);if(!cc)return;if(live){Object.assign(cc,u);settle();render();return;}pushHist();Object.assign(cc,u);commit(true);});}
+      const id=c.id;openValPop(c,toScr(bx,by).x,toScr(bx,by).y+10,(u,live)=>{const cc=compById(id);if(!cc)return;if(live){Object.assign(cc,u);settle();render();return;}pushHist();Object.assign(cc,u);commit(true);});}
     if(c.t==='sw'&&!drag.moved){c.on=!c.on;}}
   drag=null;commit(true);}
 svg.addEventListener('pointerup',e=>{ptrs.delete(e.pointerId);if(panState&&panState.pinch){if(!ptrs.size)panState=null;return;}
@@ -6971,7 +6983,7 @@ $('plcAll').onclick=()=>{if(!PL)return;pushHist();const have=new Set(S.comps.map
 $('plcClr').onclick=()=>{if(!PL||!S.comps.length)return;pushHist();S.comps=[];RT.clear();commit(true);renderPlc();};
 $('myExB').onclick=()=>myExOpen(false);$('myExX').onclick=()=>{$('myExDlg').hidden=true;};$('myExAdd').onclick=myExAdd;$('myExName').onkeydown=e=>{if(e.key==='Enter')myExAdd();};
 renderMyEx();
-$('zi').onclick=$('hzi').onclick=()=>zoomAt(1.2);$('zo').onclick=$('hzo').onclick=()=>zoomAt(1/1.2);$('fit').onclick=$('hfit').onclick=fitView;
+$('zi').onclick=$('hzi').onclick=()=>zoomAt(1.2);$('zo').onclick=$('hzo').onclick=()=>zoomAt(1/1.2);$('fit').onclick=$('hfit').onclick=fitView;$('rotV').onclick=rotView;try{const r0=+localStorage.getItem('bbRot');if([90,180,270].includes(r0)){view.r=r0;applyView();}}catch(e){}
 $('delb').onclick=()=>{if(SEL.size)delSel();else{setTool('erase');toast('지우개 도구: 지울 전선이나 부품을 누르세요');}};
 $('redo').onclick=()=>redo();
 /* 테마 */
@@ -8435,7 +8447,7 @@ function renderSch(){const g=schSvg();if(!g||VM!=='sch')return;schSettle();schFl
   if(stool&&slast){ov+=`<g opacity=".45" transform="translate(${snapG(slast.x)} ${snapG(slast.y)})" class="sbody">${symOf(Object.assign({id:-1,x:0,y:0},schNew(stool))).body}</g>`;}
   const {w,h}=schSize();
   g.setAttribute('viewBox',`${sv.x} ${sv.y} ${w/sv.s} ${h/sv.s}`);
-  g.innerHTML=`<defs><pattern id="sgrid" width="${SG*2}" height="${SG*2}" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".9" class="sgd"/></pattern></defs><rect x="${sv.x-2000}" y="${sv.y-2000}" width="${w/sv.s+4000}" height="${h/sv.s+4000}" fill="url(#sgrid)"/>`
+  g.innerHTML=`${sv.s<.12?'':`<defs><pattern id="sgrid" width="${SG*2}" height="${SG*2}" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".9" class="sgd"/></pattern></defs><rect x="${sv.x-2000}" y="${sv.y-2000}" width="${w/sv.s+4000}" height="${h/sv.s+4000}" fill="url(#sgrid)"/>`}`
     +`<g>${wires}</g><g>${parts}</g><g>${dones}</g><g pointer-events="none">${ov}</g>`;
   g.appendChild(schFlowG());
   if(!SCH.parts.length)g.innerHTML+=`<text x="${sv.x+w/sv.s/2}" y="${sv.y+h/sv.s/2}" class="sempty">[부품]을 눌러 기호를 놓고, 핀을 차례로 눌러 선으로 이으세요</text>`;
@@ -8446,8 +8458,8 @@ function schPt(e){const r=schSvg().getBoundingClientRect();return{x:sv.x+(e.clie
 function schFit(){const {w,h}=schSize();if(!SCH.parts.length){sv.s=1;sv.x=-w/2;sv.y=-h/2;renderSch();return;}
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of SCH.parts){const b=partBox(p);x0=Math.min(x0,b.x0);y0=Math.min(y0,b.y0);x1=Math.max(x1,b.x1);y1=Math.max(y1,b.y1);}
   for(const wr of SCH.wires){const r=wireRoute(wr);if(r)for(const q of r.pts){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);}}
-  const m=40;sv.s=Math.max(.25,Math.min(2.5,Math.min(w/(x1-x0+2*m),h/(y1-y0+2*m))));sv.x=(x0+x1)/2-w/sv.s/2;sv.y=(y0+y1)/2-h/sv.s/2;renderSch();}
-function schZoom(f,cx,cy){const {w,h}=schSize();cx=cx??w/2;cy=cy??h/2;const px=sv.x+cx/sv.s,py=sv.y+cy/sv.s;sv.s=Math.max(.2,Math.min(4,sv.s*f));sv.x=px-cx/sv.s;sv.y=py-cy/sv.s;renderSch();}
+  const m=40;sv.s=Math.max(ZMIN,Math.min(2.5,Math.min(w/(x1-x0+2*m),h/(y1-y0+2*m))));sv.x=(x0+x1)/2-w/sv.s/2;sv.y=(y0+y1)/2-h/sv.s/2;renderSch();}
+function schZoom(f,cx,cy){const {w,h}=schSize();cx=cx??w/2;cy=cy??h/2;const px=sv.x+cx/sv.s,py=sv.y+cy/sv.s;sv.s=Math.max(ZMIN,Math.min(4,sv.s*f));sv.x=px-cx/sv.s;sv.y=py-cy/sv.s;renderSch();}
 
 /* ── 편집 ── */
 const ssnap=()=>JSON.stringify({parts:SCH.parts,wires:SCH.wires,nextId:SCH.nextId,bb:SCH.link&&typeof snap==='function'?snap():undefined});
@@ -9497,7 +9509,7 @@ const PCOL=new Proxy({board:'#17603C',edge:'#E8D44D',F:'#D9483B',B:'#3D7DD8',pad
 function pcbSize(){const r=document.getElementById('pw').getBoundingClientRect();return{w:Math.max(50,r.width),h:Math.max(50,r.height)};}
 function pcbPt(e){const r=pcbSvg().getBoundingClientRect();return{x:pv.x+(e.clientX-r.left)/pv.s,y:pv.y+(e.clientY-r.top)/pv.s};}
 function pcbFit(){const {w,h}=pcbSize(),side=!$('pside').hidden&&w>760?320:0,bw=Math.max(PCB.w,10)+12,bh=Math.max(PCB.h,10)+12;pv.s=Math.max(1,Math.min(60,Math.min((w-side)/bw,h/bh)));pv.x=PCB.w/2-(w-side)/pv.s/2;pv.y=PCB.h/2-h/pv.s/2;renderPcb();}
-function pcbZoom(f,cx,cy){const {w,h}=pcbSize();cx=cx??w/2;cy=cy??h/2;const px=pv.x+cx/pv.s,py=pv.y+cy/pv.s;pv.s=Math.max(1,Math.min(80,pv.s*f));pv.x=px-cx/pv.s;pv.y=py-cy/pv.s;renderPcb();}
+function pcbZoom(f,cx,cy){const {w,h}=pcbSize();cx=cx??w/2;cy=cy??h/2;const px=pv.x+cx/pv.s,py=pv.y+cy/pv.s;pv.s=Math.max(ZMIN,Math.min(80,pv.s*f));pv.x=px-cx/pv.s;pv.y=py-cy/pv.s;renderPcb();}
 function silkSVG(s,f){const T=(x,y)=>{const p=rotP(x,y,f.rot);return{x:r3(f.x+p.x),y:r3(f.y+p.y)};};
   if(s.t==='l'){const a=T(s.x1,s.y1),b=T(s.x2,s.y2);return`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;}
   if(s.t==='c'){const c=T(s.x,s.y);return`<circle cx="${c.x}" cy="${c.y}" r="${s.r}"/>`;}
@@ -10209,6 +10221,8 @@ AI 회로	AI circuit	AI回路	AI 电路	Circuito IA	ИИ-схема	ШІ-схе�
 축소	Zoom out	縮小	缩小	Alejar	Уменьшить	Зменшити	Verkleinern	Zoom arrière
 확대	Zoom in	拡大	放大	Acercar	Увеличить	Збільшити	Vergrößern	Zoom avant
 맞춤	Fit	全体表示	适应	Ajustar	По размеру	За розміром	Einpassen	Ajuster
+회전	Rotate	回転	旋转	Girar	Повернуть	Повернути	Drehen	Pivoter
+화면 회전 (90°씩)	Rotate view (90° steps)	画面を回転 (90°ずつ)	旋转视图 (每次 90°)	Girar la vista (de 90° en 90°)	Повернуть вид (по 90°)	Повернути вигляд (по 90°)	Ansicht drehen (in 90°-Schritten)	Pivoter la vue (par pas de 90°)
 신호	Signals	信号	信号	Señales	Сигналы	Сигнали	Signale	Signaux
 연결 체크	Build check	接続チェック	连接检查	Comprobar	Проверка сборки	Перевірка збирання	Aufbauprüfung	Vérif. montage
 속성	Properties	プロパティ	属性	Propiedades	Свойства	Властивості	Eigenschaften	Propriétés

@@ -1,4 +1,4 @@
-# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-07, 49~62차)
+# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-07, 49~63차)
 
 ## 목표
 - `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML, 약 1.34만 줄): 브레드보드+회로도+PCB 편집·시뮬레이터. 사용자 요청마다 기능 추가
@@ -24,6 +24,7 @@
   - `sch-to-board.js`에서 trcnt 뺌: 회로도 → 보드 자동 배치(schToBoard)가 N1·N5~7 줄을 못 이음(기능 한계, 후보 과제)
   - 실험 때 버린 것: 가장 크게 어긋난 것부터 바꾸기·무작위 고르기(래치가 엉뚱한 쪽으로 감), 숨은 기생 커패시터
 ✓ 62차 ⑯을 0~9로(같은 id `trcnt`): 존슨 카운터 5단(2진+10 리셋보다 트랜지스터 적음: 해독 29 vs 42, 리셋 없음), D2 = Q1·(Q0+Q2) 자기 복구(파이썬으로 32상태 전수 확인), 101개·보드 9장·부품 652. 생성기 `chain`(직렬 사슬)·`pull`(공통 아래 + 가지 나무)·`dff(i,on,off)`. 해독 베이스 22k(Q 줄 부하 줄이려고). 시험은 발진 C 10µF로 빠르게, 처음 틀린 상태 무시
+✓ 63차 화면 회전·끝없는 축소: `view.r`(0·90·180·270), 레이어 5개를 `#gR`로 감싸 화면 가운데(`vCtr`) 축으로 rotate. 도우미 `vRot`·`vis`(보이는 보드 영역)·`panFrom`(화면 끌기 → 보드 방향)·`toScr`(보드 → 화면). svgPt·zoomAt·fitView·팬·핀치·값 창 위치 반영. [회전] 버튼 `#rotV`(R은 저항 단축키라 키 없음), localStorage `bbRot`. 축소 한도 `ZMIN=1e-4`(보드·회로도·PCB·schFit), 회로도 격자는 sv.s<.12면 숨김. 시험 `tests/ui/view-rot.js`
 ✓ 시험: `tests/ui/inst3d.js`(19항목), `tests/ui/cnt60.js`(12항목) 단독 PASS. view3d·inst-pop·pcb3d·lang PASS. README 3D 절·예제 13번, HANDOFF 갱신
 ✗ 미확인: 실물 보드(Firmata·.hex)·실제 AI 채팅 답은 가짜로만 시험
 
@@ -39,7 +40,7 @@
 - 커밋 끝줄: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` / `Claude-Session: https://claude.ai/code/session_01Y4YTP48vpTM29RzzpT3A5Y`
 - 한 줄짜리 코드 중간에 `// 주석` 넣지 말 것 — 뒤 코드가 주석 처리돼 "Unexpected end of input"(55차에 겪음)
 - ledKit `link`는 핀 구멍 4개 한도 — 한 핀에 연결 많으면 "hole {...}" 에러 → 이웃 핀 거쳐 이어 감
-- 병렬 전체 스위트에서 inst-pop·my-examples·ic-examples·cnt60(시간 재는 시험) 가끔 실패, 단독 PASS
+- 병렬 전체 스위트에서 inst-pop·my-examples·ic-examples·cnt60·cnt20·trcnt(시간 재는 시험) 가끔 실패, 단독 PASS
 - FILE-FORMAT.md·PARTS-GUIDE.md가 원본 → 고친 뒤 `node breadboard/tests/guide-sync.js --fix`
 - 브레드보드 레일 구멍 5개마다 빠짐(tn6·tn12·tn18·tn30 없음) — 시험에서 tn13·tn17·tn31 사용
 - 3D 시험은 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` 필요. 3D 클릭 시험은 시점을 누를 점 가운데로(다른 단추에 가림)
