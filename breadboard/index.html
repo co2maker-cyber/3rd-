@@ -593,6 +593,7 @@ body.planon .cbar{display:none}
 .v3bar{position:absolute;top:8px;left:8px;z-index:1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:rgba(20,23,27,.86);border:1px solid #2E343C;border-radius:9px;padding:5px 8px;color:#D8DDE3;font-size:12.5px;max-width:calc(100% - 16px)}.v3bar label{display:flex;gap:4px;align-items:center;white-space:nowrap}.v3bar .btn{height:26px;padding:0 9px}
 #v3Cv{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#v3Cv:active{cursor:grabbing}
 .v3msg{position:absolute;inset:0;display:grid;place-items:center;color:#D8DDE3;font-size:14px;padding:20px;text-align:center;background:rgba(20,23,27,.75)}
+.v3view .navhud{z-index:2;bottom:36px}
 .v3hint{position:absolute;left:10px;bottom:8px;font-size:11.5px;color:#AAB2BC;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:5px;pointer-events:none}
 select.ex.lang{max-width:110px;height:28px}
 </style>
@@ -824,7 +825,7 @@ select.ex.lang{max-width:110px;height:28px}
   </section>
 
   <main class="canvas" id="bw">
-    <div class="v3view" id="v3Dlg" hidden><canvas id="v3Cv"></canvas>
+    <div class="v3view" id="v3Dlg" hidden><canvas id="v3Cv"></canvas><div class="navhud"><button id="v3rot" class="rdial" title="화면 돌리기: 끌어서 원하는 각도로 · 누르면 0°로 (Shift+휠, [ ] 키, 두 손가락 비틀기도 돼요)" aria-label="화면 돌리기"><i></i><b>0°</b></button></div>
       <div class="v3bar"><b id="v3Title">3D</b><button class="btn" id="v3Top">위에서</button><button class="btn" id="v3Iso">비스듬히</button><button class="btn" id="v3Side">옆에서</button>
         <label><input type="checkbox" id="v3Parts" checked> 부품 입체</label><label><input type="checkbox" id="v3Lift" checked> 전선 띄우기</label><button class="btn" id="v3Re">새로 그리기</button><button class="btn" id="v3Png">그림 저장</button><button class="btn" id="v3X">2D로</button></div>
       <div class="v3msg" id="v3Msg" hidden></div><div class="v3hint">끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소 · 버튼·스위치·가변저항을 누르면 동작해요</div></div>
@@ -859,7 +860,7 @@ select.ex.lang{max-width:110px;height:28px}
   </main>
 
   <main class="canvas" id="pw">
-    <div class="v3view" id="p3Dlg" hidden><canvas id="p3Cv"></canvas>
+    <div class="v3view" id="p3Dlg" hidden><canvas id="p3Cv"></canvas><div class="navhud"><button id="p3rot" class="rdial" title="화면 돌리기: 끌어서 원하는 각도로 · 누르면 0°로 (Shift+휠, [ ] 키, 두 손가락 비틀기도 돼요)" aria-label="화면 돌리기"><i></i><b>0°</b></button></div>
       <div class="v3bar"><b>PCB 3D</b><button class="btn" id="p3Top">위에서</button><button class="btn" id="p3Iso">비스듬히</button><button class="btn" id="p3Bot">아래에서</button><button class="btn" id="p3Re">새로 그리기</button><button class="btn" id="p3Png">그림 저장</button><button class="btn" id="p3X">2D로</button></div>
       <div class="v3msg" id="p3Msg" hidden></div><div class="v3hint">끌기: 돌리기 · 오른쪽 끌기/Shift+끌기: 이동 · 휠/두 손가락: 확대·축소 · 기판을 고치면 바로 다시 그려요</div></div>
     <svg id="pcb" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -6130,6 +6131,9 @@ function rvDial(d,get,set){let st=null;const ang=e=>{const r=d.getBoundingClient
   d.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();d.setPointerCapture(e.pointerId);st={a:ang(e),r:get(),x:e.clientX,y:e.clientY,moved:false};});
   d.addEventListener('pointermove',e=>{if(!st)return;if(!st.moved&&Math.hypot(e.clientX-st.x,e.clientY-st.y)<4)return;st.moved=true;set(st.r+ang(e)-st.a);});
   d.addEventListener('pointerup',()=>{if(!st)return;const m=st.moved;st=null;if(!m){set(0);toast('화면을 원래대로 돌렸어요');}});d.addEventListener('pointercancel',()=>{st=null;});}
+function r3Set(O,deg,cam,key){let a=((deg%360)+360)%360;for(const k of [0,90,180,270,360])if(Math.abs(a-k)<.4)a=k%360;O.rl=Math.round(a*100)/100;cam();
+  clearTimeout(r3Set[key]);r3Set[key]=setTimeout(()=>{try{localStorage.setItem(key,O.rl);}catch(e){}},300);}
+const r3Drag=(O,dx,dy)=>{const a=-(O.rl||0)*Math.PI/180,c=Math.cos(a),s_=Math.sin(a);return[dx*c-dy*s_,dx*s_+dy*c];};   // 비튼 화면에서 끈 방향 → 돌리기 전 화면 방향
 const rvDialShow=(id,r)=>{const d=$(id);if(d){d.style.setProperty('--a',r+'deg');d.querySelector('b').textContent=Math.round(r)+'°';}};
 function rotView(){setRot((Math.floor(view.r/90+1e-6)+1)*90);if(typeof render==='function')render();toast(view.r?'화면을 '+view.r+'° 돌렸어요':'화면을 원래대로 돌렸어요');}
 function applyView(){const w=Math.max(1,cw()),h=Math.max(1,ch());svg.setAttribute('viewBox',`${view.x} ${view.y} ${w/view.s} ${h/view.s}`);
@@ -10065,7 +10069,7 @@ function pcbEnter(){pcache=null;   // 브레드보드·회로도에서 연결이
   rvDial($('prot'),()=>pv.r||0,d=>pcbRot(d));rvDial($('srot'),()=>sv.r||0,d=>schRot(d));try{const a=+localStorage.getItem('schRot'),b=+localStorage.getItem('pcbRot');if(a>0&&a<360)sv.r=a;if(b>0&&b<360)pv.r=b;}catch(e){}
   $('pFit').onclick=pcbFit;$('pzi').onclick=()=>pcbZoom(1.25);$('pzo').onclick=()=>pcbZoom(1/1.25);$('pfit2').onclick=pcbFit;
   $('pExp').onclick=pcbExport;$('pImg').onclick=pcbSvgExport;$('pBom').onclick=pcbBomExport;$('pAsm').onclick=pcbAsmExport;
-  window.addEventListener('keydown',e=>{if(VM!=='pcb'||(e.target.matches&&e.target.matches('input,select,textarea'))||anyModal())return;
+  window.addEventListener('keydown',e=>{if(VM!=='pcb'||(e.target.matches&&e.target.matches('input,select,textarea'))||anyModal())return;if((e.key==='['||e.key===']')&&PB3.on&&!$('p3Dlg').hidden)return;   // PCB 3D가 열려 있으면 [ ]는 3D 돌리기
     const k=e.key.toLowerCase();e.stopImmediatePropagation();
     if((e.ctrlKey||e.metaKey)&&(k==='y'||(e.shiftKey&&k==='z'))){e.preventDefault();pRedo();return;}
     if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();pUndo();return;}
@@ -12019,7 +12023,7 @@ setLang(LANG);
    보드·부품 그림(전선 빼고)을 한 장의 텍스처로 그려 보드 위에 깔고, IC·계측기 같은 몸통은 상자로 세우고(윗면은 같은 그림),
    다리 둘인 부품은 원통 몸통 + 다리, 전선은 구멍에서 위로 올라와 길을 따라가다 다시 구멍으로 들어가는 튜브로 그린다.
    three.js(MIT, cdnjs)는 [3D] 단추를 처음 누를 때만 불러온다(COPYRIGHT.md 7절) */
-const V3={on:false,R:null,scene:null,cam:null,root:null,raf:0,th:-0.6,ph:0.95,dist:1000,tg:{x:0,y:0,z:0},parts:true,lift:true,box:null,drag:null,pts:new Map()};
+const V3={on:false,R:null,scene:null,cam:null,root:null,raf:0,th:-0.6,ph:0.95,rl:0,dist:1000,tg:{x:0,y:0,z:0},parts:true,lift:true,box:null,drag:null,pts:new Map()};
 const V3URL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 function v3Load(){if(window.THREE)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement('script');s.src=V3URL;s.onload=()=>ok();s.onerror=()=>no(new Error('load'));document.head.appendChild(s);});}
 /* 보드·부품 그림(SVG)을 캔버스로 */
@@ -12580,7 +12584,7 @@ function v3Leads(T,root,X,Z){const legM=new T.MeshStandardMaterial({color:0xD5D9
     im.castShadow=true;root.add(im);}
   V3M.leads=[];V3M.flats=[];}
 function v3Cam(){const C=V3.cam,d=V3.dist,ph=Math.max(.05,Math.min(Math.PI/2-.02,V3.ph)),t=V3.tg;
-  C.position.set(t.x+d*Math.sin(ph)*Math.sin(V3.th),t.y+d*Math.cos(ph),t.z+d*Math.sin(ph)*Math.cos(V3.th));C.lookAt(t.x,t.y,t.z);C.near=Math.max(1,d/200);C.far=d*20;C.updateProjectionMatrix();}
+  C.position.set(t.x+d*Math.sin(ph)*Math.sin(V3.th),t.y+d*Math.cos(ph),t.z+d*Math.sin(ph)*Math.cos(V3.th));C.lookAt(t.x,t.y,t.z);if(V3.rl)C.rotateZ(V3.rl*Math.PI/180);C.updateMatrixWorld();rvDialShow('v3rot',V3.rl);C.near=Math.max(1,d/200);C.far=d*20;C.updateProjectionMatrix();}
 function v3Size(){const w=$('v3Dlg'),r=w.getBoundingClientRect();if(!r.width)return;V3.R.setSize(r.width,r.height,false);V3.cam.aspect=r.width/r.height;V3.cam.updateProjectionMatrix();}
 /* 회로가 바뀌었는지 알아볼 열쇠(부품 자리·값·전선). 스위치 켜짐·누름·체크 표시처럼 동작 중에 바뀌는 값은 빼서 다시 만들지 않는다 */
 function v3Key(){return S.boards.map(B=>[B.id,B.type,B.x,B.y,B.rot].join()).join('|')+'#'+S.comps.map(c=>[c.id,c.t,(c.pins||[]).join(' '),c.x,c.y,c.color,c.ohms,c.chip,c.kind,c.farad,c.dk,c.ca,c.lk,c.mat,c.pw,c.tol,c.pk,c.ln,c.lc,JSON.stringify(c.pts||'')].join()).join('|')+'#'+V3.parts+V3.lift;}
@@ -12618,15 +12622,18 @@ function v3Events(cv){const P=V3.pts;
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});V3.drag={btn:e.button,shift:e.shiftKey,x:e.clientX,y:e.clientY,moved:false};
     if(e.button===0&&P.size===1){const c=v3Pick(e);V3.drag.c=c;V3.drag.hit=c?V3.hit:null;if(c&&c.t==='btn'){v3Press(c,true);V3.drag.hold=c;}}});
   cv.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o.x,dy=e.clientY-o.y;
-    if(P.size>=2){const [a,b]=[...P.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);o.x=e.clientX;o.y=e.clientY;const [a2,b2]=[...P.values()],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);
-      if(d0>0&&d1>0){V3.dist=Math.max(60,Math.min(40000,V3.dist*d0/d1));}pan(dx/2,dy/2);return;}
-    o.x=e.clientX;o.y=e.clientY;if(V3.drag&&Math.hypot(e.clientX-V3.drag.x,e.clientY-V3.drag.y)>4)V3.drag.moved=true;if(V3.drag&&V3.drag.hold)return;if(V3.drag&&(V3.drag.btn===2||V3.drag.btn===1||V3.drag.shift))pan(dx,dy);else{V3.th-=dx*.006;V3.ph=Math.max(.05,Math.min(1.55,V3.ph-dy*.006));v3Cam();}});
+    if(P.size>=2){const [a,b]=[...P.values()],d0=Math.hypot(a.x-b.x,a.y-b.y),t0=twist(a,b);o.x=e.clientX;o.y=e.clientY;const [a2,b2]=[...P.values()],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);
+      if(d0>0&&d1>0){V3.dist=Math.max(60,Math.min(40000,V3.dist*d0/d1));V3.rl=(((V3.rl||0)+dAng(twist(a2,b2)-t0))%360+360)%360;}pan(dx/2,dy/2);return;}
+    o.x=e.clientX;o.y=e.clientY;if(V3.drag&&Math.hypot(e.clientX-V3.drag.x,e.clientY-V3.drag.y)>4)V3.drag.moved=true;if(V3.drag&&V3.drag.hold)return;if(V3.drag&&(V3.drag.btn===2||V3.drag.btn===1||V3.drag.shift))pan(dx,dy);else{const [qx,qy]=r3Drag(V3,dx,dy);V3.th-=qx*.006;V3.ph=Math.max(.05,Math.min(1.55,V3.ph-qy*.006));v3Cam();}});
   const up=e=>{P.delete(e.pointerId);const d=V3.drag;if(d&&d.hold){v3Press(d.hold,false);}else if(d&&!d.moved&&d.c&&e.type==='pointerup'){v3Press(d.c,true);setSelIds([d.c.id]);renderInfo();const ik=v3InstKey(d.c,d.hit);if(ik)openInstPop(d.c,ik,e.clientX,e.clientY);}if(!P.size)V3.drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  cv.addEventListener('wheel',e=>{e.preventDefault();V3.dist=Math.max(60,Math.min(40000,V3.dist*Math.exp(e.deltaY*.0012)));v3Cam();},{passive:false});}
+  cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){const d=e.deltaY||e.deltaX;r3Set(V3,(V3.rl||0)+Math.sign(d)*Math.min(15,Math.max(2,Math.abs(d)*(e.deltaMode===1?2:.05))),v3Cam,'v3Rot');return;}V3.dist=Math.max(60,Math.min(40000,V3.dist*Math.exp(e.deltaY*.0012)));v3Cam();},{passive:false});
+  rvDial($('v3rot'),()=>V3.rl||0,d=>r3Set(V3,d,v3Cam,'v3Rot'));try{const a=+localStorage.getItem('v3Rot');if(a>0&&a<360)V3.rl=a;}catch(e){}}
 $('v3B').onclick=()=>V3.on?v3Close():v3Open();$('v3X').onclick=v3Close;$('v3Top').onclick=()=>v3View('top');$('v3Iso').onclick=()=>v3View('iso');$('v3Side').onclick=()=>v3View('side');
 $('v3Re').onclick=()=>{if(V3.on)v3Build();};
 $('v3Parts').onchange=e=>{V3.parts=e.target.checked;if(V3.on)v3Build();};$('v3Lift').onchange=e=>{V3.lift=e.target.checked;if(V3.on)v3Build();};
 $('v3Png').onclick=()=>{if(!V3.R)return;V3.R.render(V3.scene,V3.cam);const a=document.createElement('a');a.href=V3.R.domElement.toDataURL('image/png');a.download=(curName||'breadboard')+'-3d.png';a.click();};
+window.addEventListener('keydown',e=>{if((e.key==='['||e.key===']')&&!e.ctrlKey&&!e.metaKey&&!(e.target.matches&&e.target.matches('input,select,textarea'))){const d=e.key===']'?15:-15;
+  if(PB3.on&&!$('p3Dlg').hidden){e.stopImmediatePropagation();r3Set(PB3,(PB3.rl||0)+d,p3Cam,'p3Rot');}else if(V3.on&&!$('v3Dlg').hidden){e.stopImmediatePropagation();r3Set(V3,(V3.rl||0)+d,v3Cam,'v3Rot');}}},true);
 document.addEventListener('keydown',e=>{if(V3.on&&e.key==='Escape'&&!$('valPop')&&!e.target.closest('input:not([type=checkbox]),textarea,select,.modal')&&![...document.querySelectorAll('.modal:not([hidden])')].some(m=>m.offsetParent!==null)){v3Close();e.stopPropagation();}},true);
 </script>
 <script>
@@ -12703,7 +12710,7 @@ $('anaMeter').setAttribute('aria-pressed',ANA.meter);$('anaTrig').value=ANA.trig
 /* ═════════ PCB 3D 보기: 지금 PCB를 실제 기판처럼 입체로 ═════════
    단위는 mm. 기판(두께 = 층 쌓기의 보드 두께, FR-4 옆면), 윗면은 PCB 그림(구리·마스크·실크·구멍)을 그대로 텍스처로, 부품은 발자국 자리에 패키지 치수대로
    (DIP IC·축방향 저항·5mm LED·전해/세라믹 커패시터·택트 스위치·TO-92·그 밖은 발자국 크기 상자), 스루홀 다리는 뒷면으로 1.5mm 나오고 납땜 자리가 있다 */
-const PB3={on:false,R:null,scene:null,cam:null,root:null,raf:0,th:-.5,ph:.9,dist:120,tg:{x:0,y:0,z:0},pts:new Map(),drag:null,key:''};
+const PB3={on:false,R:null,scene:null,cam:null,root:null,raf:0,th:-.5,ph:.9,rl:0,dist:120,tg:{x:0,y:0,z:0},pts:new Map(),drag:null,key:''};
 function p3Key(){return JSON.stringify([PCB.w,PCB.h,PCB.th,PCB.fps.map(f=>[f.key,f.x,f.y,f.rot]),PCB.tr.length,PCB.vias.length,PCB.nl,PCB.rc,SCH.parts.length]);}
 function p3Texture(view){const keep={...pv},ph=phover,ps=psel,vw=pview;phover=null;psel=null;pview=view||'all';renderPcb();const g=pcbSvg().cloneNode(true);Object.assign(pv,keep);phover=ph;psel=ps;pview=vw;renderPcb();
   g.querySelectorAll('.prat,.pdrc,.psel,.phov').forEach(e=>e.remove());const W=PCB.w,H=PCB.h,k=Math.max(4,Math.min(40,4096/Math.max(W,H)));
@@ -12766,7 +12773,7 @@ async function p3Build(keepCam){const T=THREE;PB3.key=p3Key();if(PB3.root){PB3.s
   if(legs.length){const g=new T.CylinderGeometry(.3,.3,1.5,8),im=new T.InstancedMesh(g,M('#D5D9DE',{metalness:.35,roughness:.3}),legs.length),m4=new T.Matrix4();legs.forEach(([x,y],i)=>{m4.makeTranslation(X(x),-th-.75,Z(y));im.setMatrixAt(i,m4);});root.add(im);
     const sg=new T.ConeGeometry(1,1,18),is=new T.InstancedMesh(sg,M('#C8CDD2',{metalness:.6,roughness:.25}),joints.length);joints.forEach(([x,y,d],i)=>{const s=Math.max(.6,d/2);m4.compose(new T.Vector3(X(x),-th-.45,Z(y)),new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI),new T.Vector3(s,.9,s));is.setMatrixAt(i,m4);});root.add(is);}
   if(!keepCam){PB3.dist=Math.max(W,H)*1.4+20;PB3.tg={x:0,y:0,z:0};}p3Cam();}
-function p3Cam(){const C=PB3.cam,d=PB3.dist,ph=Math.max(.05,Math.min(Math.PI-.05,PB3.ph)),t=PB3.tg;C.position.set(t.x+d*Math.sin(ph)*Math.sin(PB3.th),t.y+d*Math.cos(ph),t.z+d*Math.sin(ph)*Math.cos(PB3.th));C.lookAt(t.x,t.y,t.z);C.near=Math.max(.1,d/300);C.far=d*30;C.updateProjectionMatrix();}
+function p3Cam(){const C=PB3.cam,d=PB3.dist,ph=Math.max(.05,Math.min(Math.PI-.05,PB3.ph)),t=PB3.tg;C.position.set(t.x+d*Math.sin(ph)*Math.sin(PB3.th),t.y+d*Math.cos(ph),t.z+d*Math.sin(ph)*Math.cos(PB3.th));C.lookAt(t.x,t.y,t.z);if(PB3.rl)C.rotateZ(PB3.rl*Math.PI/180);C.updateMatrixWorld();rvDialShow('p3rot',PB3.rl);C.near=Math.max(.1,d/300);C.far=d*30;C.updateProjectionMatrix();}
 function p3Size(){const r=$('p3Dlg').getBoundingClientRect();if(!r.width||!PB3.R)return;PB3.R.setSize(r.width,r.height,false);PB3.cam.aspect=r.width/r.height;PB3.cam.updateProjectionMatrix();}
 function p3Loop(){if(!PB3.on)return;PB3.raf=requestAnimationFrame(p3Loop);if(VM!=='pcb')return;const t=performance.now();if(t-(PB3.lt||0)>400){PB3.lt=t;if(!PB3.busy&&p3Key()!==PB3.key){PB3.busy=true;p3Build(true).finally(()=>{PB3.busy=false;});}}PB3.R.render(PB3.scene,PB3.cam);}
 async function p3Open(){if(!PCB.fps.length){toast(t_('부품이 없어요'));return;}$('p3Dlg').hidden=false;$('p3B').setAttribute('aria-pressed','true');$('p3Msg').hidden=false;$('p3Msg').textContent=t_('3D 그림을 만드는 중…');
@@ -12779,10 +12786,11 @@ async function p3Open(){if(!PCB.fps.length){toast(t_('부품이 없어요'));ret
     cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});PB3.drag={btn:e.button,shift:e.shiftKey};});
     const pan=(dx,dy)=>{const r_=new T.Vector3(),u=new T.Vector3();PB3.cam.matrix.extractBasis(r_,u,new T.Vector3());const s=PB3.dist*.0015;PB3.tg.x+=(-r_.x*dx+u.x*dy)*s;PB3.tg.y+=(-r_.y*dx+u.y*dy)*s;PB3.tg.z+=(-r_.z*dx+u.z*dy)*s;p3Cam();};
     cv.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o.x,dy=e.clientY-o.y;
-      if(P.size>=2){const [a,b]=[...P.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);o.x=e.clientX;o.y=e.clientY;const [a2,b2]=[...P.values()],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);if(d0>0&&d1>0)PB3.dist=Math.max(5,Math.min(3000,PB3.dist*d0/d1));pan(dx/2,dy/2);return;}
-      o.x=e.clientX;o.y=e.clientY;if(PB3.drag&&(PB3.drag.btn!==0||PB3.drag.shift))pan(dx,dy);else{PB3.th-=dx*.006;PB3.ph=Math.max(.05,Math.min(Math.PI-.05,PB3.ph-dy*.006));p3Cam();}});
+      if(P.size>=2){const [a,b]=[...P.values()],d0=Math.hypot(a.x-b.x,a.y-b.y),t0=twist(a,b);o.x=e.clientX;o.y=e.clientY;const [a2,b2]=[...P.values()],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);if(d0>0&&d1>0){PB3.dist=Math.max(5,Math.min(3000,PB3.dist*d0/d1));PB3.rl=(((PB3.rl||0)+dAng(twist(a2,b2)-t0))%360+360)%360;}pan(dx/2,dy/2);return;}
+      o.x=e.clientX;o.y=e.clientY;if(PB3.drag&&(PB3.drag.btn!==0||PB3.drag.shift))pan(dx,dy);else{const [qx,qy]=r3Drag(PB3,dx,dy);PB3.th-=qx*.006;PB3.ph=Math.max(.05,Math.min(Math.PI-.05,PB3.ph-qy*.006));p3Cam();}});
     const up=e=>{P.delete(e.pointerId);if(!P.size)PB3.drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-    cv.addEventListener('wheel',e=>{e.preventDefault();PB3.dist=Math.max(5,Math.min(3000,PB3.dist*Math.exp(e.deltaY*.0012)));p3Cam();},{passive:false});
+    cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){const d=e.deltaY||e.deltaX;r3Set(PB3,(PB3.rl||0)+Math.sign(d)*Math.min(15,Math.max(2,Math.abs(d)*(e.deltaMode===1?2:.05))),p3Cam,'p3Rot');return;}PB3.dist=Math.max(5,Math.min(3000,PB3.dist*Math.exp(e.deltaY*.0012)));p3Cam();},{passive:false});
+    rvDial($('p3rot'),()=>PB3.rl||0,d=>r3Set(PB3,d,p3Cam,'p3Rot'));try{const a=+localStorage.getItem('p3Rot');if(a>0&&a<360)PB3.rl=a;}catch(e){}
     new ResizeObserver(()=>{if(PB3.on)p3Size();}).observe($('p3Dlg'));}
   PB3.on=true;p3Size();await p3Build();$('p3Msg').hidden=true;cancelAnimationFrame(PB3.raf);p3Loop();}
 function p3Close(){PB3.on=false;cancelAnimationFrame(PB3.raf);$('p3Dlg').hidden=true;$('p3B').setAttribute('aria-pressed','false');}

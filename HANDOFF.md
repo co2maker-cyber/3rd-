@@ -1,4 +1,4 @@
-# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-07, 49~65차)
+# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-07, 49~66차)
 
 ## 목표
 - `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML, 약 1.34만 줄): 브레드보드+회로도+PCB 편집·시뮬레이터. 사용자 요청마다 기능 추가
@@ -27,6 +27,7 @@
 ✓ 63차 화면 회전·끝없는 축소: `view.r`(0·90·180·270), 레이어 5개를 `#gR`로 감싸 화면 가운데(`vCtr`) 축으로 rotate. 도우미 `vRot`·`vis`(보이는 보드 영역)·`panFrom`(화면 끌기 → 보드 방향)·`toScr`(보드 → 화면). svgPt·zoomAt·fitView·팬·핀치·값 창 위치 반영. [회전] 버튼 `#rotV`(R은 저항 단축키라 키 없음), localStorage `bbRot`. 축소 한도 `ZMIN=1e-4`(보드·회로도·PCB·schFit), 회로도 격자는 sv.s<.12면 숨김. 시험 `tests/ui/view-rot.js`
 ✓ 64차 자유 회전: `setRot(deg,cx,cy)`(커서 아래 점 고정, 정각 ±0.4° 붙임, 0.01° 단위), `rotateAt(d,...)`. 다이얼 `#hrot`(navhud, 끌기 = 각도, 그냥 누름 = 0°), Shift+휠, `[` `]` ±15°, 두 손가락 비틀기(포인터 panState.an · 터치 tpinch.an · 사파리 gesturechange e.rotation). [회전] 버튼 = 다음 90° 배수. `vis`·`fitView`는 |cos|·|sin|로 돌린 네모 감싸기. PCB 핀치 한도도 ZMIN
 ✓ 65차 회로도·PCB 회전: 공용 도우미 `rvR·rvC·rvPt·rvScr·rvPlace·rvZoom·rvPan·rvSet·rvFitS·rvWrap·rvDial·rvDialShow`(v = sv·pv, w·h = 화면 크기, 화면 점은 SVG 안 기준). renderSch·renderPcb 끝에서 `rvWrap`으로 내용을 rotate g로 감쌈(innerHTML 다시 쓰니 매번). 다이얼 `#srot`·`#prot`, `schRot`·`pcbRot`(localStorage schRot·pcbRot), 핀치는 시작 때 손가락 가운데 도면 점 P를 잡고 배율·각도 바꾼 뒤 rvPlace. pcbFit은 옆 창(320) 비켜 rvPlace. 회로도 격자 네모는 돌려도 모서리 안 비게 (w+h)/s만큼 넓힘
+✓ 66차 3D 비틀기: `V3.rl`·`PB3.rl`(도), v3Cam·p3Cam에서 lookAt 뒤 `rotateZ(rl)` + updateMatrixWorld(고르기 raycaster·이동 basis 자동 반영). `r3Set(O,deg,cam,key)`(localStorage v3Rot·p3Rot), `r3Drag`(비튼 화면 끌기 → 원래 방향). 다이얼 `#v3rot`·`#p3rot`(.v3view .navhud). [ ] 키는 window 캡처 리스너가 3D 열려 있으면 먼저 받음, PCB 키 처리기는 PCB 3D 열려 있으면 [ ] 무시. 시험 `tests/ui/rot3d.js`
 ✓ 시험: `tests/ui/inst3d.js`(19항목), `tests/ui/cnt60.js`(12항목) 단독 PASS. view3d·inst-pop·pcb3d·lang PASS. README 3D 절·예제 13번, HANDOFF 갱신
 ✗ 미확인: 실물 보드(Firmata·.hex)·실제 AI 채팅 답은 가짜로만 시험
 
