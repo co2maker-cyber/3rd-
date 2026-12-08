@@ -9,6 +9,22 @@ const all=await p.evaluate(()=>{const W=wikiBuild(),bad=[];let n=0;for(const g o
   return{n,bad,open:!$('wikiDlg').hidden,list:$('wikiList').querySelectorAll('[data-wt]').length,doc:!!$('wikiDoc').querySelector('h2')};});
 T('창이 열리고 첫 부품 문서가 보임',all.open&&all.doc&&all.list===all.n,JSON.stringify({n:all.n,list:all.list}));
 T('모든 부품(400개 이상) 문서가 오류 없이 만들어짐',all.n>400&&!all.bad.length,all.n+' '+JSON.stringify(all.bad.slice(0,10)));
+// 분류별: 위쪽 분류 단추(전체 + 큰 분류), 누르면 그 분류만 · 하위 분류는 접혀 있다가 펼침
+let c=await p.evaluate(()=>({cats:[...$('wikiCats').querySelectorAll('[data-wc]')].map(b=>b.dataset.wc+':'+b.querySelector('em').textContent),pressed:$('wikiCats').querySelector('[aria-pressed="true"]').dataset.wc}));
+T('분류 단추: 전체 + 큰 분류 9개, 처음은 전체',c.cats.length>=10&&c.pressed==='all'&&c.cats[0]==='all:'+all.n,JSON.stringify(c));
+await p.click('[data-wc="ic"]');await p.waitForTimeout(150);
+c=await p.evaluate(()=>({n:$('wikiN').textContent,ds:$('wikiList').querySelectorAll('details').length,open:$('wikiList').querySelectorAll('details[open]').length,ics:[...$('wikiList').querySelectorAll('[data-wt]')].every(b=>b.dataset.wt.startsWith('ic:')),subs:[...$('wikiList').querySelectorAll('summary span')].slice(0,4).map(x=>x.textContent)}));
+T('IC 분류: IC만, 하위 분류(게이트·카운터 …)별로 접혀 있음',c.ics&&c.ds>3&&c.open<=1,JSON.stringify(c));
+await p.click('details[data-wg="IC › 카운터"] summary');await p.waitForTimeout(100);
+c=await p.evaluate(()=>{const d=$('wikiList').querySelector('details[data-wg="IC › 카운터"]');return{open:d.open,vis:[...d.querySelectorAll('[data-wt]')].filter(b=>b.offsetHeight>0).length};});
+T('하위 분류 눌러 펼치기(카운터)',c.open&&c.vis>5,JSON.stringify(c));
+await p.click('[data-wc="sio"]');await p.waitForTimeout(150);
+T('분류를 바꾸면 오른쪽 문서도 그 분류의 첫 부품',await p.evaluate(()=>$('wikiDoc').dataset.t.startsWith('px:')&&$('wikiList').querySelector('[data-wt]').dataset.wt===$('wikiDoc').dataset.t));
+c=await p.evaluate(()=>[...$('wikiList').querySelectorAll('[data-wt]')].every(b=>b.dataset.wt.startsWith('px:'))&&$('wikiCats').querySelector('[aria-pressed="true"]').dataset.wc==='sio');T('센서·출력 장치 분류',c);
+await p.evaluate(()=>closeWiki());await p.evaluate(()=>openWiki('ic:74LS90'));await p.waitForTimeout(150);
+c=await p.evaluate(()=>({cat:$('wikiCats').querySelector('[aria-pressed="true"]').dataset.wc,cur:$('wikiList').querySelector('[aria-current="true"]').closest('details').open}));
+T('부품을 바로 열면 그 부품의 분류로 바뀌고 하위 분류가 펼쳐짐',c.cat==='ic'&&c.cur,JSON.stringify(c));
+await p.click('[data-wc="all"]');await p.waitForTimeout(100);
 await p.fill('#wikiQ','74LS193');await p.waitForTimeout(150);
 let r=await p.evaluate(()=>[...$('wikiList').querySelectorAll('[data-wt]')].map(b=>b.dataset.wt));T('검색 74LS193 → 74HC·LS·HCT193',r.includes('ic:74LS193')&&r.length<=4,JSON.stringify(r));
 await p.click('[data-wt="ic:74LS193"]');await p.waitForTimeout(150);
@@ -35,7 +51,7 @@ T('다시 누르면 위로 접힘',r&&await p.evaluate(()=>$('wikiDlg').hidden&&
 // 폰 화면: 목록 → 누르면 문서, ‹ 목록으로 돌아가기
 await p.setViewportSize({width:390,height:800});await p.evaluate(()=>openWiki());await p.waitForTimeout(200);
 const vis=()=>p.evaluate(()=>({l:getComputedStyle($('wikiList')).display!=='none',d:getComputedStyle($('wikiDoc')).display!=='none',sw:Math.max($('wikiDlg').querySelector('.mbox').getBoundingClientRect().right,$('wikiDoc').scrollWidth)}));
-let v1=await vis();await p.click('[data-wt="ic:74LS47"]');await p.waitForTimeout(150);let v2=await vis();
+await p.fill('#wikiQ','74LS47');await p.waitForTimeout(150);let v1=await vis();await p.click('[data-wt="ic:74LS47"]');await p.waitForTimeout(150);let v2=await vis();
 await p.click('#wikiDoc [data-wback]');await p.waitForTimeout(100);let v3=await vis();
 T('폰: 목록 → 문서 → ‹ 목록',v1.l&&!v1.d&&!v2.l&&v2.d&&v3.l&&!v3.d&&v2.sw<=390,JSON.stringify([v1,v2,v3]));
 await p.click('[data-wt="ic:74LS47"]');await p.waitForTimeout(150);await p.screenshot({path:require('path').join(process.env.SHOT_DIR||'/tmp','wiki-phone.png')});
