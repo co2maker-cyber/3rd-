@@ -24,7 +24,14 @@ await p.evaluate(()=>openWiki('seg7'));await p.waitForTimeout(150);
 r=await p.evaluate(()=>$('wikiDoc').textContent);T('7세그 문서: 공통 애노드·캐소드 설명',/공통 애노드/.test(r)&&/74LS47/.test(r),'');
 await p.click('[data-wput="seg7"]');await p.waitForTimeout(150);
 r=await p.evaluate(()=>({hid:$('wikiDlg').hidden,tool}));T('보드에 놓기 → 창 닫히고 7세그 도구',r.hid&&r.tool==='seg7',JSON.stringify(r));
-await p.evaluate(()=>openWiki());await p.keyboard.press('Escape');await p.waitForTimeout(100);T('Esc로 닫힘',await p.evaluate(()=>$('wikiDlg').hidden));
+await p.evaluate(()=>openWiki());await p.keyboard.press('Escape');await p.waitForTimeout(400);T('Esc로 닫힘',await p.evaluate(()=>$('wikiDlg').hidden));
+// 도구 막대 바로 아래로 펼쳐지고(위치·애니메이션), 같은 단추를 다시 누르면 접힘
+await p.click('#wikiOpen');await p.waitForTimeout(80);
+r=await p.evaluate(()=>{const tb=$('wikiOpen').closest('.toolbar').getBoundingClientRect(),bx=$('wikiDlg').querySelector('.wbox').getBoundingClientRect();return{open:!$('wikiDlg').hidden,ex:$('wikiOpen').getAttribute('aria-expanded'),anim:getComputedStyle($('wikiDlg').querySelector('.wbox')).animationName,top:Math.round(parseFloat(getComputedStyle($('wikiDlg')).top)),tb:Math.round(tb.bottom),w:Math.round(bx.width),vw:innerWidth};});
+T('[부품 백과] → 도구 막대 아래로 슬라이드 펼침',r.open&&r.ex==='true'&&r.anim==='wdown'&&r.top===r.tb&&r.w===r.vw,JSON.stringify(r));
+await p.waitForTimeout(400);r=await p.evaluate(()=>{const b=$('wikiOpen').getBoundingClientRect(),e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return!!e&&$('wikiOpen').contains(e);});T('펼친 동안에도 도구 막대가 보이고 눌림',r);
+await p.click('#wikiOpen');await p.waitForTimeout(60);r=await p.evaluate(()=>$('wikiDlg').classList.contains('closing'));await p.waitForTimeout(400);
+T('다시 누르면 위로 접힘',r&&await p.evaluate(()=>$('wikiDlg').hidden&&$('wikiOpen').getAttribute('aria-expanded')==='false'));
 // 폰 화면: 목록 → 누르면 문서, ‹ 목록으로 돌아가기
 await p.setViewportSize({width:390,height:800});await p.evaluate(()=>openWiki());await p.waitForTimeout(200);
 const vis=()=>p.evaluate(()=>({l:getComputedStyle($('wikiList')).display!=='none',d:getComputedStyle($('wikiDoc')).display!=='none',sw:Math.max($('wikiDlg').querySelector('.mbox').getBoundingClientRect().right,$('wikiDoc').scrollWidth)}));

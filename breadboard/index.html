@@ -221,7 +221,15 @@ select.ex{height:30px;align-self:center;border:1px solid var(--line);background:
 .sitem b{font-size:13.5px}.sitem small{color:var(--muted);font-size:11.5px}.sitem .sp{flex:1;min-width:0;display:flex;flex-direction:column}
 .sitem .btn.del{color:var(--bad)}
 .pbox{width:min(760px,100%);height:min(600px,calc(100dvh - 32px));overflow:hidden}
-.wbox{width:min(1080px,100%);height:min(780px,calc(100dvh - 32px))}.wbox .mhead b{flex:none;white-space:nowrap}.wbox .mhead .btn{flex:none;margin-left:auto}.wbox .mhead .search{min-width:0}.wn{font-size:12px;color:var(--muted);white-space:nowrap}
+.wdrawer{position:fixed;left:0;right:0;top:var(--wtop,88px);bottom:0;z-index:30;background:rgba(10,12,15,.35);animation:wfade .26s ease-out}
+.wdrawer .wbox{width:100%;max-width:none;height:min(720px,calc(100% - 28px));max-height:none;border-radius:0 0 14px 14px;border-top:0;box-shadow:0 18px 40px rgba(0,0,0,.35);transform-origin:top;animation:wdown .3s cubic-bezier(.2,.8,.2,1)}
+.wdrawer.closing{animation:wfade .22s ease-in reverse forwards}.wdrawer.closing .wbox{animation:wup .22s ease-in forwards}
+@keyframes wdown{from{clip-path:inset(0 0 100% 0);transform:translateY(-24px)}to{clip-path:inset(0 0 0 0);transform:none}}
+@keyframes wup{from{clip-path:inset(0 0 0 0);transform:none}to{clip-path:inset(0 0 100% 0);transform:translateY(-24px)}}
+@keyframes wfade{from{background:rgba(10,12,15,0)}to{background:rgba(10,12,15,.35)}}
+@media (prefers-reduced-motion:reduce){.wdrawer,.wdrawer .wbox,.wdrawer.closing,.wdrawer.closing .wbox{animation:none}}
+#wikiOpen[aria-expanded="true"]{background:color-mix(in srgb,var(--accent,#3E63DD) 22%,transparent)}
+.wbox{display:flex;flex-direction:column}.wbox .mhead b{flex:none;white-space:nowrap}.wbox .mhead .btn{flex:none;margin-left:auto}.wbox .mhead .search{min-width:0}.wn{font-size:12px;color:var(--muted);white-space:nowrap}
 .wwrap{display:grid;grid-template-columns:300px minmax(0,1fr);flex:1;min-height:0}
 .wlist{overflow:auto;border-right:1px solid var(--line);padding:6px 0}.wlist h4{margin:10px 12px 4px;font-size:11.5px;color:var(--muted);font-weight:600}
 .wlist button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;padding:5px 12px;color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
@@ -974,7 +982,7 @@ select.ex.lang{max-width:110px;height:28px}
     <div class="mfoot" style="font-size:12px;color:var(--muted)">종류를 눌러 들어가고, ‹ 로 한 단계 나와요. 부품을 누르면 창이 닫히고 보드에서 놓을 자리를 누르면 꽂혀요(두 번 누르면 빈자리에 바로). <button class="btn" id="partGuide" style="margin-left:6px">브레드보드 부품 고르기 안내</button><button class="btn" id="partWiki" style="margin-left:6px">부품 백과</button></div>
   </div>
 </div>
-<div class="modal" id="wikiDlg" hidden role="dialog" aria-modal="true" aria-labelledby="wikiTitle">
+<div class="wdrawer" id="wikiDlg" hidden role="region" aria-labelledby="wikiTitle">
   <div class="mbox wbox">
     <div class="mhead"><b id="wikiTitle">부품 백과</b><input class="search" id="wikiQ" type="search" placeholder="부품 검색 (예: 74LS193, 555, 서보)" aria-label="부품 백과 검색" style="margin:0;flex:1;max-width:320px"><span id="wikiN" class="wn"></span><button class="btn" id="wikiX">닫기</button></div>
     <div class="wwrap"><nav class="wlist" id="wikiList" aria-label="부품 목록"></nav><article class="wdoc" id="wikiDoc"></article></div>
@@ -6118,11 +6126,14 @@ function wikiShow(t,quiet){wikiCur=t;const doc=$('wikiDoc');doc.dataset.t=t;doc.
   const bk=doc.querySelector('[data-wback]');if(bk)bk.onclick=()=>$('wikiDlg').querySelector('.wwrap').classList.remove('show');
   doc.querySelectorAll('[data-wex]').forEach(b=>b.onclick=()=>{closeWiki();$('ex').value=b.dataset.wex;$('ex').onchange();});
   doc.querySelectorAll('[data-wput]').forEach(b=>b.onclick=()=>{const t=b.dataset.wput;closeWiki();if(VM==='pcb'){pcbPick(t);return;}if(VM==='sch'){schPick(t);toast('회로도에서 놓을 곳을 누르세요');return;}setTool(t);toast(`${toolName()} · 보드에서 놓을 자리를 누르세요`);});}
-function openWiki(t){closeMenu();$('wikiDlg').hidden=false;$('wikiQ').value='';if(t)wikiCur=t;$('wikiDoc').dataset.t='';renderWiki();if(t)wikiShow(t,true);if(matchMedia('(pointer:fine)').matches)$('wikiQ').focus();}
-function closeWiki(){$('wikiDlg').hidden=true;$('wikiDlg').querySelector('.wwrap').classList.remove('show');}
-$('wikiOpen').onclick=()=>openWiki();$('partWiki').onclick=()=>{closeParts();openWiki();};$('wikiX').onclick=closeWiki;$('wikiQ').addEventListener('input',()=>{$('wikiDoc').dataset.t='';wikiCur=null;renderWiki();});
-$('wikiDlg').addEventListener('pointerdown',e=>{if(e.target===$('wikiDlg'))closeWiki();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('wikiDlg').hidden){e.stopImmediatePropagation();closeWiki();}},true);
+function wikiTop(){const tb=$('wikiOpen').closest('.toolbar'),r=tb&&tb.getBoundingClientRect();$('wikiDlg').style.setProperty('--wtop',Math.max(0,Math.round(r&&r.height?r.bottom:0))+'px');}
+function openWiki(t){closeMenu();const D=$('wikiDlg');clearTimeout(D._t);D.classList.remove('closing');wikiTop();D.hidden=false;$('wikiOpen').setAttribute('aria-expanded','true');$('wikiQ').value='';if(t)wikiCur=t;$('wikiDoc').dataset.t='';renderWiki();if(t)wikiShow(t,true);if(matchMedia('(pointer:fine)').matches)$('wikiQ').focus();}
+function closeWiki(anim){const D=$('wikiDlg');$('wikiOpen').setAttribute('aria-expanded','false');if(D.hidden)return;
+  const done=()=>{D.hidden=true;D.classList.remove('closing');D.querySelector('.wwrap').classList.remove('show');};
+  if(anim&&!matchMedia('(prefers-reduced-motion: reduce)').matches){D.classList.add('closing');clearTimeout(D._t);D._t=setTimeout(done,230);}else done();}
+$('partWiki').onclick=()=>{closeParts();openWiki();};$('wikiOpen').onclick=()=>{const D=$('wikiDlg');if(!D.hidden&&!D.classList.contains('closing'))closeWiki(true);else openWiki();};$('wikiOpen').setAttribute('aria-expanded','false');$('wikiX').onclick=()=>closeWiki(true);addEventListener('resize',()=>{if(!$('wikiDlg').hidden)wikiTop();});$('wikiQ').addEventListener('input',()=>{$('wikiDoc').dataset.t='';wikiCur=null;renderWiki();});
+$('wikiDlg').addEventListener('pointerdown',e=>{if(e.target===$('wikiDlg'))closeWiki(true);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('wikiDlg').hidden){e.stopImmediatePropagation();closeWiki(true);}},true);
 function openParts(){closeMenu();$('partDlg').hidden=false;$('partQ').value='';renderParts();if(matchMedia('(pointer:fine)').matches)$('partQ').focus();}
 function closeParts(){$('partDlg').hidden=true;}
 $('partOpen').onclick=openParts;$('partX').onclick=closeParts;$('partQ').addEventListener('input',renderParts);
@@ -7443,7 +7454,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-08 · 부품 백과(465개 부품: 설명·핀 배치·핀 역할·쓰이는 예제·보드에 놓기)';
+const APP_VER='2026-12-08 · 부품 백과: 도구 막대 아래로 펼쳐지는 판(다시 누르면 접힘)';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
