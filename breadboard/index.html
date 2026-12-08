@@ -7347,7 +7347,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-08 · ⓢ5 아두이노 우노 스톱워치(LCD·버튼 2개) · ⑰ 버튼 카운터';
+const APP_VER='2026-12-08 · ⑰ 버튼 카운터 검토: 뗄 때 튐 RC 걸러내기 · RESET 470Ω 풀다운';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -7788,7 +7788,7 @@ function ledKit(nb){const Lst=[],used=new Set(),span=new Set(),boards=rng(nb,i=>
   const led=(b,col,o)=>{add(Object.assign({t:'led',pins:[take(H(b,'e',col)),take(H(b,'f',col))],color:'red'},o||{}));return{a:at(b,true,col),k:at(b,false,col)};};
   const led3=(b,col,o)=>{add(Object.assign({t:'led3',pins:[0,1,2].map(k=>take(H(b,'c',col+k)))},o||{}));for(let k=0;k<3;k++)used.add(H(b,'b',col+k));return k=>at(b,true,col+k);};
   const sw=(p,on)=>{add({t:'sw',pins:[rail(p.b,p.top?'tp':'bp',p.col),hole(p)],on:!!on});Q.push(()=>doRail(p,10000,false,true));return p;};
-  const btn=p=>{add({t:'btn',pins:[rail(p.b,p.top?'tp':'bp',p.col),hole(p)]});Q.push(()=>doRail(p,10000,false,true));return p;};
+  const btn=(p,ohm)=>{add({t:'btn',pins:[rail(p.b,p.top?'tp':'bp',p.col),hole(p)]});Q.push(()=>doRail(p,ohm||10000,false,true));return p;};
   const btnLo=p=>{add({t:'btn',pins:[rail(p.b,p.top?'tn':'bn',p.col),hole(p)]});Q.push(()=>doRail(p,10000,true,true));return p;};   // 누르면 LOW(평소엔 풀업으로 HIGH)
   const clk=(p,hz)=>{add({t:'clk',pins:[hole(p)],hz});return p;};
   const pwr=(P,d)=>{vcc(P(d.vcc));gnd(P(d.gnd));};
@@ -9144,12 +9144,12 @@ EXAMPLES.trcnt=()=>{const NB=9,K=ledKit(NB);
 EXAMPLES.btncnt=()=>{const K=ledKit(2),T=K.chip('NE555',4,1),U=K.chip('74LS90',14,1),D=K.chip('74LS47',26,1),S7=K.seg7(2,30,true);
   for(const [P,n] of [[T,'NE555'],[U,'74LS90'],[D,'74LS47']])K.pwr(P,CHIPS[n]);
   // 555 단안정
-  const bt=K.btnLo(K.at(1,true,2));K.link(bt,T('TRIG'),0,GRN);K.vcc(T('~RESET'));K.vcc(T('DISCH'),100000);K.link(T('DISCH'),T('THRES'),0,GRN);
+  const bt=K.at(1,true,2);K.add({t:'btn',pins:[K.rail(1,'tn',2),K.hole(bt)]});K.link(bt,T('TRIG'),4700,GRN);K.vcc(T('TRIG'),47000);K.add({t:'cap',pins:[K.hole(T('TRIG')),K.rail(1,'tn',T('TRIG').col)],farad:4.7e-6});K.vcc(T('~RESET'));K.vcc(T('DISCH'),100000);K.link(T('DISCH'),T('THRES'),0,GRN);
   K.add({t:'cap',pins:[K.hole(T('THRES')),K.rail(1,'tn',T('THRES').col)],farad:2.2e-6});K.add({t:'cap',pins:[K.hole(T('CTRL')),K.rail(1,'tn',T('CTRL').col)],farad:1e-8});
   const pl=K.led(2,3,{color:'yellow'});K.link(T('OUT'),pl.a,330,YEL);K.gnd(pl.k);
   // 74LS90 0~9
   K.link(T('OUT'),U('CKA'),0,YEL);K.link(U('QA'),U('CKB'),0,ORG);for(const n of ['R91','R92'])K.gnd(U(n));K.link(U('R01'),U('R02'),0,PUR);
-  const rs=K.btn(K.at(1,false,44));K.link(rs,U('R01'),0,PUR);
+  const rs=K.btn(K.at(1,false,44),470);K.link(rs,U('R01'),0,PUR);
   // 74LS47 → 공통 애노드 7세그
   [['QA','A'],['QB','B'],['QC','C'],['QD','D']].forEach(([q,a])=>K.link(U(q),D(a),0,BLU));for(const n of ['~LT','~BI','~RBI'])K.vcc(D(n));
   K.vcc(S7('COM'));for(const sg of 'abcdefg')K.link(D('~'+sg),S7(sg),330,PUR);

@@ -21,6 +21,11 @@ await press('cnt',1500);await p.waitForTimeout(400);T('오래 눌러도 한 번�
 // 채터링 흉내: 0.1초 안에 여러 번 붙었다 떨어져도 한 번만
 const chatMs=await p.evaluate(async()=>{const t0=performance.now();const b=S.comps.filter(c=>c.t==='btn').find(c=>/[a-e]\d+$/.test(String(c.pins[1])));for(let i=0;i<5;i++){rt(b).pressed=true;settle();render();await new Promise(r=>setTimeout(r,8));rt(b).pressed=false;settle();render();await new Promise(r=>setTimeout(r,8));}return Math.round(performance.now()-t0);});
 await p.waitForTimeout(500);T('채터링(짧은 시간에 5번)도 한 번만 셈',(await read())===4,(await read())+' · '+chatMs+'ms');
+// 오래 누르고 있다가 뗄 때 접점이 튀어도 한 번만(RC 4.7k·47k·4.7µF가 TRIG를 1/3 VCC 아래로 잡아 둠)
+const relMs=await p.evaluate(async()=>{const b=S.comps.filter(c=>c.t==='btn').find(c=>/[a-e]\d+$/.test(String(c.pins[1])));const t0=performance.now();rt(b).pressed=true;settle();render();await new Promise(r=>setTimeout(r,1200));
+  for(let i=0;i<4;i++){rt(b).pressed=false;settle();render();await new Promise(r=>setTimeout(r,8));rt(b).pressed=true;settle();render();await new Promise(r=>setTimeout(r,8));}rt(b).pressed=false;settle();render();return Math.round(performance.now()-t0);});
+await p.waitForTimeout(600);T('오래 눌렀다 뗄 때 튀어도 한 번만 셈',(await read())===5,(await read())+' · '+relMs+'ms');
+const rv=await p.evaluate(()=>S.comps.filter(c=>c.t==='res').map(c=>c.ohms).sort((a,b)=>a-b));T('RESET 풀다운 470Ω(74LS 입력 LOW 보장)',rv.includes(470),JSON.stringify(rv));
 await press('rs',200);await p.waitForTimeout(300);T('RESET → 0',(await read())===0);
 for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
 console.log(out.every(x=>x[1])&&!errs.length?'btncnt PASS':'btncnt FAIL');await b.close();})();
