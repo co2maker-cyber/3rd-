@@ -1,4 +1,4 @@
-// ⓢ6 신호등(UNO + 74LS192 다운 카운터 + 74LS47 + 7세그 + LED 3개): 초록 9→0 → 노랑 → 빨강 9→0 → 초록
+// ⓢ6 신호등(UNO + 74LS193 다운 카운터 + 74LS47 + 7세그 + LED 3개): 초록 9→0 → 노랑 → 빨강 9→0 → 초록
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:850}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+require('path').join(__dirname,'../../index.html'));await p.waitForTimeout(900);
@@ -7,7 +7,7 @@ const out=[],T=(k,ok,m)=>out.push([k,!!ok,m||'']);
 const info=await p.evaluate(()=>{const a=S.comps.find(c=>c.t==='auno3'),R=ARDRUN.get(a.id);return{opt:[...$('ex').options].some(o=>o.value==='sx6'),code:!!a.code,run:!!(R&&R.on),err:R&&R.err,
   chips:S.comps.filter(c=>c.t==='ic').map(c=>c.chip).sort(),leds:S.comps.filter(c=>c.t==='led').map(c=>c.color).sort(),bad:(SIM.warns||[]).filter(w=>w[0]==='bad'||w[0]==='warn').map(w=>w[1])};});
 T('예제 메뉴에 ⓢ6, 코드가 돌아감',info.opt&&info.code&&info.run&&!info.err,JSON.stringify(info));
-T('74LS192·74LS47, LED 초록·빨강·노랑',JSON.stringify(info.chips)==='["74LS192","74LS47"]'&&JSON.stringify(info.leds)==='["green","red","yellow"]',JSON.stringify(info));
+T('74LS193·74LS47, LED 초록·빨강·노랑',JSON.stringify(info.chips)==='["74LS193","74LS47"]'&&JSON.stringify(info.leds)==='["green","red","yellow"]',JSON.stringify(info));
 T('회로 점검 경고 없음',!info.bad.length,JSON.stringify(info.bad));
 const DIG={'abcdef':0,'bc':1,'abdeg':2,'abcdg':3,'bcfg':4,'acdfg':5,'acdefg':6,'cdefg':6,'abc':7,'abcdefg':8,'abcdfg':9,'abcfg':9};
 // 시험은 빠르게: TICK 1초 → 0.25초, 노란불 2초 → 0.6초로 바꿔 다시 올림
