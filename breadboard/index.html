@@ -221,6 +221,18 @@ select.ex{height:30px;align-self:center;border:1px solid var(--line);background:
 .sitem b{font-size:13.5px}.sitem small{color:var(--muted);font-size:11.5px}.sitem .sp{flex:1;min-width:0;display:flex;flex-direction:column}
 .sitem .btn.del{color:var(--bad)}
 .pbox{width:min(760px,100%);height:min(600px,calc(100dvh - 32px));overflow:hidden}
+.wbox{width:min(1080px,100%);height:min(780px,calc(100dvh - 32px))}.wbox .mhead b{flex:none;white-space:nowrap}.wbox .mhead .btn{flex:none;margin-left:auto}.wbox .mhead .search{min-width:0}.wn{font-size:12px;color:var(--muted);white-space:nowrap}
+.wwrap{display:grid;grid-template-columns:300px minmax(0,1fr);flex:1;min-height:0}
+.wlist{overflow:auto;border-right:1px solid var(--line);padding:6px 0}.wlist h4{margin:10px 12px 4px;font-size:11.5px;color:var(--muted);font-weight:600}
+.wlist button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;padding:5px 12px;color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
+.wlist button:hover{background:var(--surface)}.wlist button[aria-current="true"]{background:color-mix(in srgb,var(--accent,#3E63DD) 18%,transparent);font-weight:600}
+.wlist button .ic{flex:none;width:24px;height:18px;display:grid;place-items:center}.wlist button span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wdoc{overflow:auto;padding:16px 20px 28px;min-width:0}.wdoc h2{margin:0 0 2px;font-size:20px}.wdoc h3{margin:18px 0 6px;font-size:14px}
+.wdoc .whead{display:flex;gap:14px;align-items:center;margin-bottom:8px}.wdoc .wico{flex:none;width:84px;height:64px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px}.wdoc .wico svg{width:72px;height:54px}
+.wdoc .wpath{font-size:12px;color:var(--muted)}.wdoc p{line-height:1.6;margin:6px 0}.wdoc table{border-collapse:collapse;font-size:12.5px;width:100%;max-width:560px}.wdoc td,.wdoc th{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.wdoc .wfacts td:first-child{color:var(--muted);white-space:nowrap;width:110px}.wdoc .wex{display:flex;flex-wrap:wrap;gap:6px}.wdoc .wex button{font-size:12px}.wdoc .wact{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.wdoc .wback{display:none}
+@media (max-width:720px){.wwrap{grid-template-columns:minmax(0,1fr)}.wlist{border-right:0}.wdoc{display:none}.wwrap.show .wlist{display:none}.wwrap.show .wdoc{display:block}.wdoc .wback{display:inline-block;margin-bottom:8px}.wbox .mhead{flex-wrap:wrap}.wbox .mhead .search{order:3;flex:1 0 100%!important;max-width:none!important}}
 .pbox .mhead b{flex:none;white-space:nowrap}.pbox .mhead .btn{flex:none;white-space:nowrap;margin-left:auto}.pbox .mhead .search{min-width:0}
 .pwrap{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;flex:1}
 .pcats{display:flex;align-items:center;gap:2px;padding:8px 12px;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;font-size:13px}
@@ -633,6 +645,7 @@ select.ex.lang{max-width:110px;height:28px}
     </div>
     <div class="grp">
       <button class="tbtn pick" id="partOpen" title="종류별로 부품을 고르는 창을 열어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>부품 고르기</button>
+      <button class="tbtn" id="wikiOpen" title="부품마다 설명·핀 배치·쓰이는 예제를 모아 둔 부품 백과를 열어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M9 7h7M9 10.5h5"/></svg>부품 백과</button>
       <button class="tbtn" id="aiBtn" title="AI 회로: 안내서(MD)와 부탁 문장을 AI에 넣어 회로를 짜게 하고, AI가 준 답을 넣으면 보드에 놓아요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.9 2.1 2.1.9-2.1.9L18 21l-.9-2.1-2.1-.9 2.1-.9z"/></svg>AI 회로</button>
       <button class="tbtn" id="upl" title="회로도 사진, 부품·연결 목록 파일을 올리면 자동으로 배치해요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>파일 배치</button>
     </div>
@@ -958,7 +971,13 @@ select.ex.lang{max-width:110px;height:28px}
   <div class="mbox pbox">
     <div class="mhead"><b id="partTitle">부품 고르기</b><input class="search" id="partQ" type="search" placeholder="부품 검색 (예: 74LS47, AND, LED)" aria-label="부품 검색" style="margin:0;flex:1;max-width:320px"><button class="btn" id="partX">닫기</button></div>
     <div class="pwrap"><nav class="pcats" id="partCats" aria-label="지금 위치"></nav><div class="pgrid" id="partGrid"></div></div>
-    <div class="mfoot" style="font-size:12px;color:var(--muted)">종류를 눌러 들어가고, ‹ 로 한 단계 나와요. 부품을 누르면 창이 닫히고 보드에서 놓을 자리를 누르면 꽂혀요(두 번 누르면 빈자리에 바로). <button class="btn" id="partGuide" style="margin-left:6px">브레드보드 부품 고르기 안내</button></div>
+    <div class="mfoot" style="font-size:12px;color:var(--muted)">종류를 눌러 들어가고, ‹ 로 한 단계 나와요. 부품을 누르면 창이 닫히고 보드에서 놓을 자리를 누르면 꽂혀요(두 번 누르면 빈자리에 바로). <button class="btn" id="partGuide" style="margin-left:6px">브레드보드 부품 고르기 안내</button><button class="btn" id="partWiki" style="margin-left:6px">부품 백과</button></div>
+  </div>
+</div>
+<div class="modal" id="wikiDlg" hidden role="dialog" aria-modal="true" aria-labelledby="wikiTitle">
+  <div class="mbox wbox">
+    <div class="mhead"><b id="wikiTitle">부품 백과</b><input class="search" id="wikiQ" type="search" placeholder="부품 검색 (예: 74LS193, 555, 서보)" aria-label="부품 백과 검색" style="margin:0;flex:1;max-width:320px"><span id="wikiN" class="wn"></span><button class="btn" id="wikiX">닫기</button></div>
+    <div class="wwrap"><nav class="wlist" id="wikiList" aria-label="부품 목록"></nav><article class="wdoc" id="wikiDoc"></article></div>
   </div>
 </div>
 <div class="modal" id="impDlg" hidden role="dialog" aria-modal="true" aria-labelledby="impTitle">
@@ -6028,6 +6047,82 @@ function renderParts(){const q=$('partQ').value.trim().toLowerCase();PFIRST=null
 function autoPx(k){const d=PX[k],rows=d.lay==='dip'?['e']:['b','g','c','h','a','f','d','i'];
   for(const B of S.boards){const N_=BTYPES[B.type].cols;for(const r of rows)for(let c=1;c<=N_;c++){const h=holeAt(ROWS.indexOf(r),c,B.id);if(h&&pxHoles(k,h)){place(h);setTool('select');toast(`${d.title}를 놓았어요 — 보드 ${B.id} ${r}${c}`);return true;}}}
   toast('겹치지 않게 놓을 빈자리가 없어요 · 브레드보드를 추가해 보세요');return false;}
+/* ───────── 부품 백과: 부품 고르기 목록(PTREE)의 모든 부품을 한곳에서 — 설명 · 핀 배치 · 핀 역할 · 쓰이는 예제 · 보드에 놓기 ───────── */
+const WIKIBASIC={
+  res:['저항','전류가 흐르기 어렵게 만드는 부품이에요. 옴의 법칙 V = I × R로 전류를 정해요. LED 앞에 두어 전류를 줄이거나(5V에서 330Ω이면 약 9mA), 입력 핀을 풀업·풀다운으로 HIGH·LOW에 묶을 때 써요. 방향이 없어서 어느 쪽으로 꽂아도 돼요.','색 띠로 값을 읽어요: 앞 두(정밀형은 세) 띠가 숫자, 다음 띠가 곱할 10의 거듭제곱, 마지막 띠가 오차예요. 전력(1/8W·1/4W…)이 클수록 몸통이 커져요.'],
+  led:['LED (발광 다이오드)','한쪽으로만 전류가 흐르면서 빛을 내는 다이오드예요. 긴 다리가 애노드(+), 짧은 다리와 몸통의 평평한 쪽이 캐소드(−)예요. 켜지려면 색마다 정해진 전압(빨강 약 1.8~2V, 파랑·흰색 약 3V)이 필요하고, 저항 없이 전원에 바로 이으면 전류가 너무 많이 흘러 망가져요.','저항 값 = (전원 전압 − LED 전압) ÷ 원하는 전류. 5V, 빨강, 10mA면 (5 − 2) ÷ 0.01 = 300Ω → 330Ω을 써요.'],
+  led3:['2색 LED (3핀)','한 몸통에 빨강·초록 LED가 들어 있고 다리 하나를 함께 써요. 공통 캐소드형은 가운데 다리를 GND에, 공통 애노드형은 +에 잇고, 양쪽 다리에 저항을 하나씩 달아요. 둘 다 켜면 노랑에 가까운 색이 나요.'],
+  led3a:['2색 LED (3핀, 공통 애노드)','가운데 다리를 +에 잇고, 켤 색의 다리를 저항을 거쳐 LOW로 내리면 켜져요.'],
+  btn:['푸시 버튼','누르고 있는 동안만 두 다리가 이어지는 스위치예요. 손을 떼면 끊겨요. 디지털 입력에 쓸 때는 풀업(평소 HIGH, 누르면 LOW)이나 풀다운(평소 LOW, 누르면 HIGH) 저항을 함께 달아요. 74LS 입력에 풀다운을 달 때는 470Ω~1kΩ처럼 작게 해야 LOW로 읽혀요.','접점이 붙는 순간 수 ms 동안 여러 번 붙었다 떨어져요(채터링). 카운터에 바로 이으면 여러 번 세니까 RC·단안정(555)·코드로 걸러요.'],
+  sw:['토글 스위치','한 번 누르면 켜진 채로, 다시 누르면 꺼진 채로 있는 스위치예요. 입력을 HIGH·LOW로 고정해 둘 때(설정값, 모드 선택) 써요.'],
+  clk:['클럭 발생기','정해진 속도(Hz)로 HIGH·LOW를 번갈아 내는 연습용 신호원이에요. 카운터·플립플롭에 박자를 줄 때 써요. 실물에서는 555 비안정 회로나 수정 발진기가 이 일을 해요.'],
+  cap:['커패시터','전기를 잠깐 모아 두었다가 내놓는 부품이에요. 전원 가까이에 두어 전압 흔들림을 줄이거나(0.1µF), 저항과 함께 시간을 정해요(시정수 τ = R × C). 1µF 이상 전해 커패시터는 +·− 방향이 있어서 거꾸로 꽂으면 안 돼요.','유전체에 따라 세라믹(작은 용량·방향 없음), 필름(정밀), 전해·탄탈(큰 용량·방향 있음), 슈퍼커패시터(아주 큰 용량)로 나눠요.'],
+  seg7:['7세그먼트 표시기 (1자리)','막대 모양 LED 7개(a~g)와 점(dp)으로 숫자를 보여 줘요. 공통 캐소드형은 COM을 GND에 잇고 켤 획을 HIGH로(CD4511·74LS48), 공통 애노드형은 COM을 +5V에 잇고 켤 획을 LOW로(74LS47·46) 해요. 획마다 330Ω 정도 저항을 달아요.','핀: 1 e · 2 d · 3 COM · 4 c · 5 dp · 6 b · 7 a · 8 COM · 9 f · 10 g (위에서 보고 왼쪽 아래 1번부터 반시계 방향).'],
+  psu:['파워 서플라이','전압을 정해 회로에 전기를 넣는 계측기예요. 전류 한도를 정해 두면 합선이 나도 그 이상 흐르지 않아요. + 단자를 보드의 빨간 줄, − 단자를 파란 줄에 이어요.'],
+  bat:['건전지','들고 다닐 수 있는 전원이에요. 쓸수록 전압이 조금씩 내려가요. 9V 건전지는 5V 칩에 바로 쓰지 말고 레귤레이터로 낮춰요.'],
+  fg:['함수 발생기','사인파·구형파·삼각파 같은 시험 신호를 만들어요. 주파수·진폭·듀티비를 바꿔 회로가 어떻게 반응하는지 봐요.'],
+  osc:['오실로스코프','전압이 시간에 따라 어떻게 바뀌는지 화면에 그려 줘요. 클럭·펄스·아날로그 신호의 모양과 주기를 볼 때 써요. 프로브 접지 집게를 회로의 GND에 꼭 이어요.'],
+  spa:['스펙트럼 분석기','신호 속에 어떤 주파수가 얼마나 들어 있는지 보여 줘요. 오실로스코프가 시간 축이라면 이것은 주파수 축이에요.'],
+  dmm:['멀티미터','전압(V)·전류(A)·저항(Ω)을 재는 계측기예요. 전압은 재려는 두 점에 나란히, 전류는 회로를 끊고 그 사이에 이어서 재요.']};
+const WIKIARD={auno3:1,aunor4m:1,aunor4w:1,aleo:1,amega:1,adue:1,agiga:1};
+let WIKI=null,wikiCur=null;
+function wikiBuild(){if(WIKI)return WIKI;const seen=new Set(),groups=[];
+  for(const g of pleaves(PTREE,[])){const its=g.items.filter(it=>!seen.has(it.t[0])&&seen.add(it.t[0]));if(its.length)groups.push({label:g.label,items:its});}
+  // 예제에서 쓰는 부품: 예제 함수 글에 들어 있는 칩·부품 이름으로 찾는다
+  const ex=[...$('ex').querySelectorAll('option')].filter(o=>o.value&&EXAMPLES[o.value]).map(o=>({k:o.value,nm:o.textContent.split(':')[0],src:String(EXAMPLES[o.value])}));
+  WIKI={groups,ex};return WIKI;}
+function wikiKey(t){if(/^(ic|gate|px):/.test(t))return t.slice(t.indexOf(':')+1);return(t.match(/^[a-z0-9]+/)||[t])[0];}
+function wikiExamples(t){const W=wikiBuild(),k=wikiKey(t),esc_=k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  if(/^(res|led|cap|btn|sw|clk)$/.test(k))return null;   // 거의 모든 예제에 들어가는 기본 부품은 목록을 생략
+  const re=t.startsWith('gate:')?new RegExp(`gate[^\\n]{0,40}['"]${esc_}['"]|kind:['"]${esc_}['"]`):new RegExp(`['"]${esc_}['"]`);
+  return W.ex.filter(e=>re.test(e.src));}
+function wikiItem(t){const W=wikiBuild();for(const g of W.groups)for(const it of g.items)if(it.t[0]===t)return{it,g};return null;}
+function wikiDoc(t){const f=wikiItem(t);if(!f)return'';const {it,g}=f,k=wikiKey(t);let h='',facts=[];
+  const head=(title,sub)=>`<button class="btn wback" data-wback>‹ 목록</button><div class="whead"><span class="wico">${it.ico||''}</span><div><h2>${esc(title)}</h2><div class="wpath">${esc(g.label)}${sub?' · '+esc(sub):''}</div></div></div>`;
+  if(t.startsWith('ic:')){const d=CHIPS[k];h+=head(d.name+' — '+d.title,d.pins.length+'핀');
+    facts.push(['번호',d.name],['핀 수',d.pins.length+'핀 DIP']);
+    if(!d.free)facts.push(['전원',`${d.vcc} ${d.idx[d.vcc]+1}번 · ${d.gnd} ${d.idx[d.gnd]+1}번`]);
+    facts.push(['입력 문턱',d.ttl?'TTL(74LS): 0.8V 아래 LOW, 2.0V 위 HIGH. 비워 둔 입력은 HIGH로 읽혀요':/^74HCT/.test(d.name)?'74HCT: TTL과 같은 0.8V·2.0V 문턱(CMOS). 비워 두면 안 돼요':/^74HC/.test(d.name)?'74HC(CMOS): 전원의 30% 아래 LOW, 70% 위 HIGH. 비워 두면 안 돼요':'규격표 참고']);
+    h+=`<p>${esc(d.desc||'')}</p><h3>기본 정보</h3><table class="wfacts">${facts.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`;
+    if(!d.free)h+=`<h3>핀 배치도 (위에서 본 모습)</h3>${pinoutSVG(d)}`;
+    h+=`<h3>핀 역할</h3><table><thead><tr><th>핀</th><th>이름</th><th>역할</th></tr></thead><tbody>${d.pins.map((nm,i)=>{const role=nm===d.vcc&&!d.free?'전원 +':nm===d.gnd&&!d.free?'전원 −':nm==='NC'?'연결 없음 (NC)':d.roles[nm]||(d.outs.has(nm)?'출력':'입력');
+      return`<tr><td>${i+1}</td><td>${pinHTML(nm)}</td><td>${d.outs.has(nm)?'→ ':nm===d.vcc||nm===d.gnd||nm==='NC'?'':'← '}${esc(role)}</td></tr>`;}).join('')}</tbody></table>`;
+    if(d.gates)h+=`<h3>진리표</h3>`+truthTable(d);}
+  else if(t.startsWith('gate:')){const d=GATES[k];h+=head(d.title,'연습용 게이트');h+=`<p>${esc(d.desc)}</p><h3>진리표</h3>`+truthTable(d);}
+  else if(t.startsWith('px:')){const d=PX[k];h+=head(d.title,d.pins.length+'핀'+(d.lay==='dip'?' · 가운데 홈 걸치기':' · 한 줄'));
+    h+=`<p>${esc(d.desc||it.t[2]||'')}</p>`;
+    if(d.pwr)facts.push(['전원',`${d.pwr[2]}~${d.pwr[3]}V`]);facts.push(['다리',d.pins.length+'개 · '+(d.lay==='dip'?'가운데 홈을 걸쳐 꽂아요':'한 줄로 꽂아요')]);
+    h+=`<h3>기본 정보</h3><table class="wfacts">${facts.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`;
+    h+=`<h3>핀</h3><table><thead><tr><th>번호</th><th>이름</th></tr></thead><tbody>${d.pins.map((nm,i)=>`<tr><td>${i+1}</td><td>${pinHTML(nm)}</td></tr>`).join('')}</tbody></table>`;}
+  else if(WIKIARD[k]&&ARDX[k]){const A=ARDX[k];h+=head(TNAME[k]||it.t[1],A.hdr.length+'단자');h+=`<p>${esc(A.desc||'')}</p>`;
+    const dig=A.hdr.map(x=>x[2]).filter(n=>/^D\d/.test(n)),ana=A.hdr.map(x=>x[2]).filter(n=>/^A\d/.test(n)),pw=[...new Set(A.hdr.map(x=>x[2]).filter(n=>!/^[DA]\d/.test(n)))];
+    h+=`<h3>단자</h3><table class="wfacts"><tr><td>디지털</td><td>${esc(dig.join(' · '))}</td></tr><tr><td>아날로그</td><td>${esc(ana.join(' · '))}</td></tr><tr><td>전원·기타</td><td>${esc(pw.join(' · '))}</td></tr></table>
+      <p class="desc">코드는 [채팅·코드] → 보드 코드 창에서 써요. (PWM) 표시 핀은 analogWrite를 쓸 수 있어요.</p>`;}
+  else{const B=WIKIBASIC[k]||WIKIBASIC[t];h+=head(it.t[1],it.t[2]);
+    if(B){h+=`<p>${esc(B[1])}</p>`+(B[2]?`<p class="desc">${esc(B[2])}</p>`:'');}else h+=`<p>${esc(it.t[2]||'')}</p>`;
+    if(t!==k)h+=`<p class="desc">이 항목은 ${esc((WIKIBASIC[k]||[TNAME[k]||k])[0])}의 한 종류예요: ${esc(it.t[1])}${it.t[2]?' — '+esc(it.t[2]):''}.</p>`;}
+  const ex=wikiExamples(t);
+  if(ex)h+=`<h3>이 부품을 쓰는 예제${ex.length?` (${ex.length})`:''}</h3>`+(ex.length?`<div class="wex">${ex.map(e=>`<button class="btn" data-wex="${esc(e.k)}" title="이 예제를 불러와요">${esc(e.nm)}</button>`).join('')}</div>`:'<p class="desc">아직 이 부품을 쓰는 예제가 없어요.</p>');
+  h+=`<div class="wact"><button class="btn pri" data-wput="${esc(t)}">보드에 놓기</button></div>`;
+  return h;}
+function renderWiki(){const W=wikiBuild(),q=$('wikiQ').value.trim(),qn=pqNorm(q);
+  const hit=it=>!q||pqNorm(it.t[1]+' '+it.t[2]+' '+it.t[0]).includes(qn)||(it.t[1]+' '+it.t[2]).toLowerCase().includes(q.toLowerCase());
+  let n=0,first=null;const html=W.groups.map(g=>{const its=g.items.filter(hit);if(!its.length)return'';n+=its.length;if(!first)first=its[0].t[0];
+    return`<h4>${esc(g.label)}</h4>`+its.map(it=>`<button data-wt="${esc(it.t[0])}" aria-current="${it.t[0]===wikiCur}"><span class="ic">${it.ico||''}</span><span>${esc(it.t[1])}</span></button>`).join('');}).join('');
+  $('wikiList').innerHTML=html||'<p class="desc" style="padding:8px 12px">찾는 부품이 없어요.</p>';$('wikiN').textContent=n+'개';
+  $('wikiList').querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>wikiShow(b.dataset.wt));
+  if(!wikiCur||!wikiItem(wikiCur))wikiCur=first;if(wikiCur&&!$('wikiDoc').dataset.t)wikiShow(wikiCur,true);}
+function wikiShow(t,quiet){wikiCur=t;const doc=$('wikiDoc');doc.dataset.t=t;doc.innerHTML=wikiDoc(t);doc.scrollTop=0;
+  $('wikiList').querySelectorAll('[data-wt]').forEach(b=>b.setAttribute('aria-current',b.dataset.wt===t));
+  if(!quiet)$('wikiDlg').querySelector('.wwrap').classList.add('show');
+  const bk=doc.querySelector('[data-wback]');if(bk)bk.onclick=()=>$('wikiDlg').querySelector('.wwrap').classList.remove('show');
+  doc.querySelectorAll('[data-wex]').forEach(b=>b.onclick=()=>{closeWiki();$('ex').value=b.dataset.wex;$('ex').onchange();});
+  doc.querySelectorAll('[data-wput]').forEach(b=>b.onclick=()=>{const t=b.dataset.wput;closeWiki();if(VM==='pcb'){pcbPick(t);return;}if(VM==='sch'){schPick(t);toast('회로도에서 놓을 곳을 누르세요');return;}setTool(t);toast(`${toolName()} · 보드에서 놓을 자리를 누르세요`);});}
+function openWiki(t){closeMenu();$('wikiDlg').hidden=false;$('wikiQ').value='';if(t)wikiCur=t;$('wikiDoc').dataset.t='';renderWiki();if(t)wikiShow(t,true);if(matchMedia('(pointer:fine)').matches)$('wikiQ').focus();}
+function closeWiki(){$('wikiDlg').hidden=true;$('wikiDlg').querySelector('.wwrap').classList.remove('show');}
+$('wikiOpen').onclick=()=>openWiki();$('partWiki').onclick=()=>{closeParts();openWiki();};$('wikiX').onclick=closeWiki;$('wikiQ').addEventListener('input',()=>{$('wikiDoc').dataset.t='';wikiCur=null;renderWiki();});
+$('wikiDlg').addEventListener('pointerdown',e=>{if(e.target===$('wikiDlg'))closeWiki();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('wikiDlg').hidden){e.stopImmediatePropagation();closeWiki();}},true);
 function openParts(){closeMenu();$('partDlg').hidden=false;$('partQ').value='';renderParts();if(matchMedia('(pointer:fine)').matches)$('partQ').focus();}
 function closeParts(){$('partDlg').hidden=true;}
 $('partOpen').onclick=openParts;$('partX').onclick=closeParts;$('partQ').addEventListener('input',renderParts);
@@ -7348,7 +7443,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-08 · ⓢ6 신호등(아두이노 우노 + 74LS193 + 공통 애노드 7세그)';
+const APP_VER='2026-12-08 · 부품 백과(465개 부품: 설명·핀 배치·핀 역할·쓰이는 예제·보드에 놓기)';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -10308,6 +10403,24 @@ Claude에 바로 연결됐어요 (지금 보는 Claude 계정 · 키 필요 없�
 전선 정리	Tidy wires	配線整理	整理导线	Ordenar cables	Упорядочить провода	Упорядкувати дроти	Drähte ordnen	Ranger les fils
 보드 이동	Move board	ボード移動	移动面包板	Mover placa	Сдвинуть плату	Зсунути плату	Board verschieben	Déplacer la plaque
 부품 고르기	Pick parts	部品を選ぶ	选择元件	Elegir piezas	Выбрать детали	Вибрати деталі	Bauteile wählen	Choisir des composants
+부품 백과	Parts encyclopedia	部品百科	元件百科	Enciclopedia de piezas	Энциклопедия деталей	Енциклопедія деталей	Bauteil-Lexikon	Encyclopédie des composants
+다리	Leads	足	引脚	Patas	Выводы	Виводи	Beinchen	Pattes
+전원·기타	Power · other	電源・その他	电源·其他	Alimentación · otros	Питание · прочее	Живлення · інше	Versorgung · Sonstiges	Alimentation · autres
+단자	Terminals	端子	端子	Terminales	Выводы	Виводи	Anschlüsse	Bornes
+역할	Role	役割	功能	Función	Назначение	Призначення	Funktion	Rôle
+이름	Name	名前	名称	Nombre	Имя	Назва	Name	Nom
+입력 문턱	Input threshold	入力しきい値	输入阈值	Umbral de entrada	Порог входа	Поріг входу	Eingangsschwelle	Seuil d’entrée
+핀 수	Pin count	ピン数	引脚数	Patillas	Выводов	Виводів	Pinzahl	Broches
+번호	Part number	型番	型号	Referencia	Обозначение	Позначення	Typ	Référence
+부품 검색 (예: 74LS193, 555, 서보)	Search parts (e.g. 74LS193, 555, servo)	部品検索 (例: 74LS193, 555, サーボ)	搜索元件 (例: 74LS193, 555, 舵机)	Buscar piezas (p. ej. 74LS193, 555, servo)	Поиск деталей (напр. 74LS193, 555, серво)	Пошук деталей (напр. 74LS193, 555, серво)	Bauteile suchen (z. B. 74LS193, 555, Servo)	Rechercher (ex. 74LS193, 555, servo)
+부품마다 설명·핀 배치·쓰이는 예제를 모아 둔 부품 백과를 열어요	Open the parts encyclopedia: description, pinout and examples for every part	部品ごとの説明・ピン配置・使用例をまとめた部品百科を開きます	打开元件百科：每个元件的说明、引脚图和使用示例	Abre la enciclopedia: descripción, patillaje y ejemplos de cada pieza	Открыть энциклопедию: описание, цоколёвка и примеры для каждой детали	Відкрити енциклопедію: опис, цоколівка та приклади для кожної деталі	Bauteil-Lexikon öffnen: Beschreibung, Pinbelegung und Beispiele	Ouvrir l’encyclopédie : description, brochage et exemples de chaque composant
+‹ 목록	‹ List	‹ 一覧	‹ 列表	‹ Lista	‹ Список	‹ Список	‹ Liste	‹ Liste
+보드에 놓기	Place on board	ボードに置く	放到面包板	Colocar en la placa	Поставить на плату	Поставити на плату	Aufs Board setzen	Placer sur la plaque
+기본 정보	Basics	基本情報	基本信息	Datos básicos	Основное	Основне	Grunddaten	Infos de base
+핀 배치도 (위에서 본 모습)	Pinout (top view)	ピン配置 (上から見た図)	引脚图 (俯视)	Patillaje (vista superior)	Цоколёвка (вид сверху)	Цоколівка (вид зверху)	Pinbelegung (Draufsicht)	Brochage (vue de dessus)
+핀 역할	Pin roles	ピンの役割	引脚功能	Función de cada patilla	Назначение выводов	Призначення виводів	Pinfunktionen	Rôle des broches
+아직 이 부품을 쓰는 예제가 없어요.	No example uses this part yet.	この部品を使う例はまだありません。	还没有使用此元件的示例。	Aún no hay ejemplos con esta pieza.	Пока нет примеров с этой деталью.	Поки немає прикладів з цією деталлю.	Noch kein Beispiel nutzt dieses Bauteil.	Aucun exemple n’utilise encore ce composant.
+찾는 부품이 없어요.	No matching parts.	該当する部品がありません。	没有找到元件。	No hay piezas que coincidan.	Ничего не найдено.	Нічого не знайдено.	Keine passenden Bauteile.	Aucun composant trouvé.
 AI 회로	AI circuit	AI回路	AI 电路	Circuito IA	ИИ-схема	ШІ-схема	KI-Schaltung	Circuit IA
 파일 배치	Place from file	ファイル配置	从文件放置	Colocar desde archivo	Разместить из файла	Розмістити з файлу	Aus Datei platzieren	Placer depuis un fichier
 도구	Tools	ツール	工具	Herramientas	Инструменты	Інструменти	Werkzeuge	Outils
