@@ -742,6 +742,7 @@ select.ex.lang{max-width:110px;height:28px}
         <option value="sx3">ⓢ3 온도계: UNO 폼팩터 호환 보드 + 선형 온도 센서 + 16×2 LCD(명암 트리머·백라이트 저항)</option>
         <option value="sx4">ⓢ4 거리계: Nano 폼팩터 호환 보드 + 초음파 거리 센서 + 0.96" I2C OLED</option>
         <option value="sx5">ⓢ5 스톱워치: UNO 폼팩터 호환 보드 + 16×2 LCD(mm:ss.cc) + START/STOP·RESET/LAP 버튼 + 도는 중 LED (코드 포함)</option>
+        <option value="sx6">ⓢ6 신호등: UNO 폼팩터 호환 보드 + 74LS192 10진 다운 카운터(9→0) → 74LS47 → 7세그 + 초록·노랑·빨강 LED (코드 포함)</option>
         </optgroup>
         <optgroup label="새로 추가 · 모든 부품">
         <option value="zall">ⓩ 모든 부품 한자리에: 부품 창의 모든 칸(계측기·아두이노 호환 보드 포함)을 하나씩 놓고 핀마다 전원·접지·저항으로 빠짐없이 이은 회로 하나</option>
@@ -7347,7 +7348,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-08 · ⑰ 버튼 카운터 검토: 뗄 때 튐 RC 걸러내기 · RESET 470Ω 풀다운';
+const APP_VER='2026-12-08 · ⓢ6 신호등(아두이노 + 74LS192 다운 카운터)';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9141,6 +9142,20 @@ EXAMPLES.trcnt=()=>{const NB=9,K=ledKit(NB);
    펄스가 끝나 OUT이 HIGH → LOW로 떨어질 때 74LS90 CKA가 하나 센다(QA → CKB로 BCD 0~9, 9 다음 0)
    RESET 버튼(누르면 HIGH, 10kΩ 풀다운) → 74LS90 R01·R02 → 0. R91·R92는 GND
    74LS47은 켤 획을 LOW로 → 획마다 330Ω → 공통 애노드(COM = VCC). 노란 LED = 555 펄스(누르면 잠깐 켜짐) */
+// ⓢ6 신호등: UNO 폼팩터 보드 + 74LS192(10진 다운 카운터) → 74LS47 → 공통 애노드 7세그, 초록·노랑·빨강 LED
+// 보드가 D3 → LOAD̅(9 불러오기), D2 → DOWN(1초마다 펄스), QA~QD → D4~D7(0인지 읽기), D9·D10·D11 → 220Ω → LED
+EXAMPLES.sx6=()=>{const K=ledKit(1),C=K.chip('74LS192',3,1),D=K.chip('74LS47',14,1),S7=K.seg7(1,26,true);
+  for(const [P,n] of [[C,'74LS192'],[D,'74LS47']])K.pwr(P,CHIPS[n]);
+  K.vcc(C('UP'));K.gnd(C('CLR'));K.vcc(C('A'));K.gnd(C('B'));K.gnd(C('C'));K.vcc(C('D'));
+  [['QA','A'],['QB','B'],['QC','C'],['QD','D']].forEach(([q,a])=>K.link(C(q),D(a),0,'#2F6FDB'));for(const n of ['~LT','~BI','~RBI'])K.vcc(D(n));
+  K.vcc(S7('COM'));for(const sg of 'abcdefg')K.link(D('~'+sg),S7(sg),330,'#7A3FB8');
+  const LS=[['red',36],['yellow',40],['green',44]].map(([c,col])=>{const l=K.led(1,col,{color:c});K.gnd(l.k);return l;});
+  const out=K.fin(),U=k=>'@5:'+ARDX.auno3.hdr.findIndex(h=>h[2]===k||h[2].startsWith(k+' ')),RED='#D93A3A',BLK='#24282D';
+  out.comps.push({t:'auno3',k:5,x:20,y:500,code:SXCODE.tl},{t:'wire',pins:[U('5V'),K.rail(1,'bp',2)],color:RED},{t:'wire',pins:[U('GND'),K.rail(1,'bn',3)],color:BLK},
+    {t:'wire',pins:[U('D2'),K.hole(C('DOWN'))],color:'#2FBF71'},{t:'wire',pins:[U('D3'),K.hole(C('~LOAD'))],color:'#E08A00'},
+    ...['QA','QB','QC','QD'].map((q,i)=>({t:'wire',pins:[U('D'+(4+i)),K.hole(C(q))],color:'#E8B820'})));
+  [['D11',0],['D10',1],['D9',2]].forEach(([pn,i])=>{const a=LS[i].a,h=K.hole(K.at(1,true,a.col-2));out.comps.push({t:'res',pins:[K.hole(a),h],ohms:220},{t:'wire',pins:[U(pn),K.hole(K.at(1,true,a.col-2))],color:['#D93A3A','#E8B820','#2FBF71'][i]});});
+  return out;};
 EXAMPLES.btncnt=()=>{const K=ledKit(2),T=K.chip('NE555',4,1),U=K.chip('74LS90',14,1),D=K.chip('74LS47',26,1),S7=K.seg7(2,30,true);
   for(const [P,n] of [[T,'NE555'],[U,'74LS90'],[D,'74LS47']])K.pwr(P,CHIPS[n]);
   // 555 단안정
@@ -13143,7 +13158,63 @@ function ardManage(){let ch=false;
   if(ch){settle();render();if(typeof ardSideUI==='function')ardSideUI();}}
 setInterval(()=>{try{ardManage();}catch(e){console.error(e);}},250);
 /* ═════════════ 오른쪽 창: AI 채팅 · 아두이노 코드(편집·시리얼 모니터·실물 보드) · 가상 서버 ═════════════ */
-const SXCODE={sw:`// 스톱워치: START/STOP 버튼(D7)으로 시작·멈춤, RESET/LAP 버튼(D8)으로
+const SXCODE={tl:`// 신호등 + 10진 다운 카운터(74LS192)
+// 초록불: 9 → 0까지 1초마다 하나씩 내려가요 → 노란불 → 빨간불: 9 → 0 → 다시 초록불
+// 숫자는 아두이노가 아니라 74LS192가 세요. 아두이노는
+//   D3(LOAD̅)를 잠깐 LOW로 내려 9를 불러오고(A·D = 5V, B·C = GND → 1001 = 9),
+//   D2(DOWN)에 펄스를 넣어 하나씩 내리고(LOW → HIGH 올라갈 때 1 줄어요),
+//   D4~D7로 카운터 출력 QA~QD를 읽어 0이 되면 불을 바꿔요.
+const int CNT_DOWN = 2;
+const int CNT_LOAD = 3;
+const int Q_PIN[4] = {4, 5, 6, 7};   // QA, QB, QC, QD
+const int LED_G = 9, LED_Y = 10, LED_R = 11;
+
+const unsigned long TICK = 1000;     // 숫자 하나 = 1초
+const unsigned long YELLOW = 2000;   // 노란불 2초
+
+void light(int g, int y, int r) {
+  digitalWrite(LED_G, g); digitalWrite(LED_Y, y); digitalWrite(LED_R, r);
+}
+
+int readCount() {                    // 카운터가 지금 보여 주는 숫자(0~9)
+  int n = 0;
+  for (int i = 0; i < 4; i++) if (digitalRead(Q_PIN[i]) == HIGH) n |= (1 << i);
+  return n;
+}
+
+void pulse(int pin) {                // LOW로 잠깐 내렸다 올리기(칩은 아주 짧아도 되지만 50ms면 넉넉해요)
+  digitalWrite(pin, LOW); delay(50);
+  digitalWrite(pin, HIGH); delay(50);
+}
+
+void load9() { pulse(CNT_LOAD); }    // LOAD̅ 펄스 → 9
+
+void countDown() {                   // 9 → 0, 1초마다 하나씩
+  load9();
+  Serial.print(readCount());
+  while (readCount() != 0) {
+    delay(TICK - 100);                 // pulse()가 100ms 걸리니까 빼서 1초 맞추기
+    pulse(CNT_DOWN);                   // 올라가는 순간 1 줄어요
+    Serial.print(" "); Serial.print(readCount());
+  }
+  Serial.println();
+  delay(TICK - 100);                 // 0도 1초 보여 주기
+}
+
+void setup() {
+  pinMode(CNT_DOWN, OUTPUT); pinMode(CNT_LOAD, OUTPUT);
+  digitalWrite(CNT_DOWN, HIGH); digitalWrite(CNT_LOAD, HIGH);
+  for (int i = 0; i < 4; i++) pinMode(Q_PIN[i], INPUT);
+  pinMode(LED_G, OUTPUT); pinMode(LED_Y, OUTPUT); pinMode(LED_R, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  light(HIGH, LOW, LOW);  Serial.print("GREEN ");  countDown();
+  light(LOW, HIGH, LOW);  Serial.println("YELLOW"); delay(YELLOW);
+  light(LOW, LOW, HIGH);  Serial.print("RED ");    countDown();
+}
+`,sw:`// 스톱워치: START/STOP 버튼(D7)으로 시작·멈춤, RESET/LAP 버튼(D8)으로
 // 멈춘 동안은 0으로, 도는 동안은 지금 시간을 아랫줄에 랩으로 남겨요.
 // 버튼은 INPUT_PULLUP(누르면 LOW). 채터링은 30ms 동안 무시해요.
 #include <LiquidCrystal.h>
