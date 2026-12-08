@@ -1,11 +1,11 @@
-# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-07, 49~66차)
+# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-08, 49~68차)
 
 ## 목표
 - `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML, 약 1.34만 줄): 브레드보드+회로도+PCB 편집·시뮬레이터. 사용자 요청마다 기능 추가
 
 ## 현황
 - 브랜치 `ccr-957126bc-kqjtgb` = main = `1d88cb7`(+ 이 메모 커밋). 아티팩트 v119 = 같은 판
-- `APP_VER='2026-12-07 · ⑯ 트랜지스터만으로 0~9 업카운터(2N3904 101개, 존슨 카운터, IC 없음)'`
+- `APP_VER='2026-12-08 · ⓢ5 아두이노 우노 스톱워치(LCD·버튼 2개) · ⑰ 버튼 카운터'`
 ✓ 54차 계측기 3D 모델(`v3InstModel`, `v3Leads` 바로 위): psu·fg·osc·spa 케이스·고무발·통풍구·손잡이·베젤·유리·노브·키·BNC·바나나, dmm 홀스터·돌림 스위치(모드 따라 회전), bat 받침+9V/AA+스냅
   - 계측기별 텍스처 = 2D instSVG만(`compSVGr`), 200ms마다 바뀌면 다시 그림. 위 보는 면 UV = 평면 자리(`uvP`), 둥근 판 `slab`(Extrude, 구멍 가능)
   - 높이 `V3I`, 바닥 `v3InstBase`(보드와 안 겹치면 −60 = 탁자), 단자 높이 `v3InstJack`→`V3.termY`, 자리 `v3InstScreens/Keys/Knobs`(2D 좌표 그대로)
@@ -28,6 +28,8 @@
 ✓ 64차 자유 회전: `setRot(deg,cx,cy)`(커서 아래 점 고정, 정각 ±0.4° 붙임, 0.01° 단위), `rotateAt(d,...)`. 다이얼 `#hrot`(navhud, 끌기 = 각도, 그냥 누름 = 0°), Shift+휠, `[` `]` ±15°, 두 손가락 비틀기(포인터 panState.an · 터치 tpinch.an · 사파리 gesturechange e.rotation). [회전] 버튼 = 다음 90° 배수. `vis`·`fitView`는 |cos|·|sin|로 돌린 네모 감싸기. PCB 핀치 한도도 ZMIN
 ✓ 65차 회로도·PCB 회전: 공용 도우미 `rvR·rvC·rvPt·rvScr·rvPlace·rvZoom·rvPan·rvSet·rvFitS·rvWrap·rvDial·rvDialShow`(v = sv·pv, w·h = 화면 크기, 화면 점은 SVG 안 기준). renderSch·renderPcb 끝에서 `rvWrap`으로 내용을 rotate g로 감쌈(innerHTML 다시 쓰니 매번). 다이얼 `#srot`·`#prot`, `schRot`·`pcbRot`(localStorage schRot·pcbRot), 핀치는 시작 때 손가락 가운데 도면 점 P를 잡고 배율·각도 바꾼 뒤 rvPlace. pcbFit은 옆 창(320) 비켜 rvPlace. 회로도 격자 네모는 돌려도 모서리 안 비게 (w+h)/s만큼 넓힘
 ✓ 66차 3D 비틀기: `V3.rl`·`PB3.rl`(도), v3Cam·p3Cam에서 lookAt 뒤 `rotateZ(rl)` + updateMatrixWorld(고르기 raycaster·이동 basis 자동 반영). `r3Set(O,deg,cam,key)`(localStorage v3Rot·p3Rot), `r3Drag`(비튼 화면 끌기 → 원래 방향). 다이얼 `#v3rot`·`#p3rot`(.v3view .navhud). [ ] 키는 window 캡처 리스너가 3D 열려 있으면 먼저 받음, PCB 키 처리기는 PCB 3D 열려 있으면 [ ] 무시. 시험 `tests/ui/rot3d.js`
+✓ 67차 예제 ⑰ `btncnt`: COUNT `btnLo` → NE555 단안정(DISCH=THRES, 100k·2.2µF ≈0.24s; 1µF면 시험의 흉내 채터링 145ms보다 짧아 두 번 셈) → 74LS90 → 74LS47 → 공통 애노드. RESET `btn` → R0. 시험 `tests/ui/btncnt.js`(채터링 5번 = 1번)
+✓ 68차 예제 ⓢ5 `sx5` 스톱워치(사용자: 아두이노 우노): ⓢ3 배선 + 버튼 a8(D7)·a13(D8)(tn 레일, INPUT_PULLUP) + D6 LED. 코드 `SXCODE.sw`(ARDEX 위). 화면 내용 새 선택지 `src:'code'` = `dispCode(r)` → ARDRUN.get(r.host.id).lcd.buf(LiquidCrystal), tick도 버퍼가 바뀌면 다시 그림. 시험 `tests/ui/stopwatch.js`
 ✓ 시험: `tests/ui/inst3d.js`(19항목), `tests/ui/cnt60.js`(12항목) 단독 PASS. view3d·inst-pop·pcb3d·lang PASS. README 3D 절·예제 13번, HANDOFF 갱신
 ✗ 미확인: 실물 보드(Firmata·.hex)·실제 AI 채팅 답은 가짜로만 시험
 

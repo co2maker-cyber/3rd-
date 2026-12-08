@@ -692,6 +692,7 @@ select.ex.lang{max-width:110px;height:28px}
         <option value="cnt20">⑭ 00~19 카운터: NE555 발진(약 2Hz) · 시작/정지 스위치 · 74LS08 · 74LS90 일의 자리 + 74LS76 십의 자리 → 74LS47 → 공통 애노드 7세그먼트 2개</option>
         <option value="trseg">⑮ 트랜지스터로 7세그먼트 켜기: NE555(약 1Hz) → 74LS90 업카운터 0~9 → 74LS48 → NPN 2N3904 ×7 → 공통 애노드 7세그먼트</option>
         <option value="trcnt">⑯ 트랜지스터만으로 업카운터 0~9 (IC 없음): 트랜지스터 2개 발진 → 두 상 클럭 → 존슨 카운터 5단(마스터-슬레이브 플립플롭) → 트랜지스터 해독 → 7세그먼트 (2N3904 101개)</option>
+        <option value="btncnt">⑰ 버튼을 누를 때마다 1씩 올라가기 0~9: 푸시 버튼 → NE555 원샷(채터링 막기) → 74LS90 → 74LS47 → 공통 애노드 7세그먼트 + RESET 버튼</option>
         <optgroup label="LED · 표시 소자">
         <option value="ledpk">Ⓛ1 낱개 LED 모양 14가지 · 렌즈 4가지 (켜짐·꺼짐 비교)</option>
         <option value="ledfn">Ⓛ2 다색·기능 내장 LED (점멸·양극성·2색·RGB 색 섞기·스마트)</option>
@@ -740,6 +741,7 @@ select.ex.lang{max-width:110px;height:28px}
         <option value="sx2">ⓢ2 서보 테스터: 함수 발생기 PWM(듀티비 5~10%)으로 마이크로 서보 각도 바꾸기</option>
         <option value="sx3">ⓢ3 온도계: UNO 폼팩터 호환 보드 + 선형 온도 센서 + 16×2 LCD(명암 트리머·백라이트 저항)</option>
         <option value="sx4">ⓢ4 거리계: Nano 폼팩터 호환 보드 + 초음파 거리 센서 + 0.96" I2C OLED</option>
+        <option value="sx5">ⓢ5 스톱워치: UNO 폼팩터 호환 보드 + 16×2 LCD(mm:ss.cc) + START/STOP·RESET/LAP 버튼 + 도는 중 LED (코드 포함)</option>
         </optgroup>
         <optgroup label="새로 추가 · 모든 부품">
         <option value="zall">ⓩ 모든 부품 한자리에: 부품 창의 모든 칸(계측기·아두이노 호환 보드 포함)을 하나씩 놓고 핀마다 전원·접지·저항으로 빠짐없이 이은 회로 하나</option>
@@ -3404,9 +3406,12 @@ pxDef({k:'sbh17',pp:2.54,sub:'sen',pre:'U',title:'I2C 디지털 조도 센서 �
 
 /* ── 출력 장치 ── */
 // 화면 내용: 직접 쓴 글 / 데모 / 연결된 센서 값 (보드가 미리 넣어 둔 프로그램이 보여 준다고 봄)
-const DSRC=[['demo','데모 화면'],['text','직접 쓴 글'],['sense','연결된 센서 값']];
+const DSRC=[['demo','데모 화면'],['text','직접 쓴 글'],['sense','연결된 센서 값'],['code','보드 코드가 쓴 글 (LiquidCrystal)']];
+/* 'code': 이 화면에 이어진 보드(r.host)에서 돌고 있는 코드의 LiquidCrystal 화면 내용 */
+const dispCode=r=>{const R=r.host&&typeof ARDRUN!=='undefined'&&ARDRUN.get(r.host.id);return R&&R.on&&R.lcd?R.lcd.buf:null;};
 function dispLines(c,r,cols,rows){const src=c.src||'demo',now=simNow();
   if(src==='text')return String(c.txt||'').split('\n').slice(0,rows).map(s=>s.slice(0,cols));
+  if(src==='code'){const L=dispCode(r);return L?L.slice(0,rows).map(s=>(s+' '.repeat(cols)).slice(0,cols)):['NO CODE','upload a sketch'].slice(0,rows).map(s=>s.slice(0,cols));}
   if(src==='sense'){const L=(r.sense||[]);return L.length?L.slice(0,rows).map(s=>s.slice(0,cols)):['NO SENSOR','wire a sensor','to the board'].slice(0,rows).map(s=>s.slice(0,cols));}
   const t=Math.floor(now),hh=String(Math.floor(t/3600)%24).padStart(2,'0'),mm=String(Math.floor(t/60)%60).padStart(2,'0'),ss=String(t%60).padStart(2,'0');
   return['BREADBOARD CAD','Hello, World!',`TIME ${hh}:${mm}:${ss}`,`V=${fx1(r.vs||0,2)}V`].slice(0,rows).map(s=>s.slice(0,cols));}
@@ -3420,7 +3425,7 @@ pxDef({k:'doled',pp:2.54,sub:'out',pre:'DS',title:'0.96" I2C OLED 디스플레�
   so:[{k:'src',l:'화면 내용 (보드가 보여 줄 것)',opts:DSRC,def:'demo'},{k:'col',l:'화면 색',opts:[['white','흰색'],['blue','파란색'],['yb','위 노랑 · 아래 파랑']],def:'white'}],
   diag:(c,r,ctx,nm,W_)=>{let st='OFF';if(r.fail)st='OVERVOLT';else if(r.rev)st='REV';else if(r.ok){const h=i2cDiag(c,r,ctx,2,3,nm,W_);st=h?'READY':(ctx.ard(2).length||ctx.ard(3).length)?'BUS_ERR':'NO_HOST';if(st==='NO_HOST')W_.push(['info',`${nm} OLED: 전원은 들어왔어요. SDA·SCL을 아두이노 호환 보드의 I2C 핀에 이으면 화면이 나와요(보드가 미리 넣어 둔 표시 프로그램으로 봐요).`,c.id]);}
     r.st=st;if(st==='READY')dispSense(c,r,ctx);},
-  tick:(c,r,now)=>r.st==='READY'&&(c.src||'demo')==='demo'?'o'+Math.floor(now):'',
+  tick:(c,r,now)=>r.st!=='READY'?'':(c.src||'demo')==='demo'?'o'+Math.floor(now):c.src==='code'?'k'+(dispCode(r)||[]).join('|'):'',
   live2:(c,r)=>`상태: <b>${DST[r.st||'OFF']}</b> · 전원 ${fx1(r.vs||0,2)}V${r.st==='READY'?' · 주소 0x3C':''}`,
   draw:(c,ph,r)=>{r=r||{};const B=hdrBody(ph,46,104,'#1F3F7A'),sx=B.cx-64,sy=B.y0+14,st=r.st||'OFF',on=st==='READY';const L=on?dispLines(c,r,21,6):[];
     const col=c.col==='blue'?'#6BC7FF':'#F4F7FA',yb=c.col==='yb';
@@ -3459,7 +3464,7 @@ pxDef({k:'dlcd16',pp:2.54,sub:'out',pre:'DS',title:'16×2 캐릭터 LCD (병렬 
       else if(r.vo<.2)W_.push(['info',`${nm} LCD: VO가 ${fx1(r.vo,2)}V로 너무 낮아 칸이 모두 까맣게 보여요. 가변저항을 조금 돌려 0.3V 이상으로.`,c.id]);
       st=lcdCtl(c,r,ctx,nm,W_)?'READY':'NO_INIT';}
     r.st=st;if(st==='READY')dispSense(c,r,ctx);if(r.ok&&!r.bl)W_.push(['info',`${nm} LCD: 백라이트(A 15번·K 16번)가 꺼져 있어요. A를 220Ω 저항을 거쳐 +5V에, K를 GND에 이으면 밝아져요.`,c.id]);},
-  tick:(c,r,now)=>r.st==='READY'&&(c.src||'demo')==='demo'?'l'+Math.floor(now):'',
+  tick:(c,r,now)=>r.st!=='READY'?'':(c.src||'demo')==='demo'?'l'+Math.floor(now):c.src==='code'?'k'+(dispCode(r)||[]).join('|'):'',
   live2:(c,r)=>`상태: <b>${DST[r.st||'OFF']}</b> · VO ${r.vo==null?'떠 있음':fx1(r.vo,2)+'V'} (0.3~1.2V가 선명) · 백라이트 ${r.bl?'켜짐 '+fx1(((r.di||[])[0]||{}).i*1000||0)+'mA':'꺼짐'}${r.mode?' · '+r.mode+' 방식':''}`,
   draw:(c,ph,r)=>lcdDraw(c,ph,r,false),
   desc:'글자 16개 × 2줄을 보여 주는 가장 흔한 LCD예요(5V). 1 VSS(GND) · 2 VDD(+5V) · 3 VO(명암) · 4 RS · 5 RW · 6 E · 7~14 D0~D7 · 15 A(백라이트 +) · 16 K(백라이트 −). 꼭 확인할 세 가지: ① VO는 10kΩ 가변저항 가운데 다리에 이어 0.3~1.2V로(높으면 글자가 안 보이고, 0V 가까우면 칸이 까매요) ② RW는 GND ③ 백라이트 A에는 220Ω 저항(없으면 과전류). 4비트 방식이면 RS·E·D4~D7 여섯 선을 보드 디지털 핀에 이어요. 전원·명암만 맞고 제어선이 없으면 실제처럼 윗줄에 네모만 보여요.'});
@@ -3470,7 +3475,7 @@ pxDef({k:'dlcd16i',pp:2.54,sub:'out',pre:'DS',title:'16×2 캐릭터 LCD + I2C �
   diag:(c,r,ctx,nm,W_)=>{r.vo=(r.vs||5)*(1-num(c.con,.85));r.bl=c.blon!==0&&r.ok;let st='OFF';if(r.fail)st='OVERVOLT';else if(r.rev)st='REV';else if(r.ok){const h=i2cDiag(c,r,ctx,3,2,nm,W_);st=h?'READY':'NO_HOST';
       if(r.vo>2||r.vo<.2)W_.push(['info',`${nm} LCD: 글자가 ${r.vo>2?'안 보여요':'까맣게 뭉개져요'}. 백팩 뒤의 파란 가변저항(명암)을 돌려요(지금 VO ${fx1(r.vo,2)}V).`,c.id]);}
     r.st=st;if(st==='READY')dispSense(c,r,ctx);},
-  tick:(c,r,now)=>r.st==='READY'&&(c.src||'demo')==='demo'?'l'+Math.floor(now):'',
+  tick:(c,r,now)=>r.st!=='READY'?'':(c.src||'demo')==='demo'?'l'+Math.floor(now):c.src==='code'?'k'+(dispCode(r)||[]).join('|'):'',
   live2:(c,r)=>`상태: <b>${DST[r.st||'OFF']}</b> · 명암 VO ${fx1(r.vo||0,2)}V · 주소 0x27`,
   draw:(c,ph,r)=>lcdDraw(c,ph,r,true),
   desc:'16×2 LCD 뒤에 I2C 변환 기판(백팩)을 붙여 선 4개(GND·VCC·SDA·SCL)로 쓰는 모듈이에요(주소 보통 0x27). 명암은 백팩의 파란 가변저항으로, 백라이트는 점퍼로 켜고 꺼요. 글자가 안 보이면 거의 늘 명암 가변저항 때문이에요. SDA·SCL을 보드의 I2C 핀에 이어요.'});
@@ -3480,7 +3485,7 @@ pxDef({k:'dtft',pp:2.54,sub:'out',pre:'DS',title:'1.8" 컬러 TFT LCD 128×160 (
       if(sck&&mo&&cs&&dc){st='READY';r.host=sck.b;if((ardSpec(sck.b)||{}).v===5)W_.push(['warn',`${nm} TFT: 5V 보드의 핀을 바로 이었어요. 이 화면의 신호선은 3.3V 로직이라 오래 쓰면 망가질 수 있어요 — 1kΩ·2kΩ 저항 분배나 레벨 변환기를 넣어요.`,c.id]);}
       else{st=ctx.ard(6).length||ctx.ard(5).length?'BUS_ERR':'NO_HOST';W_.push(['info',`${nm} TFT: SCK를 보드 SCK(UNO 13번, Mega 52번), MOSI를 MOSI(11번, Mega 51번)에, CS·DC를 아무 디지털 핀에 이어요.`,c.id]);}}
     r.led=(ctx.v(7)||0)-(ctx.v(1)||0)>2.5;r.st=st;if(st==='READY')dispSense(c,r,ctx);},
-  tick:(c,r,now)=>r.st==='READY'&&(c.src||'demo')==='demo'?'t'+Math.floor(now):'',
+  tick:(c,r,now)=>r.st!=='READY'?'':(c.src||'demo')==='demo'?'t'+Math.floor(now):c.src==='code'?'k'+(dispCode(r)||[]).join('|'):'',
   live2:(c,r)=>`상태: <b>${DST[r.st||'OFF']}</b> · 백라이트(LED 핀) ${r.led?'켜짐':'꺼짐 — LED 핀을 3.3~5V에'}`,
   draw:(c,ph,r)=>{r=r||{};const B=hdrBody(ph,22,150,'#B0202A'),sx=B.cx-56,sy=B.y0+12,on=r.st==='READY',L=on?dispLines(c,r,14,5):[];let s=B.s+`<rect x="${sx-3}" y="${sy-3}" width="118" height="120" fill="#050608"/>`;
     if(on){const g=r.led?1:.25;s+=['#E5484D','#F2C230','#4BE38A','#35B6E8','#7A3FB8'].map((col,i)=>`<rect x="${sx}" y="${sy+i*8}" width="112" height="8" fill="${col}" opacity="${g}"/>`).join('')+L.map((t,i)=>`<text x="${sx+3}" y="${sy+56+i*12}" font-size="10" font-family="var(--mono)" fill="#F4F7FA" opacity="${g}">${esc(t)}</text>`).join('');}
@@ -7342,7 +7347,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-07 · ⑯ 트랜지스터만으로 0~9 업카운터(2N3904 101개, 존슨 카운터, IC 없음)';
+const APP_VER='2026-12-08 · ⓢ5 아두이노 우노 스톱워치(LCD·버튼 2개) · ⑰ 버튼 카운터';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -8137,6 +8142,20 @@ Object.assign(EXAMPLES,{
       {t:'wire',pins:['j34','bn35'],color:BLK},{t:'wire',pins:[U('D12'),'j33'],color:'#2F6FDB'},{t:'wire',pins:[U('D11'),'j35'],color:'#2F6FDB'},
       ...['D5','D4','D3','D2'].map((d,i)=>({t:'wire',pins:[U(d),'j'+(40+i)],color:'#2F6FDB'})),
       {t:'res',pins:['j44','bp47'],ohms:220},{t:'wire',pins:['j45','bn45'],color:BLK}];
+    return{comps,boards:B};},
+  // ⓢ5 스톱워치: UNO 폼팩터 보드 + 16×2 LCD(코드가 쓴 글) + START/STOP(D7)·RESET/LAP(D8) 버튼(INPUT_PULLUP, 누르면 GND) + 도는 중 LED(D6)
+  sx5:()=>{const B=[{id:1,type:'full',x:0,y:0}],U=k=>'@5:'+ARDX.auno3.hdr.findIndex(h=>h[2]===k||h[2].startsWith(k+' ')),L=rng(16,i=>'h'+(30+i)),BLK='#24282D',RED='#D93A3A';
+    const comps=[{t:'auno3',k:5,x:20,y:470,code:SXCODE.sw},{t:'wire',pins:[U('5V'),'tp3'],color:RED},{t:'wire',pins:[U('GND'),'tn3'],color:BLK},{t:'wire',pins:['tp2','bp2'],color:RED},{t:'wire',pins:['tn2','bn2'],color:BLK},
+      {t:'px',kind:'dlcd16',pins:L,src:'code',lc:'yg'},{t:'wire',pins:['j30','bn31'],color:BLK},{t:'wire',pins:['j31','bp32'],color:RED},
+      {t:'px',kind:'trim3362',pins:['c20','c21','c22'],ohms:10000,taper:'B',pos:.88},{t:'wire',pins:['a20','tp20'],color:RED},{t:'wire',pins:['a22','tn22'],color:BLK},{t:'wire',pins:['e21','f32'],color:'#7A3FB8'},
+      {t:'wire',pins:['j34','bn35'],color:BLK},{t:'wire',pins:[U('D12'),'j33'],color:'#2F6FDB'},{t:'wire',pins:[U('D11'),'j35'],color:'#2F6FDB'},
+      ...['D5','D4','D3','D2'].map((d,i)=>({t:'wire',pins:[U(d),'j'+(40+i)],color:'#2F6FDB'})),
+      {t:'res',pins:['j44','bp47'],ohms:220},{t:'wire',pins:['j45','bn45'],color:BLK},
+      // 버튼: 한쪽은 GND 레일, 다른 쪽은 보드 핀(INPUT_PULLUP이라 평소 HIGH, 누르면 LOW)
+      {t:'btn',pins:['tn8','a8']},{t:'wire',pins:[U('D7'),'c8'],color:'#2FBF71'},
+      {t:'btn',pins:['tn13','a13']},{t:'wire',pins:[U('D8'),'c13'],color:'#E8B820'},
+      // 도는 중 LED: D6 → 220Ω → LED → GND
+      {t:'wire',pins:[U('D6'),'g4'],color:'#E08A00'},{t:'res',pins:['h4','h8'],ohms:220},{t:'led',pins:['i8','i9'],color:'green'},{t:'wire',pins:['j9','bn9'],color:BLK}];
     return{comps,boards:B};},
   // ⓢ4 거리계: Nano 폼팩터 보드(USB 전원) · 초음파 TRIG D9 · ECHO D10 · OLED SDA A4 · SCL A5
   sx4:()=>{const B=[{id:1,type:'full',x:0,y:0}],n=pxHolesAtB('ano',1,3,B),P=nm=>n[PX.ano.pins.findIndex(x=>x.startsWith(nm))],col=h=>+h.replace(/^\D+/,''),j=h=>'j'+col(h),i_=h=>'i'+col(h),BLK='#24282D',RED='#D93A3A';
@@ -9114,6 +9133,26 @@ EXAMPLES.trcnt=()=>{const NB=9,K=ledKit(NB);
   const capAt=CN.map(n=>slotFor(n));
   K.add({t:'cap',pins:[K.hole(A.C),K.hole(B.B)],farad:2.2e-5,dk:'alubp'});K.add({t:'cap',pins:[K.hole(B.C),K.hole(A.B)],farad:2.2e-5,dk:'alubp'});
   for(const at of capAt)K.add({t:'cap',pins:[K.hole(at),K.rail(at.b,'tn',at.col)],farad:2.2e-5});
+  return K.fin();};
+/* ⑰ 버튼을 누를 때마다 1씩 올라가는 카운터(0~9): 푸시 버튼 → NE555 단안정(원샷) → 74LS90 → 74LS47 → 공통 애노드 7세그먼트
+   실제 버튼은 누르는 순간 접점이 수십 번 붙었다 떨어져(채터링) 한 번에 여러 칸 올라갈 수 있다 → 555 원샷으로 깨끗한 펄스 하나만 만든다
+   COUNT 버튼(누르면 LOW, 평소엔 10kΩ 풀업) → 555 2번(TRIG). TRIG가 1/3 VCC 아래로 떨어지면 3번(OUT)이 HIGH로 약 0.1초
+     펄스 길이 T = 1.1 × R × C = 1.1 × 100kΩ × 2.2µF ≈ 0.24초(그동안 버튼이 또 튀어도 무시, 1초에 4번쯤까지 누를 수 있음). 7번(DISCH)과 6번(THRES)은 묶어 R은 VCC로, C는 GND로
+   펄스가 끝나 OUT이 HIGH → LOW로 떨어질 때 74LS90 CKA가 하나 센다(QA → CKB로 BCD 0~9, 9 다음 0)
+   RESET 버튼(누르면 HIGH, 10kΩ 풀다운) → 74LS90 R01·R02 → 0. R91·R92는 GND
+   74LS47은 켤 획을 LOW로 → 획마다 330Ω → 공통 애노드(COM = VCC). 노란 LED = 555 펄스(누르면 잠깐 켜짐) */
+EXAMPLES.btncnt=()=>{const K=ledKit(2),T=K.chip('NE555',4,1),U=K.chip('74LS90',14,1),D=K.chip('74LS47',26,1),S7=K.seg7(2,30,true);
+  for(const [P,n] of [[T,'NE555'],[U,'74LS90'],[D,'74LS47']])K.pwr(P,CHIPS[n]);
+  // 555 단안정
+  const bt=K.btnLo(K.at(1,true,2));K.link(bt,T('TRIG'),0,GRN);K.vcc(T('~RESET'));K.vcc(T('DISCH'),100000);K.link(T('DISCH'),T('THRES'),0,GRN);
+  K.add({t:'cap',pins:[K.hole(T('THRES')),K.rail(1,'tn',T('THRES').col)],farad:2.2e-6});K.add({t:'cap',pins:[K.hole(T('CTRL')),K.rail(1,'tn',T('CTRL').col)],farad:1e-8});
+  const pl=K.led(2,3,{color:'yellow'});K.link(T('OUT'),pl.a,330,YEL);K.gnd(pl.k);
+  // 74LS90 0~9
+  K.link(T('OUT'),U('CKA'),0,YEL);K.link(U('QA'),U('CKB'),0,ORG);for(const n of ['R91','R92'])K.gnd(U(n));K.link(U('R01'),U('R02'),0,PUR);
+  const rs=K.btn(K.at(1,false,44));K.link(rs,U('R01'),0,PUR);
+  // 74LS47 → 공통 애노드 7세그
+  [['QA','A'],['QB','B'],['QC','C'],['QD','D']].forEach(([q,a])=>K.link(U(q),D(a),0,BLU));for(const n of ['~LT','~BI','~RBI'])K.vcc(D(n));
+  K.vcc(S7('COM'));for(const sg of 'abcdefg')K.link(D('~'+sg),S7(sg),330,PUR);
   return K.fin();};
 // ⑫ 예제: 74HC vs 74HCT 입력 문턱. 가변저항 와이퍼(0~5V)를 74HC04와 74HCT04 입력에 똑같이 넣고, 인버터 두 번(→ 같은 값)으로 LED를 켠다.
 // 74HCT는 2.0V 위면 HIGH(TTL과 같음), 74HC는 3.5V 위여야 HIGH. 그 사이(예: 74LS 출력 HIGH 2.4~3.4V)에서는 74HCT만 확실히 켜진다. 멀티미터로 입력 전압을 본다
@@ -10265,6 +10304,7 @@ AI 회로	AI circuit	AI回路	AI 电路	Circuito IA	ИИ-схема	ШІ-схе�
 스펙트럼	Spectrum	スペクトラム	频谱	Espectro	Спектр	Спектр	Spektrum	Spectre
 축소	Zoom out	縮小	缩小	Alejar	Уменьшить	Зменшити	Verkleinern	Zoom arrière
 확대	Zoom in	拡大	放大	Acercar	Увеличить	Збільшити	Vergrößern	Zoom avant
+보드 코드가 쓴 글 (LiquidCrystal)	Text from the board code (LiquidCrystal)	ボードのコードが書いた文字 (LiquidCrystal)	板上代码写的文字 (LiquidCrystal)	Texto del código de la placa (LiquidCrystal)	Текст из кода платы (LiquidCrystal)	Текст із коду плати (LiquidCrystal)	Text aus dem Board-Code (LiquidCrystal)	Texte écrit par le code de la carte (LiquidCrystal)
 맞춤	Fit	全体表示	适应	Ajustar	По размеру	За розміром	Einpassen	Ajuster
 회전	Rotate	回転	旋转	Girar	Повернуть	Повернути	Drehen	Pivoter
 화면 돌리기: 끌어서 원하는 각도로 · 누르면 0°로 (Shift+휠, [ ] 키, 두 손가락 비틀기도 돼요)	Rotate view: drag to any angle · click for 0° (Shift+wheel, [ ] keys and two-finger twist work too)	画面を回転: ドラッグで好きな角度に · クリックで0°に (Shift+ホイール、[ ] キー、2本指でひねっても)	旋转视图: 拖动到任意角度 · 点击恢复 0° (也可用 Shift+滚轮、[ ] 键、双指扭转)	Girar la vista: arrastra a cualquier ángulo · clic para 0° (también Shift+rueda, teclas [ ] y girar con dos dedos)	Поворот вида: перетащите на любой угол · щелчок — 0° (также Shift+колесо, клавиши [ ] и поворот двумя пальцами)	Поворот вигляду: перетягніть на будь-який кут · клацання — 0° (також Shift+коліщатко, клавіші [ ] і поворот двома пальцями)	Ansicht drehen: auf beliebigen Winkel ziehen · Klick für 0° (auch Shift+Mausrad, Tasten [ ] und Zwei-Finger-Drehen)	Pivoter la vue : glissez vers n'importe quel angle · clic pour 0° (aussi Maj+molette, touches [ ] et rotation à deux doigts)
@@ -10303,6 +10343,7 @@ AI 회로	AI circuit	AI回路	AI 电路	Circuito IA	ИИ-схема	ШІ-схе�
 ⑭ 00~19 카운터: NE555 발진(약 2Hz) · 시작/정지 스위치 · 74LS08 · 74LS90 일의 자리 + 74LS76 십의 자리 → 74LS47 → 공통 애노드 7세그먼트 2개	⑭ 00–19 counter: NE555 oscillator (about 2 Hz) · start/stop switch · 74LS08 · 74LS90 ones + 74LS76 tens → 74LS47 → two common-anode 7-seg digits	⑭ 00~19 カウンタ: NE555発振(約2Hz) · スタート/ストップスイッチ · 74LS08 · 74LS90 一の位 + 74LS76 十の位 → 74LS47 → アノードコモン7セグ2桁	⑭ 00~19 计数器: NE555 振荡(约 2Hz) · 启动/停止开关 · 74LS08 · 74LS90 个位 + 74LS76 十位 → 74LS47 → 两位共阳七段显示	⑭ Contador 00–19: oscilador NE555 (aprox. 2 Hz) · interruptor de inicio/parada · 74LS08 · unidades 74LS90 + decenas 74LS76 → 74LS47 → dos dígitos de 7 seg de ánodo común	⑭ Счётчик 00–19: генератор NE555 (около 2 Гц) · переключатель пуск/стоп · 74LS08 · единицы 74LS90 + десятки 74LS76 → 74LS47 → две 7-сегментные цифры с общим анодом	⑭ Лічильник 00–19: генератор NE555 (близько 2 Гц) · перемикач пуск/стоп · 74LS08 · одиниці 74LS90 + десятки 74LS76 → 74LS47 → дві 7-сегментні цифри зі спільним анодом	⑭ Zähler 00–19: NE555-Oszillator (etwa 2 Hz) · Start/Stopp-Schalter · 74LS08 · Einer 74LS90 + Zehner 74LS76 → 74LS47 → zwei 7-Segment-Ziffern mit gemeinsamer Anode	⑭ Compteur 00–19 : oscillateur NE555 (environ 2 Hz) · interrupteur marche/arrêt · 74LS08 · unités 74LS90 + dizaines 74LS76 → 74LS47 → deux afficheurs 7 seg. à anode commune
 ⑮ 트랜지스터로 7세그먼트 켜기: NE555(약 1Hz) → 74LS90 업카운터 0~9 → 74LS48 → NPN 2N3904 ×7 → 공통 애노드 7세그먼트	⑮ Driving a 7-seg with transistors: NE555 (about 1 Hz) → 74LS90 up counter 0–9 → 74LS48 → seven NPN 2N3904 → common-anode 7-seg	⑮ トランジスタで7セグを点灯: NE555(約1Hz) → 74LS90 アップカウンタ0~9 → 74LS48 → NPN 2N3904 ×7 → アノードコモン7セグ	⑮ 用晶体管驱动七段显示: NE555(约 1Hz) → 74LS90 加计数器 0~9 → 74LS48 → NPN 2N3904 ×7 → 共阳七段显示	⑮ 7 seg con transistores: NE555 (aprox. 1 Hz) → contador ascendente 74LS90 0–9 → 74LS48 → siete NPN 2N3904 → 7 seg de ánodo común	⑮ 7-сегментный индикатор через транзисторы: NE555 (около 1 Гц) → суммирующий счётчик 74LS90 0–9 → 74LS48 → семь NPN 2N3904 → индикатор с общим анодом	⑮ 7-сегментний індикатор через транзистори: NE555 (близько 1 Гц) → лічильник 74LS90 0–9 → 74LS48 → сім NPN 2N3904 → індикатор зі спільним анодом	⑮ 7-Segment mit Transistoren: NE555 (etwa 1 Hz) → 74LS90 Aufwärtszähler 0–9 → 74LS48 → sieben NPN 2N3904 → 7-Segment mit gemeinsamer Anode	⑮ Afficheur 7 seg. par transistors : NE555 (environ 1 Hz) → compteur 74LS90 0–9 → 74LS48 → sept NPN 2N3904 → afficheur à anode commune
 ⑯ 트랜지스터만으로 업카운터 0~9 (IC 없음): 트랜지스터 2개 발진 → 두 상 클럭 → 존슨 카운터 5단(마스터-슬레이브 플립플롭) → 트랜지스터 해독 → 7세그먼트 (2N3904 101개)	⑯ Transistor-only up counter 0–9 (no ICs): 2-transistor oscillator → two-phase clock → 5-stage Johnson counter (master-slave flip-flops) → transistor decoder → 7-seg (101 × 2N3904)	⑯ トランジスタだけのアップカウンタ0~9 (IC なし): 2石発振 → 2相クロック → ジョンソンカウンタ5段(マスタースレーブFF) → トランジスタデコーダ → 7セグ (2N3904 101個)	⑯ 仅用晶体管的加计数器 0~9 (无 IC): 双管振荡 → 两相时钟 → 5 级约翰逊计数器(主从触发器) → 晶体管译码 → 七段显示 (2N3904 101 个)	⑯ Contador ascendente 0–9 solo con transistores (sin CI): oscilador de 2 transistores → reloj de dos fases → contador Johnson de 5 etapas (flip-flops maestro-esclavo) → decodificador con transistores → 7 seg (101 × 2N3904)	⑯ Суммирующий счётчик 0–9 только на транзисторах (без ИС): генератор на 2 транзисторах → двухфазный такт → 5-разрядный счётчик Джонсона (триггеры «ведущий-ведомый») → транзисторный дешифратор → 7-сегментный индикатор (101 × 2N3904)	⑯ Лічильник 0–9 лише на транзисторах (без ІС): генератор на 2 транзисторах → двофазний такт → 5-розрядний лічильник Джонсона (тригери «ведучий-ведений») → транзисторний дешифратор → 7-сегментний індикатор (101 × 2N3904)	⑯ Aufwärtszähler 0–9 nur mit Transistoren (ohne ICs): 2-Transistor-Oszillator → Zweiphasentakt → 5-stufiger Johnson-Zähler (Master-Slave-Flipflops) → Transistor-Decoder → 7-Segment (101 × 2N3904)	⑯ Compteur 0–9 uniquement à transistors (sans CI) : oscillateur à 2 transistors → horloge biphasée → compteur Johnson à 5 étages (bascules maître-esclave) → décodeur à transistors → afficheur 7 seg. (101 × 2N3904)
+⑰ 버튼을 누를 때마다 1씩 올라가기 0~9: 푸시 버튼 → NE555 원샷(채터링 막기) → 74LS90 → 74LS47 → 공통 애노드 7세그먼트 + RESET 버튼	⑰ Count up by one on each button press 0–9: push button → NE555 one-shot (debounce) → 74LS90 → 74LS47 → common-anode 7-seg + RESET button	⑰ ボタンを押すたびに1ずつ増える 0~9: 押しボタン → NE555 ワンショット(チャタリング防止) → 74LS90 → 74LS47 → アノードコモン7セグ + RESETボタン	⑰ 每按一次按钮加 1 (0~9): 按钮 → NE555 单稳态(消抖) → 74LS90 → 74LS47 → 共阳七段显示 + RESET 按钮	⑰ Sumar uno con cada pulsación 0–9: pulsador → monoestable NE555 (antirrebote) → 74LS90 → 74LS47 → 7 seg de ánodo común + botón RESET	⑰ Счёт на единицу при каждом нажатии 0–9: кнопка → одновибратор NE555 (подавление дребезга) → 74LS90 → 74LS47 → индикатор с общим анодом + кнопка RESET	⑰ Лічба на одиницю при кожному натисканні 0–9: кнопка → одновібратор NE555 (усунення брязкоту) → 74LS90 → 74LS47 → індикатор зі спільним анодом + кнопка RESET	⑰ Bei jedem Tastendruck um eins hochzählen 0–9: Taster → NE555-Monoflop (Entprellung) → 74LS90 → 74LS47 → 7-Segment mit gemeinsamer Anode + RESET-Taster	⑰ Compter d'un à chaque appui 0–9 : bouton-poussoir → monostable NE555 (anti-rebond) → 74LS90 → 74LS47 → afficheur à anode commune + bouton RESET
 Ⓛ1 낱개 LED 모양 14가지 · 렌즈 4가지 (켜짐·꺼짐 비교)	Ⓛ1 14 single-LED shapes · 4 lenses (on vs off)	Ⓛ1 単体LEDの形14種 · レンズ4種 (点灯・消灯の比較)	Ⓛ1 14 种单颗 LED 外形 · 4 种透镜 (亮灭对比)	Ⓛ1 14 formas de LED · 4 lentes (encendido vs apagado)	Ⓛ1 14 форм одиночных светодиодов · 4 линзы (вкл. и выкл.)	Ⓛ1 14 форм одиночних світлодіодів · 4 лінзи (увімк. і вимк.)	Ⓛ1 14 Einzel-LED-Formen · 4 Linsen (an vs aus)	Ⓛ1 14 formes de LED simples · 4 lentilles (allumée ou éteinte)
 Ⓛ2 다색·기능 내장 LED (점멸·양극성·2색·RGB 색 섞기·스마트)	Ⓛ2 Multicolor & built-in-function LEDs (blink · bipolar · bicolor · RGB mixing · smart)	Ⓛ2 多色・機能内蔵LED (点滅・両極性・2色・RGB混色・スマート)	Ⓛ2 多色及功能内置 LED (闪烁·双极性·双色·RGB混色·智能)	Ⓛ2 LED multicolor y con funciones (parpadeo · bipolar · bicolor · mezcla RGB · inteligente)	Ⓛ2 Многоцветные светодиоды и светодиоды со встроенными функциями (мигание · двуполярные · двухцветные · смешение RGB · умные)	Ⓛ2 Багатоколірні світлодіоди та світлодіоди з вбудованими функціями (блимання · двополярні · двоколірні · змішування RGB · розумні)	Ⓛ2 Mehrfarbige LEDs & LEDs mit eingebauter Funktion (Blinken · bipolar · zweifarbig · RGB-Mischung · smart)	Ⓛ2 LED multicolores et à fonction intégrée (clignotante · bipolaire · bicolore · mélange RGB · intelligente)
 Ⓛ3 기판 표시등(CBI) · 패널 (가로 4연은 2진수로 세기)	Ⓛ3 Circuit board indicators (CBI) · panels (row of 4 counts in binary)	Ⓛ3 基板表示灯(CBI) · パネル (横4連で2進カウント)	Ⓛ3 板载指示灯(CBI) · 面板 (横排4连按二进制计数)	Ⓛ3 Indicadores de placa (CBI) · paneles (fila de 4 cuenta en binario)	Ⓛ3 Индикаторы для плат (CBI) · панели (ряд из 4 считает в двоичном коде)	Ⓛ3 Індикатори для плат (CBI) · панелі (ряд із 4 рахує у двійковому коді)	Ⓛ3 Leiterplatten-Anzeigen (CBI) · Panels (4er-Reihe zählt binär)	Ⓛ3 Voyants pour circuit imprimé (CBI) · panneaux (rangée de 4 qui compte en binaire)
@@ -10340,6 +10381,7 @@ AI 회로	AI circuit	AI回路	AI 电路	Circuito IA	ИИ-схема	ШІ-схе�
 ⓢ2 서보 테스터: 함수 발생기 PWM(듀티비 5~10%)으로 마이크로 서보 각도 바꾸기	ⓢ2 Servo tester: change a micro servo angle with function generator PWM (5–10% duty)	ⓢ2 サーボテスタ: ファンクションジェネレータのPWM(デューティ5〜10%)でサーボ角度を変える	ⓢ2 舵机测试: 用函数发生器 PWM(占空比 5~10%)改变微型舵机角度	ⓢ2 Probador de servo: cambia el ángulo con PWM del generador (ciclo 5–10%)	ⓢ2 Тестер сервопривода: меняйте угол микросерво ШИМ-сигналом функционального генератора (заполнение 5–10%)	ⓢ2 Тестер сервопривода: змінюйте кут мікросерво ШІМ-сигналом функціонального генератора (заповнення 5–10%)	ⓢ2 Servotester: Winkel eines Mikroservos per PWM vom Funktionsgenerator ändern (5–10% Tastgrad)	ⓢ2 Testeur de servo : changer l'angle d'un micro-servo avec le PWM du générateur de fonctions (rapport cyclique 5–10%)
 ⓢ3 온도계: UNO 폼팩터 호환 보드 + 선형 온도 센서 + 16×2 LCD(명암 트리머·백라이트 저항)	ⓢ3 Thermometer: UNO-form-factor compatible board + linear temperature sensor + 16×2 LCD (contrast trimmer · backlight resistor)				ⓢ3 Термометр: совместимая плата форм-фактора UNO + линейный датчик температуры + LCD 16×2 (подстроечник контраста · резистор подсветки)	ⓢ3 Термометр: сумісна плата форм-фактора UNO + лінійний датчик температури + LCD 16×2 (підлаштування контрасту · резистор підсвічування)	ⓢ3 Thermometer: kompatibles Board im UNO-Formfaktor + linearer Temperatursensor + 16×2-LCD (Kontrast-Trimmer · Hintergrundbeleuchtungs-Widerstand)	ⓢ3 Thermomètre : carte compatible format UNO + capteur de température linéaire + LCD 16×2 (ajustable de contraste · résistance de rétroéclairage)
 ⓢ4 거리계: Nano 폼팩터 호환 보드 + 초음파 거리 센서 + 0.96" I2C OLED	ⓢ4 Distance meter: Nano-form-factor compatible board + ultrasonic distance sensor + 0.96" I2C OLED				ⓢ4 Дальномер: совместимая плата форм-фактора Nano + ультразвуковой датчик расстояния + 0.96" I2C OLED	ⓢ4 Далекомір: сумісна плата форм-фактора Nano + ультразвуковий датчик відстані + 0.96" I2C OLED	ⓢ4 Entfernungsmesser: kompatibles Board im Nano-Formfaktor + Ultraschall-Abstandssensor + 0.96" I2C OLED	ⓢ4 Télémètre : carte compatible format Nano + capteur de distance à ultrasons + OLED I2C 0.96"
+ⓢ5 스톱워치: UNO 폼팩터 호환 보드 + 16×2 LCD(mm:ss.cc) + START/STOP·RESET/LAP 버튼 + 도는 중 LED (코드 포함)	ⓢ5 Stopwatch: UNO form-factor board + 16×2 LCD (mm:ss.cc) + START/STOP · RESET/LAP buttons + running LED (code included)	ⓢ5 ストップウォッチ: UNO互換ボード + 16×2 LCD(mm:ss.cc) + START/STOP・RESET/LAPボタン + 計測中LED (コード付き)	ⓢ5 秒表: UNO 兼容板 + 16×2 LCD(mm:ss.cc) + START/STOP · RESET/LAP 按钮 + 计时中 LED (含代码)	ⓢ5 Cronómetro: placa compatible UNO + LCD 16×2 (mm:ss.cc) + botones START/STOP · RESET/LAP + LED en marcha (con código)	ⓢ5 Секундомер: плата формата UNO + ЖКИ 16×2 (mm:ss.cc) + кнопки START/STOP · RESET/LAP + светодиод хода (с кодом)	ⓢ5 Секундомір: плата формату UNO + РКІ 16×2 (mm:ss.cc) + кнопки START/STOP · RESET/LAP + світлодіод ходу (з кодом)	ⓢ5 Stoppuhr: UNO-kompatibles Board + 16×2-LCD (mm:ss.cc) + START/STOP- · RESET/LAP-Taster + Lauf-LED (mit Code)	ⓢ5 Chronomètre : carte compatible UNO + LCD 16×2 (mm:ss.cc) + boutons START/STOP · RESET/LAP + LED de marche (code inclus)
 ⓩ 모든 부품 한자리에: 부품 창의 모든 칸(계측기·아두이노 호환 보드 포함)을 하나씩 놓고 핀마다 전원·접지·저항으로 빠짐없이 이은 회로 하나	ⓩ Every part in one place: every slot of the parts window (incl. instruments and Arduino-compatible boards) placed once, every pin wired to power, ground or a resistor				ⓩ Все детали в одном месте: каждая позиция окна деталей (вкл. приборы и Arduino-совместимые платы) размещена один раз, каждый вывод подключён к питанию, земле или резистору	ⓩ Усі деталі в одному місці: кожна позиція вікна деталей (вкл. прилади й Arduino-сумісні плати) розміщена один раз, кожен вивід під’єднано до живлення, землі або резистора	ⓩ Alle Bauteile an einem Ort: jeder Platz im Bauteilfenster (inkl. Messgeräte und Arduino-kompatible Boards) einmal platziert, jeder Pin mit Versorgung, Masse oder Widerstand verbunden	ⓩ Tous les composants réunis : chaque case de la fenêtre des composants (instruments et cartes compatibles Arduino compris) placée une fois, chaque broche reliée à l'alimentation, à la masse ou à une résistance
 Ⓟ11 스펙트럼 분석기: 함수 발생기 구형파(홀수 고조파)와 사인파(선 하나) 비교	Ⓟ11 Spectrum analyzer: function generator square wave (odd harmonics) vs sine wave (single line)	Ⓟ11 スペクトラムアナライザ: 方形波(奇数次高調波)と正弦波(1本線)の比較	Ⓟ11 频谱分析仪: 方波(奇次谐波)与正弦波(单线)比较	Ⓟ11 Analizador de espectro: onda cuadrada (armónicos impares) vs senoidal (una línea)	Ⓟ11 Анализатор спектра: меандр функционального генератора (нечётные гармоники) и синус (одна линия)	Ⓟ11 Аналізатор спектра: меандр функціонального генератора (непарні гармоніки) і синус (одна лінія)	Ⓟ11 Spektrumanalysator: Rechteck vom Funktionsgenerator (ungerade Oberwellen) vs Sinus (eine Linie)	Ⓟ11 Analyseur de spectre : signal carré du générateur (harmoniques impaires) contre sinusoïde (une seule raie)
 배치 모드	Place mode	配置モード	放置模式	Modo colocar	Режим размещения	Режим розміщення	Platziermodus	Mode placement
@@ -13101,6 +13143,84 @@ function ardManage(){let ch=false;
   if(ch){settle();render();if(typeof ardSideUI==='function')ardSideUI();}}
 setInterval(()=>{try{ardManage();}catch(e){console.error(e);}},250);
 /* ═════════════ 오른쪽 창: AI 채팅 · 아두이노 코드(편집·시리얼 모니터·실물 보드) · 가상 서버 ═════════════ */
+const SXCODE={sw:`// 스톱워치: START/STOP 버튼(D7)으로 시작·멈춤, RESET/LAP 버튼(D8)으로
+// 멈춘 동안은 0으로, 도는 동안은 지금 시간을 아랫줄에 랩으로 남겨요.
+// 버튼은 INPUT_PULLUP(누르면 LOW). 채터링은 30ms 동안 무시해요.
+#include <LiquidCrystal.h>
+
+LiquidCrystal lcd(12, 11, 5, 4, 3, 2);   // RS, E, D4, D5, D6, D7
+
+const int BTN_START = 7;
+const int BTN_RESET = 8;
+const int LED_RUN = 6;
+
+bool running = false;
+unsigned long startMs = 0;     // 마지막으로 시작한 때
+unsigned long saved = 0;       // 멈추기 전까지 쌓인 시간
+int lastS = HIGH, lastR = HIGH;
+unsigned long tS = 0, tR = 0;
+int laps = 0;
+
+void print2(int n) {           // 두 자리로(앞에 0)
+  if (n < 10) lcd.print("0");
+  lcd.print(n);
+}
+
+void showTime(int row, unsigned long ms) {
+  unsigned long cs = ms / 10;  // 1/100초
+  int m = (cs / 6000) % 100;
+  int sec = (cs / 100) % 60;
+  int c = cs % 100;
+  lcd.setCursor(4, row);
+  print2(m); lcd.print(":"); print2(sec); lcd.print("."); print2(c);
+}
+
+void setup() {
+  pinMode(BTN_START, INPUT_PULLUP);
+  pinMode(BTN_RESET, INPUT_PULLUP);
+  pinMode(LED_RUN, OUTPUT);
+  lcd.begin(16, 2);
+  lcd.setCursor(0, 0); lcd.print("T  ");
+  lcd.setCursor(0, 1); lcd.print("START = D7");
+  Serial.begin(9600);
+}
+
+void loop() {
+  unsigned long now = millis();
+
+  int s = digitalRead(BTN_START);
+  if (s != lastS && now - tS > 30) {          // 바뀐 지 30ms 지나야 인정(채터링)
+    tS = now; lastS = s;
+    if (s == LOW) {                           // 누른 순간
+      if (running) { saved += now - startMs; running = false; Serial.println("STOP"); }
+      else { startMs = now; running = true; Serial.println("START"); }
+    }
+  }
+
+  int r = digitalRead(BTN_RESET);
+  if (r != lastR && now - tR > 30) {
+    tR = now; lastR = r;
+    if (r == LOW) {
+      if (running) {                          // 도는 중: 랩 기록
+        laps++;
+        lcd.setCursor(0, 1); lcd.print("L"); lcd.print(laps % 10); lcd.print("  ");
+        showTime(1, saved + now - startMs);
+        Serial.print("LAP "); Serial.println(laps);
+      } else {                                // 멈춤: 0으로
+        saved = 0; laps = 0;
+        lcd.setCursor(0, 1); lcd.print("                ");
+        Serial.println("RESET");
+      }
+    }
+  }
+
+  unsigned long t = saved + (running ? now - startMs : 0);
+  lcd.setCursor(0, 0); lcd.print("T   ");
+  showTime(0, t);
+  digitalWrite(LED_RUN, running ? HIGH : LOW);
+  delay(10);
+}
+`};
 const ARDEX={
 blink:['LED 깜빡이기 (D13)',`// 보드의 D13(L LED)을 0.5초마다 켜고 꺼요
 const int LED = 13;
