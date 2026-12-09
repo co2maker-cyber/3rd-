@@ -8,6 +8,7 @@ const info=await p.evaluate(()=>{const a=S.comps.find(c=>c.t==='auno3'),R=ARDRUN
   chips:S.comps.filter(c=>c.t==='ic').map(c=>c.chip).sort(),leds:S.comps.filter(c=>c.t==='led').map(c=>c.color).sort(),bad:(SIM.warns||[]).filter(w=>w[0]==='bad'||w[0]==='warn').map(w=>w[1])};});
 T('예제 메뉴에 ⓢ6, 코드가 돌아감',info.opt&&info.code&&info.run&&!info.err,JSON.stringify(info));
 T('74LS193·74LS47, LED 초록·빨강·노랑',JSON.stringify(info.chips)==='["74LS193","74LS47"]'&&JSON.stringify(info.leds)==='["green","red","yellow"]',JSON.stringify(info));
+T('칩마다 0.1µF 바이패스 2개',await p.evaluate(()=>S.comps.filter(c=>c.t==='cap'&&c.farad===1e-7).length===2));
 T('회로 점검 경고 없음',!info.bad.length,JSON.stringify(info.bad));
 const DIG={'abcdef':0,'bc':1,'abdeg':2,'abcdg':3,'bcfg':4,'acdfg':5,'acdefg':6,'cdefg':6,'abc':7,'abcdefg':8,'abcdfg':9,'abcfg':9};
 // 시험은 빠르게: TICK 1초 → 0.25초, 노란불 2초 → 0.6초로 바꿔 다시 올림
@@ -20,7 +21,7 @@ T('초록 9→0 차례로',/9G 8G 7G 6G 5G 4G 3G 2G 1G 0G/.test(j),j);
 T('초록 0 → 노랑 → 빨강 9→0 → 다시 초록 9',/0G 0Y 9R 8R 7R 6R 5R 4R 3R 2R 1R 0R 9G/.test(j),j);
 const iGRY=seen.findIndex(s=>/G/.test(s)&&/Y/.test(s)&&/R/.test(s)),iG=seen.findIndex(s=>/^9G$/.test(s));
 T('켤 때 세 불이 함께 한 번 켜짐(켜짐 표시), 그 뒤로는 한 번에 하나만',iGRY>=0&&iGRY<iG&&seen.filter(s=>/^\d[RYG]{3}$/.test(s)).length===1&&seen.slice(iG).every(s=>/^\d[GYR]$/.test(s)),j);
-const ser=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);T('시리얼에 GREEN·YELLOW·RED, 점검 안내(?) 없음',/GREEN 9 8 7 6 5 4 3 2 1 0[\s\S]*YELLOW[\s\S]*RED 9/.test(ser)&&!/\(\?\d/.test(ser)&&/SELF TEST OK/.test(ser),JSON.stringify(ser.slice(0,200)));
+const ser=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);T('시리얼에 GREEN·YELLOW·RED, 점검 안내(?) 없음',/GREEN 9 8 7 6 5 4 3 2 1 0[\s\S]*YELLOW[\s\S]*RED 9/.test(ser)&&!/\(\?\d/.test(ser)&&/SELF TEST OK/.test(ser)&&!/0 대신/.test(ser),JSON.stringify(ser.slice(0,200)));
 // 시뮬레이터에서 펄스를 놓치던 경우 두 가지: ① 화면을 끄는(드래그) 동안 ② LOW→HIGH 사이 지연 없는 아주 짧은 펄스. 둘 다 9→0까지 가야 함
 const run2=async(mod,dragOn)=>{await p.evaluate(([mod])=>{const a=S.comps.find(c=>c.t==='auno3');a.code=SXCODE.tl.replace('TICK = 1000','TICK = 250').replace('YELLOW = 2000','YELLOW = 600');if(mod)a.code=a.code.replace('digitalWrite(pin, LOW); delay(50);','digitalWrite(pin, LOW);');ardStart(a);},[mod]);
   if(dragOn)await p.evaluate(()=>{drag={kind:'mid',id:-1,k:0,moved:false};});
