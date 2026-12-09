@@ -7477,7 +7477,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-09 · ⓢ6 신호등 코드: 켤 때 배선 자가 점검(시리얼 안내 + 노란 LED 깜빡임 번호)';
+const APP_VER='2026-12-09 · 아두이노 핀 변화 놓침 고침(화면 끄는 중·아주 짧은 펄스) → ⓢ6 신호등 1·0까지';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -13198,8 +13198,12 @@ function ardRuntime(c){const D=ardSpec(c),names=ardNames(c),mega=D.form==='mega'
   const idx=p=>{p=ardI(p);if(R.idxC.has(p))return R.idxC.get(p);const nm=pinName(p),L_=[];names.forEach((n,k)=>{if(n.split(' ')[0]===nm)L_.push(k);});R.idxC.set(p,L_);
     if(!L_.length)throw new Error(`이 보드에는 ${nm} 핀이 없어요`);return L_;};
   const netOfPin=p=>{const hs=SIM.ph&&SIM.ph.get(c.id);if(!hs||!SIM.netOf)return null;const k=idx(p)[0];return SIM.netOf[hs[k]];};
-  const chg=()=>{if(R.dirty)return;R.dirty=setTimeout(()=>{R.dirty=0;if(!R.on)return;if(typeof drag==='undefined'||!drag){settle();render();}if(typeof firmSync==='function')firmSync(R);},16);};
-  const setOut=(p,v)=>{idx(p);const o=R.out.get(+p);if(o&&JSON.stringify(o)===JSON.stringify(v))return;R.out.set(+p,v);chg();};
+  // 핀이 바뀌면 16ms 뒤 회로에 반영. 끄는 중(화면 끌기·버튼 누르고 있기)에도 반영은 하고 그림만 미룬다(예전엔 버려져서 펄스를 놓쳤음)
+  const chg=()=>{if(R.dirty)return;R.dirty=setTimeout(()=>{R.dirty=0;R.pend=null;if(!R.on)return;settle();if(typeof drag==='undefined'||!drag)render();if(typeof firmSync==='function')firmSync(R);},16);};
+  // 아직 반영 안 된 핀이 또 바뀌면(아주 짧은 펄스) 지금 값을 먼저 반영해 에지를 잃지 않게
+  const setOut=(p,v)=>{idx(p);const o=R.out.get(+p);if(o&&JSON.stringify(o)===JSON.stringify(v))return;
+    if(R.dirty&&R.pend&&R.pend.has(+p)){clearTimeout(R.dirty);R.dirty=0;R.pend=null;if(R.on)settle();}
+    R.out.set(+p,v);(R.pend||(R.pend=new Set())).add(+p);chg();};
   R.drive=(hs,netOf,add,srcV)=>{for(const [p,o] of R.out){let L_;try{L_=idx(p);}catch(_){continue;}for(const k of L_){const n=netOf[hs[k]];
       if(o.srv!=null){add(n,L);ARDNETPWM.set(n,{srv:o.srv});continue;}
       const d=o.d!=null?o.d:o.v?1:0;if(d<=0){add(n,L);srcV.set(n,0);}else{add(n,Hh);srcV.set(n,D.v);if(d<1)ARDNETPWM.set(n,{d,f:o.f});}}}};

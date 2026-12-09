@@ -20,6 +20,13 @@ T('초록 9→0 차례로',/9G 8G 7G 6G 5G 4G 3G 2G 1G 0G/.test(j),j);
 T('초록 0 → 노랑 → 빨강 9→0 → 다시 초록 9',/0G 0Y 9R 8R 7R 6R 5R 4R 3R 2R 1R 0R 9G/.test(j),j);
 T('불은 한 번에 하나만(켤 때 자가 점검 0.2초 동안은 모두 꺼짐)',seen.every(s=>/^\d[GYR]?$/.test(s))&&seen.slice(3).every(s=>/^\d[GYR]$/.test(s)),j);
 const ser=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);T('시리얼에 GREEN·YELLOW·RED, 점검 안내(?) 없음',/GREEN 9 8 7 6 5 4 3 2 1 0[\s\S]*YELLOW[\s\S]*RED 9/.test(ser)&&!/\(\?\d/.test(ser)&&/SELF TEST OK/.test(ser),JSON.stringify(ser.slice(0,200)));
+// 시뮬레이터에서 펄스를 놓치던 경우 두 가지: ① 화면을 끄는(드래그) 동안 ② LOW→HIGH 사이 지연 없는 아주 짧은 펄스. 둘 다 9→0까지 가야 함
+const run2=async(mod,dragOn)=>{await p.evaluate(([mod])=>{const a=S.comps.find(c=>c.t==='auno3');a.code=SXCODE.tl.replace('TICK = 1000','TICK = 250').replace('YELLOW = 2000','YELLOW = 600');if(mod)a.code=a.code.replace('digitalWrite(pin, LOW); delay(50);','digitalWrite(pin, LOW);');ardStart(a);},[mod]);
+  if(dragOn)await p.evaluate(()=>{drag={kind:'mid',id:-1,k:0,moved:false};});
+  const sq=[];const t2=Date.now();while(Date.now()-t2<4800){const s=await st();if(sq[sq.length-1]!==s)sq.push(s);await p.waitForTimeout(30);}
+  if(dragOn)await p.evaluate(()=>{drag=null;});return{sq:sq.join(' '),ser:await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser)};};
+let r2=await run2(false,true);T('화면을 끄는 동안에도 펄스를 놓치지 않음(9→…→1→0)',/GREEN 9 8 7 6 5 4 3 2 1 0/.test(r2.ser),JSON.stringify(r2.ser.slice(0,140)));
+r2=await run2(true,false);T('LOW→HIGH 바로 붙은 아주 짧은 펄스도 셈(9→…→1→0)',/GREEN 9 8 7 6 5 4 3 2 1 0/.test(r2.ser)&&/2G 1G 0G/.test(r2.sq),r2.sq+' | '+JSON.stringify(r2.ser.slice(0,140)));
 // 실물에서 흔한 실수 1: UP·DOWN을 바꿔 꽂음(D2 → UP 5번, DOWN 4번 → 5V) → 9 다음 10(이상한 모양)…15(꺼짐). 자가 점검이 알려 줌
 const sw=await p.evaluate(async()=>{const ic=S.comps.find(c=>c.chip==='74LS193'),hs=pinHoles(ic),D=CHIPS['74LS193'],dn=hs[D.idx.DOWN],up=hs[D.idx.UP];
   const col=h=>h.replace(/^\D+/,''),wd=S.comps.find(c=>c.t==='wire'&&String(c.pins[0]).startsWith('@5:')&&col(c.pins[1])===col(dn)&&/^[f-j]/.test(c.pins[1])),wu=S.comps.find(c=>c.t==='wire'&&c.pins.some(x=>/^[f-j]/.test(x)&&col(x)===col(up))&&c.pins.some(x=>/^bp/.test(x)));
