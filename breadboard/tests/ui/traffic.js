@@ -42,5 +42,9 @@ const seen2=[];const t1=Date.now();while(Date.now()-t1<14000){const s=await st()
 const ser2=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);
 T('CLR을 안 이어도(계속 0): 노란 LED 1번씩 깜빡임 → 멈추지 않고 초록→노랑→빨강, 시리얼에 (?9)',/0Y 0 0Y[\s\S]*0G[\s\S]*0Y[\s\S]*0R/.test(seen2.join(' '))&&/GREEN 0\(\?9\) 0\(\?8\)/.test(ser2)&&/CLR\(14번\)이 GND/.test(ser2),seen2.join(' ')+' | '+JSON.stringify(ser2.slice(0,120)));
 await p.evaluate(()=>{const b=document.querySelector('#fit');if(b)b.click();});await p.waitForTimeout(400);await p.screenshot({path:require('path').join(process.env.SHOT_DIR||'/tmp','traffic.png')});
+// 실물에서 겪은 일: 7세그 획 저항(330Ω)을 안 꽂음 → [점검]에 경고
+const nrw=await p.evaluate(async()=>{$('ex').value='sx6';$('ex').onchange();await new Promise(r=>setTimeout(r,800));const w0=(SIM.warns||[]).filter(w=>/7세그먼트의 획/.test(w[1])).length;
+  S.comps.forEach(c=>{if(c.t==='res'&&c.ohms===330){c.t='wire';delete c.ohms;}});commit(true);await new Promise(r=>setTimeout(r,1500));settle();return{w0,w:(SIM.warns||[]).filter(w=>/7세그먼트의 획/.test(w[1])).map(w=>w[1])};});
+T('7세그 획 저항을 빼면 점검 경고(“획마다 330Ω”), 꽂혀 있으면 경고 없음',nrw.w0===0&&nrw.w.length===1&&/330Ω/.test(nrw.w[0]),JSON.stringify(nrw).slice(0,200));
 for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
 console.log(out.every(x=>x[1])&&!errs.length?'traffic PASS':'traffic FAIL');await b.close();})();

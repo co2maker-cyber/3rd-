@@ -4578,7 +4578,11 @@ function settle(){
       else if(d.disp==='hex'){const r=rt(c);let seg='';if(r.pw&&r.st&&r.st.v&&!r.st.bl){const b=r.st.v;seg=b.some(x=>x!==L&&x!==Hh)?'g':HEXSEG[b.reduce((n,x,i)=>n|(x===Hh?1<<i:0),0)];}SIM.disp.set(c.id,{seg});}
       if(noR)W_.push(['warn',`${LBL.get(c.id)} ${d.title}에 저항 없이 전압이 바로 걸린 칸이 있어요. 실제로는 그 LED가 탈 수 있으니 칸(색)마다 220Ω~1kΩ 저항을 직렬로 넣으세요.`]);}
     if(c.t==='seg7'){const v=hs.map(i=>{const x=lvAt(i);if(x!==Z)return x;const u=volt.get(netOf[i]);return u==null?x:u>=2.5?Hh:u<=0.8?L:x;}),on={},act=c.ca?L:Hh,cv=c.ca?Hh:L;const com=v[2]===cv||v[7]===cv;
-      SEG7PINS.forEach((s,i)=>{if(s!=='COM')on[s]=com&&v[i]===act;});SIM.seg.set(c.id,on);}
+      SEG7PINS.forEach((s,i)=>{if(s!=='COM')on[s]=com&&v[i]===act;});SIM.seg.set(c.id,on);
+      // 켜진 획인데 획 핀과 COM 둘 다 저항 없이 출력·전원에 바로 이어짐 → 실물에서는 과전류(전원이 처져 카운터가 두 번 세는 등)
+      const ci=v[2]===cv?2:7,rn=new Set();for(const x of S.comps)if(x.t==='res'||(x.t==='px'&&PX[x.kind]&&PX[x.kind].res))for(const q of ph.get(x.id)||[])rn.add(netOf[q]);
+      const nr=SEG7PINS.map((s,i)=>s!=='COM'&&on[s]&&!rn.has(netOf[hs[i]])&&!weak.has(netOf[hs[ci]])?s:null).filter(Boolean);   // 그 획 줄에 저항이 하나도 안 닿고, COM도 전원에 바로
+      if(nr.length)W_.push(['warn',`${LBL.get(c.id)} 7세그먼트의 획(${nr.join('·')})에 저항 없이 전압이 바로 걸려 있어요. 실제로는 획마다 수십 mA가 흘러 LED·구동 칩이 상하고, 전원이 처져 카운터가 두 번 세거나 숫자가 엉뚱하게 나와요. 획마다 330Ω 저항을 직렬로 넣으세요(COM은 저항 없이).`]);}
     for(let i=w0;i<W_.length;i++)W_[i][2]=c.id;   // 이 부품에서 난 문제: 알림·테두리·[보기]에 쓴다
   }
   if(SIM.unstable)W_.push(['warn','회로가 한 상태로 멈추지 않고 계속 바뀌고 있어요(발진). 출력이 자기 입력으로 되돌아가는 연결이 있는지 확인하세요.']);
@@ -7477,7 +7481,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-09 · ⓢ6 신호등: 칩마다 0.1µF 바이패스 · 1 다음 15면 전원 점검 안내';
+const APP_VER='2026-12-09 · 점검: 7세그 획 저항 빠짐 경고 · 74HC161 카운터 예제에 획 저항 330Ω';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -7849,8 +7853,8 @@ const EXAMPLES={
     w('d7','g26',YEL),w('c8','g20',ORG),w('b9','g21',GRN),w('a10','g25',BLU),
     // 4511 전원·제어
     w('a20','tp20',RED),w('j27','bn27',BLK),w('j22','bp22',RED),w('j23','bp23',RED),w('j24','bn25',BLK),
-    // 4511 a~g → 7세그먼트
-    w('a23','a38',PUR),w('b24','b39',PUR),w('b25','h38',PUR),w('c26','i36',PUR),w('d27','j35',PUR),w('c21','c36',PUR),w('d22','d35',PUR),
+    // 4511 a~g → 330Ω(가운데 홈을 걸쳐 28~34열) → 7세그먼트. 획마다 저항이 없으면 실물에서는 과전류
+    ...[['c21','c36'],['d22','d35'],['a23','a38'],['b24','b39'],['b25','h38'],['c26','i36'],['d27','j35']].flatMap(([p,q],i)=>{const k=28+i;return[w(p,'a'+k,PUR),{t:'res',pins:['e'+k,'f'+k],ohms:330},w('j'+k,q,PUR)];}),
     w('j37','bn37',BLK),
     // 9(QD=1, QA=1)가 되면 NAND 출력이 LOW → 다음 클럭에 0000을 불러와 0으로 돌아감
     w('a42','tp43',RED),w('j48','bn49',BLK),
