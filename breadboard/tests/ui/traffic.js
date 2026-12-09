@@ -18,7 +18,8 @@ const seen=[];const t0=Date.now();while(Date.now()-t0<9000){const s=await st();i
 const j=seen.join(' ');
 T('초록 9→0 차례로',/9G 8G 7G 6G 5G 4G 3G 2G 1G 0G/.test(j),j);
 T('초록 0 → 노랑 → 빨강 9→0 → 다시 초록 9',/0G 0Y 9R 8R 7R 6R 5R 4R 3R 2R 1R 0R 9G/.test(j),j);
-T('불은 한 번에 하나만(켤 때 자가 점검 0.2초 동안은 모두 꺼짐)',seen.every(s=>/^\d[GYR]?$/.test(s))&&seen.slice(3).every(s=>/^\d[GYR]$/.test(s)),j);
+const iGRY=seen.findIndex(s=>/G/.test(s)&&/Y/.test(s)&&/R/.test(s)),iG=seen.findIndex(s=>/^9G$/.test(s));
+T('켤 때 세 불이 함께 한 번 켜짐(켜짐 표시), 그 뒤로는 한 번에 하나만',iGRY>=0&&iGRY<iG&&seen.filter(s=>/^\d[RYG]{3}$/.test(s)).length===1&&seen.slice(iG).every(s=>/^\d[GYR]$/.test(s)),j);
 const ser=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);T('시리얼에 GREEN·YELLOW·RED, 점검 안내(?) 없음',/GREEN 9 8 7 6 5 4 3 2 1 0[\s\S]*YELLOW[\s\S]*RED 9/.test(ser)&&!/\(\?\d/.test(ser)&&/SELF TEST OK/.test(ser),JSON.stringify(ser.slice(0,200)));
 // 시뮬레이터에서 펄스를 놓치던 경우 두 가지: ① 화면을 끄는(드래그) 동안 ② LOW→HIGH 사이 지연 없는 아주 짧은 펄스. 둘 다 9→0까지 가야 함
 const run2=async(mod,dragOn)=>{await p.evaluate(([mod])=>{const a=S.comps.find(c=>c.t==='auno3');a.code=SXCODE.tl.replace('TICK = 1000','TICK = 250').replace('YELLOW = 2000','YELLOW = 600');if(mod)a.code=a.code.replace('digitalWrite(pin, LOW); delay(50);','digitalWrite(pin, LOW);');ardStart(a);},[mod]);

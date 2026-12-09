@@ -7477,7 +7477,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-09 · 아두이노 핀 변화 놓침 고침(화면 끄는 중·아주 짧은 펄스) → ⓢ6 신호등 1·0까지';
+const APP_VER='2026-12-09 · ⓢ6 신호등 코드: 켤 때 세 불 함께 깜빡(다시 켜짐 확인)';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -13403,6 +13403,9 @@ void setup() {
   pinMode(LED_G, OUTPUT); pinMode(LED_Y, OUTPUT); pinMode(LED_R, OUTPUT);
   Serial.begin(9600);
   Serial.println("TRAFFIC LIGHT");   // 숫자 뒤 (?n)이 붙으면 n이어야 할 때 다른 값을 읽은 것 → 배선 점검
+  // 켜짐 표시: 세 불이 0.5초 함께 켜졌다 꺼져요. 이게 자꾸 되풀이되면 우노가 계속 다시 켜지는 것(전원 문제:
+  // 7세그 획마다 330Ω이 있는지, 5V와 GND가 어디서 맞닿지 않았는지, LED마다 220Ω이 있는지 보세요)
+  light(HIGH, HIGH, HIGH); delay(500); light(LOW, LOW, LOW); delay(300);
   selfTest();
 }
 
