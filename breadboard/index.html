@@ -7477,7 +7477,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-08 · 부품 백과 분류별(분류 단추 10개 · 하위 분류 접기/펼치기)';
+const APP_VER='2026-12-09 · ⓢ6 신호등 코드: 딱 9번 내려 세기 · QA~QD 풀업 · 배선 점검 안내';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -13308,10 +13308,12 @@ setInterval(()=>{try{ardManage();}catch(e){console.error(e);}},250);
 /* ═════════════ 오른쪽 창: AI 채팅 · 아두이노 코드(편집·시리얼 모니터·실물 보드) · 가상 서버 ═════════════ */
 const SXCODE={tl:`// 신호등 + 업/다운 카운터(74LS193, 4비트 2진)
 // 초록불: 9 → 0까지 1초마다 하나씩 내려가요 → 노란불 → 빨간불: 9 → 0 → 다시 초록불
-// 숫자는 아두이노가 아니라 74LS193이 세요(0~15까지 셀 수 있지만 9를 불러와 0까지만 내려요). 아두이노는
-//   D3(LOAD̅)를 잠깐 LOW로 내려 9를 불러오고(A·D = 5V, B·C = GND → 1001 = 9),
-//   D2(DOWN)에 펄스를 넣어 하나씩 내리고(LOW → HIGH 올라갈 때 1 줄어요),
-//   D4~D7로 카운터 출력 QA~QD를 읽어 0이 되면 불을 바꿔요.
+// 숫자는 74LS193이 세요. 아두이노는
+//   D3 → LOAD̅(11번)를 잠깐 LOW로 내려 9를 불러오고(A 15번·D 9번 = 5V, B 1번·C 10번 = GND → 1001 = 9),
+//   D2 → DOWN(4번)에 펄스를 9번 넣어 9 → 0으로 내리고(LOW → HIGH 올라갈 때 1 줄어요),
+//   D4~D7로 QA~QD를 읽어 맞게 세는지 시리얼 모니터(9600)에 알려 줘요.
+// 꼭 확인: 74LS193 CLR(14번) = GND(비워 두면 계속 0), UP(5번) = 5V, 16번 = 5V, 8번 = GND,
+//          74LS47 LT̅·BI̅·RBI̅ = 5V, 7세그(공통 애노드) COM = 5V, 아두이노 GND = 브레드보드 GND
 const int CNT_DOWN = 2;
 const int CNT_LOAD = 3;
 const int Q_PIN[4] = {4, 5, 6, 7};   // QA, QB, QC, QD
@@ -13324,7 +13326,7 @@ void light(int g, int y, int r) {
   digitalWrite(LED_G, g); digitalWrite(LED_Y, y); digitalWrite(LED_R, r);
 }
 
-int readCount() {                    // 카운터가 지금 보여 주는 숫자(0~9)
+int readCount() {                    // 카운터가 지금 보여 주는 숫자(0~15)
   int n = 0;
   for (int i = 0; i < 4; i++) if (digitalRead(Q_PIN[i]) == HIGH) n |= (1 << i);
   return n;
@@ -13335,15 +13337,23 @@ void pulse(int pin) {                // LOW로 잠깐 내렸다 올리기(칩은
   digitalWrite(pin, HIGH); delay(50);
 }
 
-void load9() { pulse(CNT_LOAD); }    // LOAD̅ 펄스 → 9
+void check(int want) {               // 읽은 값이 다르면 배선 점검 안내(불 바꾸기는 그대로 진행)
+  int n = readCount();
+  Serial.print(n);
+  if (n != want) {
+    Serial.print("(?");
+    Serial.print(want);
+    Serial.print(")");
+  }
+}
 
 void countDown() {                   // 9 → 0, 1초마다 하나씩
-  load9();
-  Serial.print(readCount());
-  while (readCount() != 0) {
-    delay(TICK - 100);                 // pulse()가 100ms 걸리니까 빼서 1초 맞추기
-    pulse(CNT_DOWN);                   // 올라가는 순간 1 줄어요
-    Serial.print(" "); Serial.print(readCount());
+  pulse(CNT_LOAD);                   // LOAD̅ 펄스 → 9
+  check(9);
+  for (int want = 8; want >= 0; want--) {   // 읽은 값과 상관없이 딱 9번만 내려요(못 읽어도 멈추지 않게)
+    delay(TICK - 100);               // pulse()가 100ms 걸리니까 빼서 1초 맞추기
+    pulse(CNT_DOWN);                 // 올라가는 순간 1 줄어요
+    Serial.print(" "); check(want);
   }
   Serial.println();
   delay(TICK - 100);                 // 0도 1초 보여 주기
@@ -13352,9 +13362,11 @@ void countDown() {                   // 9 → 0, 1초마다 하나씩
 void setup() {
   pinMode(CNT_DOWN, OUTPUT); pinMode(CNT_LOAD, OUTPUT);
   digitalWrite(CNT_DOWN, HIGH); digitalWrite(CNT_LOAD, HIGH);
-  for (int i = 0; i < 4; i++) pinMode(Q_PIN[i], INPUT);
+  // 74LS 출력의 HIGH는 2.7~3.4V라 우노 문턱(3.0V)에 아슬아슬해요 → 내부 풀업으로 HIGH를 5V 쪽으로 올려 읽어요
+  for (int i = 0; i < 4; i++) pinMode(Q_PIN[i], INPUT_PULLUP);
   pinMode(LED_G, OUTPUT); pinMode(LED_Y, OUTPUT); pinMode(LED_R, OUTPUT);
   Serial.begin(9600);
+  Serial.println("TRAFFIC LIGHT");   // 숫자 뒤 (?n)이 붙으면 n이어야 할 때 다른 값을 읽은 것 → 배선 점검
 }
 
 void loop() {

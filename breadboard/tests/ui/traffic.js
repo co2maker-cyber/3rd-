@@ -19,7 +19,12 @@ const j=seen.join(' ');
 T('초록 9→0 차례로',/9G 8G 7G 6G 5G 4G 3G 2G 1G 0G/.test(j),j);
 T('초록 0 → 노랑 → 빨강 9→0 → 다시 초록 9',/0G 0Y 9R 8R 7R 6R 5R 4R 3R 2R 1R 0R 9G/.test(j),j);
 T('불은 한 번에 하나만',seen.every(s=>/^\d[GYR]$/.test(s)),j);
-const ser=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);T('시리얼에 GREEN·YELLOW·RED',/GREEN 9 8 7 6 5 4 3 2 1 0[\s\S]*YELLOW[\s\S]*RED 9/.test(ser),JSON.stringify(ser.slice(0,200)));
+const ser=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);T('시리얼에 GREEN·YELLOW·RED, 점검 안내(?) 없음',/GREEN 9 8 7 6 5 4 3 2 1 0[\s\S]*YELLOW[\s\S]*RED 9/.test(ser)&&!/\(\?\d/.test(ser),JSON.stringify(ser.slice(0,200)));
+// 실물에서 흔한 실수: 74LS193 CLR(14번)을 GND에 안 이음(떠 있으면 HIGH → 계속 0). 그래도 멈추지 않고 불은 바뀌고, 시리얼에 (?9)처럼 알려 줌
+await p.evaluate(()=>{const i=S.comps.findIndex(c=>c.t==='wire'&&c.pins[0]==='a5'&&c.pins[1]==='tn5');S.comps.splice(i,1);commit(true);const a=S.comps.find(c=>c.t==='auno3');a.code=a.code.replace('TICK = 1000','TICK = 250').replace('YELLOW = 2000','YELLOW = 600');ardStart(a);});
+const seen2=[];const t1=Date.now();while(Date.now()-t1<7000){const s=await st();if(seen2[seen2.length-1]!==s)seen2.push(s);await p.waitForTimeout(40);}
+const ser2=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);
+T('CLR을 안 이어도(계속 0) 멈추지 않고 초록→노랑→빨강, 시리얼에 (?9)',/0G[\s\S]*0Y[\s\S]*0R/.test(seen2.join(' '))&&/GREEN 0\(\?9\) 0\(\?8\)/.test(ser2),seen2.join(' ')+' | '+JSON.stringify(ser2.slice(0,120)));
 await p.evaluate(()=>{const b=document.querySelector('#fit');if(b)b.click();});await p.waitForTimeout(400);await p.screenshot({path:require('path').join(process.env.SHOT_DIR||'/tmp','traffic.png')});
 for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
 console.log(out.every(x=>x[1])&&!errs.length?'traffic PASS':'traffic FAIL');await b.close();})();
