@@ -18,13 +18,20 @@ const seen=[];const t0=Date.now();while(Date.now()-t0<9000){const s=await st();i
 const j=seen.join(' ');
 T('초록 9→0 차례로',/9G 8G 7G 6G 5G 4G 3G 2G 1G 0G/.test(j),j);
 T('초록 0 → 노랑 → 빨강 9→0 → 다시 초록 9',/0G 0Y 9R 8R 7R 6R 5R 4R 3R 2R 1R 0R 9G/.test(j),j);
-T('불은 한 번에 하나만',seen.every(s=>/^\d[GYR]$/.test(s)),j);
-const ser=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);T('시리얼에 GREEN·YELLOW·RED, 점검 안내(?) 없음',/GREEN 9 8 7 6 5 4 3 2 1 0[\s\S]*YELLOW[\s\S]*RED 9/.test(ser)&&!/\(\?\d/.test(ser),JSON.stringify(ser.slice(0,200)));
+T('불은 한 번에 하나만(켤 때 자가 점검 0.2초 동안은 모두 꺼짐)',seen.every(s=>/^\d[GYR]?$/.test(s))&&seen.slice(3).every(s=>/^\d[GYR]$/.test(s)),j);
+const ser=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);T('시리얼에 GREEN·YELLOW·RED, 점검 안내(?) 없음',/GREEN 9 8 7 6 5 4 3 2 1 0[\s\S]*YELLOW[\s\S]*RED 9/.test(ser)&&!/\(\?\d/.test(ser)&&/SELF TEST OK/.test(ser),JSON.stringify(ser.slice(0,200)));
+// 실물에서 흔한 실수 1: UP·DOWN을 바꿔 꽂음(D2 → UP 5번, DOWN 4번 → 5V) → 9 다음 10(이상한 모양)…15(꺼짐). 자가 점검이 알려 줌
+const sw=await p.evaluate(async()=>{const ic=S.comps.find(c=>c.chip==='74LS193'),hs=pinHoles(ic),D=CHIPS['74LS193'],dn=hs[D.idx.DOWN],up=hs[D.idx.UP];
+  const col=h=>h.replace(/^\D+/,''),wd=S.comps.find(c=>c.t==='wire'&&String(c.pins[0]).startsWith('@5:')&&col(c.pins[1])===col(dn)&&/^[f-j]/.test(c.pins[1])),wu=S.comps.find(c=>c.t==='wire'&&c.pins.some(x=>/^[f-j]/.test(x)&&col(x)===col(up))&&c.pins.some(x=>/^bp/.test(x)));
+  const keepD=wd.pins[1],keepU=wu.pins.find(x=>/^[f-j]/.test(x));wd.pins[1]='h'+col(up);wu.pins[wu.pins.indexOf(keepU)]='h'+col(dn);commit(true);
+  const a=S.comps.find(c=>c.t==='auno3');a.code=a.code.replace('TICK = 1000','TICK = 250').replace('YELLOW = 2000','YELLOW = 600');ardStart(a);
+  await new Promise(r=>setTimeout(r,1500));const ser=ARDRUN.get(a.id).ser;wd.pins[1]=keepD;wu.pins[wu.pins.indexOf('h'+col(dn))]=keepU;commit(true);return ser;});
+T('자가 점검: UP·DOWN 바뀌면 "9 -> 10 … UP(5번)과 DOWN(4번)이 바뀌었어요"',/LOAD -> 9, DOWN -> 10/.test(sw)&&/UP\(5번\)과 DOWN\(4번\)이 바뀌었어요/.test(sw),JSON.stringify(sw.slice(0,200)));
 // 실물에서 흔한 실수: 74LS193 CLR(14번)을 GND에 안 이음(떠 있으면 HIGH → 계속 0). 그래도 멈추지 않고 불은 바뀌고, 시리얼에 (?9)처럼 알려 줌
 await p.evaluate(()=>{const i=S.comps.findIndex(c=>c.t==='wire'&&c.pins[0]==='a5'&&c.pins[1]==='tn5');S.comps.splice(i,1);commit(true);const a=S.comps.find(c=>c.t==='auno3');a.code=a.code.replace('TICK = 1000','TICK = 250').replace('YELLOW = 2000','YELLOW = 600');ardStart(a);});
-const seen2=[];const t1=Date.now();while(Date.now()-t1<7000){const s=await st();if(seen2[seen2.length-1]!==s)seen2.push(s);await p.waitForTimeout(40);}
+const seen2=[];const t1=Date.now();while(Date.now()-t1<14000){const s=await st();if(seen2[seen2.length-1]!==s)seen2.push(s);await p.waitForTimeout(40);}
 const ser2=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);
-T('CLR을 안 이어도(계속 0) 멈추지 않고 초록→노랑→빨강, 시리얼에 (?9)',/0G[\s\S]*0Y[\s\S]*0R/.test(seen2.join(' '))&&/GREEN 0\(\?9\) 0\(\?8\)/.test(ser2),seen2.join(' ')+' | '+JSON.stringify(ser2.slice(0,120)));
+T('CLR을 안 이어도(계속 0): 노란 LED 1번씩 깜빡임 → 멈추지 않고 초록→노랑→빨강, 시리얼에 (?9)',/0Y 0 0Y[\s\S]*0G[\s\S]*0Y[\s\S]*0R/.test(seen2.join(' '))&&/GREEN 0\(\?9\) 0\(\?8\)/.test(ser2)&&/CLR\(14번\)이 GND/.test(ser2),seen2.join(' ')+' | '+JSON.stringify(ser2.slice(0,120)));
 await p.evaluate(()=>{const b=document.querySelector('#fit');if(b)b.click();});await p.waitForTimeout(400);await p.screenshot({path:require('path').join(process.env.SHOT_DIR||'/tmp','traffic.png')});
 for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
 console.log(out.every(x=>x[1])&&!errs.length?'traffic PASS':'traffic FAIL');await b.close();})();

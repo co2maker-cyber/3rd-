@@ -7477,7 +7477,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-09 · ⓢ6 신호등 코드: 딱 9번 내려 세기 · QA~QD 풀업 · 배선 점검 안내';
+const APP_VER='2026-12-09 · ⓢ6 신호등 코드: 켤 때 배선 자가 점검(시리얼 안내 + 노란 LED 깜빡임 번호)';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -13311,7 +13311,7 @@ const SXCODE={tl:`// 신호등 + 업/다운 카운터(74LS193, 4비트 2진)
 // 숫자는 74LS193이 세요. 아두이노는
 //   D3 → LOAD̅(11번)를 잠깐 LOW로 내려 9를 불러오고(A 15번·D 9번 = 5V, B 1번·C 10번 = GND → 1001 = 9),
 //   D2 → DOWN(4번)에 펄스를 9번 넣어 9 → 0으로 내리고(LOW → HIGH 올라갈 때 1 줄어요),
-//   D4~D7로 QA~QD를 읽어 맞게 세는지 시리얼 모니터(9600)에 알려 줘요.
+//   D4~D7로 QA~QD를 읽어 맞게 세는지 시리얼 모니터(9600)에 알려 줘요(켤 때 배선 자가 점검도 해요).
 // 꼭 확인: 74LS193 CLR(14번) = GND(비워 두면 계속 0), UP(5번) = 5V, 16번 = 5V, 8번 = GND,
 //          74LS47 LT̅·BI̅·RBI̅ = 5V, 7세그(공통 애노드) COM = 5V, 아두이노 GND = 브레드보드 GND
 const int CNT_DOWN = 2;
@@ -13347,6 +13347,38 @@ void check(int want) {               // 읽은 값이 다르면 배선 점검 �
   }
 }
 
+// 처음 켤 때 배선 자가 점검: 9를 불러와 읽고, DOWN 펄스 한 번 뒤 8이 되는지 봐요.
+// 틀리면 시리얼 모니터(9600)에 고칠 곳을 알려 주고, 노란 LED를 오류 번호만큼 깜빡여요(3번 되풀이).
+//   1번 깜빡임: 9를 못 불러옴 · 2번: QA~QD를 못 읽음 · 3번: UP·DOWN이 바뀜 · 4번: DOWN 펄스가 안 먹음
+void blinkCode(int k) {
+  for (int r = 0; r < 3; r++) {
+    for (int i = 0; i < k; i++) { digitalWrite(LED_Y, HIGH); delay(250); digitalWrite(LED_Y, LOW); delay(250); }
+    delay(1000);
+  }
+}
+
+void selfTest() {
+  pulse(CNT_LOAD);
+  int a = readCount();
+  pulse(CNT_DOWN);
+  int b = readCount();
+  Serial.print("SELF TEST: LOAD -> "); Serial.print(a); Serial.print(", DOWN -> "); Serial.println(b);
+  int err = 0;
+  if (a == 15 && b == 15) {
+    err = 2; Serial.println("! QA~QD를 못 읽어요: 74LS193 QA(3번)·QB(2번)·QC(6번)·QD(7번)를 우노 D4·D5·D6·D7에 이으세요");
+  } else if (a != 9) {
+    err = 1; Serial.println("! 9를 못 불러와요: LOAD(11번)=D3, A(15번)·D(9번)=5V, B(1번)·C(10번)=GND, CLR(14번)=GND인지 보세요");
+    if (a == 0) Serial.println("  (계속 0이면 CLR(14번)이 GND에 안 이어졌을 때가 많아요)");
+  } else if (b == 10) {
+    err = 3; Serial.println("! 올라가요(9 -> 10): UP(5번)과 DOWN(4번)이 바뀌었어요. D2는 DOWN(4번)에, UP(5번)은 5V에");
+  } else if (b == 9) {
+    err = 4; Serial.println("! DOWN 펄스가 안 먹어요: D2가 DOWN(4번)에 이어졌는지, UP(5번)이 5V인지 보세요");
+  } else if (b != 8) {
+    err = 4; Serial.println("! 9 다음이 8이 아니에요: D2 -> DOWN(4번) 선, UP(5번)=5V, 칩 전원(16번 5V, 8번 GND)을 보세요");
+  }
+  if (err) blinkCode(err); else Serial.println("SELF TEST OK");
+}
+
 void countDown() {                   // 9 → 0, 1초마다 하나씩
   pulse(CNT_LOAD);                   // LOAD̅ 펄스 → 9
   check(9);
@@ -13367,6 +13399,7 @@ void setup() {
   pinMode(LED_G, OUTPUT); pinMode(LED_Y, OUTPUT); pinMode(LED_R, OUTPUT);
   Serial.begin(9600);
   Serial.println("TRAFFIC LIGHT");   // 숫자 뒤 (?n)이 붙으면 n이어야 할 때 다른 값을 읽은 것 → 배선 점검
+  selfTest();
 }
 
 void loop() {
