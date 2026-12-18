@@ -7522,7 +7522,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-18 · 버튼→클럭 직결(채터링) 정보 안내 · 예제의 안 쓰는 74HC 입력을 전원 줄에 이음 · 비워 둔 CMOS 입력 안내';
+const APP_VER='2026-12-18 · cnt555 방향 버튼 RC 걸러내기 · 버튼→클럭 직결(채터링) 정보 안내 · 예제의 안 쓰는 74HC 입력을 전원 줄에 이음';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9361,8 +9361,9 @@ EXAMPLES.cnt555=()=>{const K=ledKit(3),T=K.chip('NE555',2,1),C=K.chip('74LS193',
   // 555 비안정: VCC -R1- DISCH -R2- THRES=TRIG -C- GND, RESET은 VCC, CTRL은 0.01µF로 GND
   K.vcc(T('~RESET'));K.vcc(T('DISCH'),1000);K.link(T('DISCH'),T('THRES'),10000);K.link(T('THRES'),T('TRIG'),0,GRN);
   K.add({t:'cap',pins:[K.hole(T('TRIG')),K.rail(1,'bn',T('TRIG').col)],farad:2.2e-5});K.add({t:'cap',pins:[K.hole(T('CTRL')),K.rail(1,'tn',T('CTRL').col)],farad:1e-8});
-  // 방향: 푸시 버튼(누르면 HIGH, 10kΩ 풀다운) → 1CLK, ~1Q → 1D(누를 때마다 뒤집힘). 1Q → 2D, 555 출력 → 2CLK(클럭에 맞춰 옮김)
-  const bt=K.btn(K.at(2,false,4),1000);K.link(bt,F('1CLK'),0,GRN);K.link(F('~1Q'),F('1D'),0,ORG);K.link(F('1Q'),F('2D'),0,PUR);K.link(T('OUT'),F('2CLK'),0,YEL);
+  // 방향: 푸시 버튼(누르면 GND) → 220Ω → 1CLK(4.7kΩ 풀업 + 2.2µF로 채터링 걸러내기), ~1Q → 1D(버튼을 뗄 때마다 뒤집힘). 1Q → 2D, 555 출력 → 2CLK(클럭에 맞춰 옮김)
+  //  74LS 입력은 LOW일 때 0.4mA가 흘러나오므로 직렬 저항은 작게(220Ω → 약 0.1V), 풀업은 4.7kΩ(떼면 약 10ms 동안 천천히 올라감)
+  const bt=K.at(2,false,4);K.add({t:'btn',pins:[K.rail(2,'bn',4),K.hole(bt)]});K.link(bt,F('1CLK'),220,GRN);K.vcc(F('1CLK'),4700);K.add({t:'cap',pins:[K.hole(F('1CLK')),K.rail(2,'bn',F('1CLK').col)],farad:2.2e-6});K.link(F('~1Q'),F('1D'),0,ORG);K.link(F('1Q'),F('2D'),0,PUR);K.link(T('OUT'),F('2CLK'),0,YEL);
   for(const n of ['~2PRE','~2CLR','~1PRE','~1CLR'])K.vcc(F(n));
   // 74LS00: 1Y = ~CLK, 2Y → UP, 3Y → DOWN, 4Y = ~T
   K.link(T('OUT'),N('1A'),0,YEL);K.link(N('1A'),N('1B'),0,YEL);K.link(N('1Y'),N('2B'),0,YEL);K.link(N('1Y'),N('3B'),0,YEL);
