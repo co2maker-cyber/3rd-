@@ -4601,6 +4601,12 @@ function settle(){
   if(S.power){const chips=S.comps.filter(c=>c.t==='ic'&&CHIPS[c.chip]&&!CHIPS[c.chip].free&&!CHIPS[c.chip].disp&&rt(c).pw);
     if(chips.length){const byp=S.comps.filter(c=>{if(c.t!=='cap'||c.farad>1e-6)return false;const p_=ph.get(c.id);if(!p_)return false;const a=netOf[p_[0]],b=netOf[p_[1]],va=strong.get(a),vb=strong.get(b);return(va===Hh&&vb===L)||(va===L&&vb===Hh);}).length;
       if(byp<chips.length)W_.push(['info',`칩 ${chips.length}개에 전원 바이패스 커패시터(1µF 이하, + − 사이)가 ${byp}개 있어요. 실물에서는 칩마다 전원 핀(대개 16번·14번 VCC, 8번·7번 GND) 가까이 + 줄과 − 줄 사이에 0.1µF(104) 세라믹 커패시터를 하나씩 꽂으면, LED가 켜지고 꺼질 때 전원이 흔들려 숫자가 튀거나 카운터가 두 번 세는 일을 막아요. 시뮬레이터는 없어도 그대로 동작해요.`]);}}
+  // 비워 둔 CMOS(74HC·CD4000) 입력 안내(정보): CMOS 입력은 전류를 거의 안 먹어서, 아무 데도 안 이으면 잡음·손에 따라 LOW와 HIGH 사이를 떠돌다
+  //  칩 안에서 전류가 새거나 그 게이트가 혼자 떨면서(발진) 같은 칩의 다른 게이트까지 흔들 수 있다. 시뮬레이터는 X로만 보이므로 안내만
+  if(S.power){const fl=[];for(const c of S.comps){if(c.t!=='ic'||!/^(74HC|CD4)/.test(c.chip)||!rt(c).pw)continue;const d=CHIPS[c.chip],hs=ph.get(c.id);if(!d||!hs)continue;
+      const ks=[];d.pins.forEach((nm,k)=>{if(d.outs.has(nm)||nm===d.vcc||nm===d.gnd||nm==='NC')return;const n=netOf[hs[k]],v=lvl.get(n);if((v===undefined||v===Z)&&!volt.has(n))ks.push(`${k+1}번`);});
+      if(ks.length)fl.push(`${LBL.get(c.id)} ${c.chip} ${ks.join('·')}`);}
+    if(fl.length)W_.push(['info',`비워 둔 CMOS 입력이 있어요: ${fl.slice(0,4).join(', ')}${fl.length>4?` 외 칩 ${fl.length-4}개`:''}. 74HC·CD4000 칩의 입력은 아무 데도 안 이으면 값이 정해지지 않아(74LS처럼 HIGH가 되지 않아요) 실물에서는 칩이 데워지거나 안 쓰는 게이트가 혼자 떨면서 옆 게이트까지 흔들 수 있어요. 쓰지 않는 입력은 GND(− 줄)나 VCC(+ 줄)에 바로 이어 두세요. 스위치로 바꾸는 입력은 꺼졌을 때도 값이 정해지게 10kΩ 풀다운(또는 풀업)을 달아요.`]);}
   if(SIM.unstable)W_.push(['warn','회로가 한 상태로 멈추지 않고 계속 바뀌고 있어요(발진). 출력이 자기 입력으로 되돌아가는 연결이 있는지 확인하세요.']);
   if(!S.power)W_.unshift(['warn','전원이 꺼져 있어요. 위쪽 [전원] 버튼을 눌러 켜세요.']);
   // 릴레이 접점이 바뀌었으면 줄 연결부터 다시(최대 5번). 그래도 계속 바뀌면 자기 접점으로 코일을 끊는 회로(버저)
@@ -7497,7 +7503,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-18 · 74LS 입력 0.4mA 계산(큰 풀다운이면 HIGH) · 바이패스 커패시터 정보 안내 · ⑭·cnt60·sync10 풀다운 고침';
+const APP_VER='2026-12-18 · 비워 둔 CMOS(74HC·CD4000) 입력 정보 안내 · 74LS 입력 0.4mA 계산 · 바이패스 커패시터 정보 안내';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
