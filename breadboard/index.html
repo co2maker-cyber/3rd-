@@ -4607,6 +4607,13 @@ function settle(){
       const ks=[];d.pins.forEach((nm,k)=>{if(d.outs.has(nm)||nm===d.vcc||nm===d.gnd||nm==='NC')return;const n=netOf[hs[k]],v=lvl.get(n);if((v===undefined||v===Z)&&!volt.has(n))ks.push(`${k+1}번`);});
       if(ks.length)fl.push(`${LBL.get(c.id)} ${c.chip} ${ks.join('·')}`);}
     if(fl.length)W_.push(['info',`비워 둔 CMOS 입력이 있어요: ${fl.slice(0,4).join(', ')}${fl.length>4?` 외 칩 ${fl.length-4}개`:''}. 74HC·CD4000 칩의 입력은 아무 데도 안 이으면 값이 정해지지 않아(74LS처럼 HIGH가 되지 않아요) 실물에서는 칩이 데워지거나 안 쓰는 게이트가 혼자 떨면서 옆 게이트까지 흔들 수 있어요. 쓰지 않는 입력은 GND(− 줄)나 VCC(+ 줄)에 바로 이어 두세요. 스위치로 바꾸는 입력은 꺼졌을 때도 값이 정해지게 10kΩ 풀다운(또는 풀업)을 달아요.`]);}
+  // 버튼 → 클럭 직결 안내(정보): 실물 버튼은 누르고 뗄 때 접점이 수 ms 동안 여러 번 붙었다 떨어져서(채터링) 카운터·토글 플립플롭이 한 번에 여러 번 센다.
+  //  버튼 줄(전원 줄 말고 신호 쪽)에 칩 클럭 입력이 있고, 그 줄에 커패시터(걸러내기)가 없으면 알린다. 시뮬레이터 버튼은 튀지 않아 그대로 동작
+  if(S.power){const capN=new Set();for(const x of S.comps)if(x.t==='cap')for(const q of ph.get(x.id)||[])capN.add(netOf[q]);const hit=[];
+    for(const bt of S.comps){if(!(bt.t==='btn'||(bt.t==='px'&&PX[bt.kind]&&PX[bt.kind].mom)))continue;const bn=new Set((ph.get(bt.id)||[]).map(q=>netOf[q]).filter(n=>!strong.has(n)&&!capN.has(n)));if(!bn.size)continue;
+      for(const c of S.comps){if(c.t!=='ic')continue;const d=CHIPS[c.chip],hs=ph.get(c.id);if(!d||!hs||d.disp)continue;
+        d.pins.forEach((nm,k)=>{if(!d.outs.has(nm)&&/^(\d?CLK|CLK\d?|CK[AB]?|CP\d?|UP|DOWN)$/.test(nm.replace(/^~/,''))&&bn.has(netOf[hs[k]]))hit.push(`${LBL.get(bt.id)} → ${LBL.get(c.id)} ${c.chip} ${k+1}번(${nm.replace(/^~/,'')})`);});}}
+    if(hit.length)W_.push(['info',`버튼이 클럭 입력에 바로 이어져 있어요: ${hit.slice(0,4).join(', ')}${hit.length>4?` 외 ${hit.length-4}곳`:''}. 실물 버튼은 누르고 뗄 때 접점이 몇 ms 동안 여러 번 붙었다 떨어져서(채터링), 카운터나 토글 플립플롭이 한 번 눌러도 2~3번 셀 수 있어요. 버튼 신호를 저항·커패시터(예: 10kΩ + 1µF)로 걸러 슈미트 트리거(74HC14 등)를 거쳐 넣거나, 래치(SR)로 한 번만 바뀌게 만들어요. 시뮬레이터 버튼은 튀지 않아서 그대로 동작해요.`]);}
   if(SIM.unstable)W_.push(['warn','회로가 한 상태로 멈추지 않고 계속 바뀌고 있어요(발진). 출력이 자기 입력으로 되돌아가는 연결이 있는지 확인하세요.']);
   if(!S.power)W_.unshift(['warn','전원이 꺼져 있어요. 위쪽 [전원] 버튼을 눌러 켜세요.']);
   // 릴레이 접점이 바뀌었으면 줄 연결부터 다시(최대 5번). 그래도 계속 바뀌면 자기 접점으로 코일을 끊는 회로(버저)
@@ -7515,7 +7522,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-18 · 예제의 안 쓰는 74HC 입력을 전원 줄에 이음 · 비워 둔 CMOS 입력 정보 안내 · 74LS 입력 0.4mA 계산';
+const APP_VER='2026-12-18 · 버튼→클럭 직결(채터링) 정보 안내 · 예제의 안 쓰는 74HC 입력을 전원 줄에 이음 · 비워 둔 CMOS 입력 안내';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
