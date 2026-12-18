@@ -7107,11 +7107,23 @@ if(!keepHist)pushHist();setBoards(boards);const ok=[];const used=new Set();
   for(const c of list){if(c.t==='ic'&&!CHIPS[c.chip])continue;if(c.t==='gate'&&!GATES[c.kind])continue;if(!PREFIX[c.t])continue;if(INST.has(c.t)){if(!Number.isFinite(c.x)||!Number.isFinite(c.y))continue;Object.assign(c,{...IDEF[c.t](),...c});}let hs;try{hs=pinHoles(c);}catch(e){continue;}
     if(!hs.every(id=>HOLES.has(id)||tids.has(id))||hs.some(id=>!isTerm(id)&&used.has(id)))continue;hs.forEach(id=>used.add(id));ok.push(c);}
   pending=null;pendPts=[];let id=1;LOADMAP=new Map();ok.forEach(c=>{if(Number.isFinite(+c.id))LOADMAP.set(+c.id,id);c.id=id++;});S.comps=ok;S.nextId=id;RT.clear();sel=null;commit(true);if(typeof pcbLoadIf==='function')pcbLoadIf(null);}
+/* 예제의 안 쓰는 CMOS(74HC·CD4000) 입력을 전원 줄에 바로 잇는다(실물에서 떠 있으면 칩이 데워지거나 게이트가 혼자 떨기 때문).
+   그 핀의 세로 5칸 줄에 다른 부품이 하나도 없으면 안 쓰는 입력: 같은 줄의 빈 구멍(레일 쪽부터)에서 가까운 레일로 짧은 전선.
+   ~(LOW일 때 동작) 핀은 + 에, 나머지는 − 에. 사용자 승인(오토파일럿 A1) */
+function tieCmosFree(){const used=new Set();for(const c of S.comps)for(const h of pinHoles(c)||[])if(typeof h==='string')used.add(h);
+  const add=[];for(const c of S.comps){if(c.t!=='ic'||!/^(74HC|CD4)/.test(c.chip))continue;const d=CHIPS[c.chip];if(!d)continue;const hs=pinHoles(c),pf=pref(c.b||1);
+    d.pins.forEach((nm,k)=>{if(d.outs.has(nm)||nm===d.vcc||nm===d.gnd||nm==='NC')return;const m=/([a-j])(\d+)$/.exec(hs[k]);if(!m)return;const col=+m[2],top='abcde'.includes(m[1]);
+      const rows=top?'abcde':'fghij';if(rows.split('').some(r=>r!==m[1]&&used.has(pf+r+col)))return;   // 이미 무언가 이어져 있음
+      const pos=nm.startsWith('~'),rl=top?(pos?'tp':'tn'):(pos?'bp':'bn');
+      const hole=(top?'abcd':'jihg').split('').map(r=>pf+r+col).find(h=>!used.has(h)&&HOLES.has(h));
+      let rh=null;for(const dc of [0,1,-1,2,-2,3,-3]){const c2=col+dc,h=pf+rl+c2;if(c2>=1&&HOLES.has(h)&&!used.has(h)){rh=h;break;}}
+      if(!hole||!rh)return;used.add(hole);used.add(rh);add.push({t:'wire',pins:[hole,rh],color:pos?'#D93A3A':'#24282D',id:S.nextId++});});}
+  S.comps.push(...add);return add.length;}
 $('ex').onchange=()=>{const k=$('ex').value;$('ex').value='';if(!k)return;
   if(k==='__add'){myExOpen(true);return;}
   if(k.startsWith('my:')){myExLoad(+k.slice(3));return;}
   const nm=(([...$('ex').options].find(o=>o.value===k)||{}).textContent||k).split(':')[0];
-  curName='';store.set('name','');S.power=true;{const ex=EXAMPLES[k]();loadComps(Array.isArray(ex)?ex:ex.comps,false,Array.isArray(ex)?null:ex.boards);unOverlap();if(!ex.noRoute)orthoWires();}commit(true);
+  curName='';store.set('name','');S.power=true;{const ex=EXAMPLES[k]();loadComps(Array.isArray(ex)?ex:ex.comps,false,Array.isArray(ex)?null:ex.boards);tieCmosFree();unOverlap();if(!ex.noRoute)orthoWires();}commit(true);
   if(plcOn&&plcStart(nm))return;fitView();toast('예제를 불러왔어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');};
 /* ───────── 내 예제 · 배치 모드 ─────────
    내 예제: 지금 회로(circuitData)를 이름과 함께 이 브라우저(store 'myEx')에 넣고 [예제 불러오기…] 맨 위에 보여 준다. mode 'place'면 배치 모드로 연다
@@ -7503,7 +7515,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-18 · 비워 둔 CMOS(74HC·CD4000) 입력 정보 안내 · 74LS 입력 0.4mA 계산 · 바이패스 커패시터 정보 안내';
+const APP_VER='2026-12-18 · 예제의 안 쓰는 74HC 입력을 전원 줄에 이음 · 비워 둔 CMOS 입력 정보 안내 · 74LS 입력 0.4mA 계산';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
