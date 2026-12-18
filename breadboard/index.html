@@ -4585,6 +4585,13 @@ function settle(){
       if(nr.length)W_.push(['warn',`${LBL.get(c.id)} 7세그먼트의 획(${nr.join('·')})에 저항 없이 전압이 바로 걸려 있어요. 실제로는 획마다 수십 mA가 흘러 LED·구동 칩이 상하고, 전원이 처져 카운터가 두 번 세거나 숫자가 엉뚱하게 나와요. 획마다 330Ω 저항을 직렬로 넣으세요(COM은 저항 없이).`]);}
     for(let i=w0;i<W_.length;i++)W_[i][2]=c.id;   // 이 부품에서 난 문제: 알림·테두리·[보기]에 쓴다
   }
+  // 74LS 입력을 저항으로만 LOW에 묶은 줄: 74LS 입력은 LOW일 때 핀마다 약 0.4mA가 흘러나와서, 저항 × 전류가 0.8V를 넘으면 실물에서는 HIGH로 읽힌다
+  //  (예: 10kΩ 풀다운 + 입력 1개 → 4V). 시뮬레이터는 이 전류를 계산하지 않아 LOW로 보이므로 경고로 알린다
+  if(S.power){const ins=new Map();for(const c of S.comps){if(c.t!=='ic'||!/^74LS/.test(c.chip))continue;const d=CHIPS[c.chip],hs=ph.get(c.id);if(!d||!hs)continue;
+      d.pins.forEach((nm,k)=>{if(d.outs.has(nm)||nm===d.vcc||nm===d.gnd||nm==='NC')return;const n=netOf[hs[k]];if(!weak.has(n)||lvl.get(n)!==L)return;if(!ins.has(n))ins.set(n,[]);ins.get(n).push(`${LBL.get(c.id)} ${c.chip} ${k+1}번(${nm.replace(/^~/,'')})`);});}
+    for(const [n,L_] of ins){let g=0;const rs=[];for(const x of S.comps){if(x.t!=='res')continue;const [a,b]=(ph.get(x.id)||[]).map(i=>netOf[i]);const o=a===n?b:b===n?a:null;if(o==null||o===n||strong.get(o)!==L)continue;g+=1/x.ohms;rs.push(x);}
+      if(!g)continue;const R=1/g,V=L_.length*4e-4*R;
+      if(V>0.8)W_.push(['warn',`${L_.join(', ')} 입력이 ${rs.map(x=>`${LBL.get(x.id)}(${ohmTx(x.ohms)})`).join('·')} 저항으로만 GND에 묶여 있어요. 74LS 입력은 LOW일 때 핀마다 약 0.4mA가 흘러나와서 실물에서는 저항에 약 ${V.toFixed(1)}V가 걸려 HIGH로 읽혀요(0.8V 아래여야 LOW). 풀다운을 ${ohmTx(OHMS.slice().reverse().find(o=>L_.length*4e-4*o<=0.8)||220)} 이하로 줄이거나, 버튼을 GND 쪽에 두고 풀업(평소 HIGH, 누르면 LOW)으로 바꾸세요.`,rs[0].id]);}}
   if(SIM.unstable)W_.push(['warn','회로가 한 상태로 멈추지 않고 계속 바뀌고 있어요(발진). 출력이 자기 입력으로 되돌아가는 연결이 있는지 확인하세요.']);
   if(!S.power)W_.unshift(['warn','전원이 꺼져 있어요. 위쪽 [전원] 버튼을 눌러 켜세요.']);
   // 릴레이 접점이 바뀌었으면 줄 연결부터 다시(최대 5번). 그래도 계속 바뀌면 자기 접점으로 코일을 끊는 회로(버저)
@@ -7481,7 +7488,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-09 · 점검: 7세그 획 저항 빠짐 경고 · 74HC161 카운터 예제에 획 저항 330Ω';
+const APP_VER='2026-12-18 · 점검: 74LS 입력 큰 풀다운 경고 · 예제 9개 풀다운 1kΩ·470Ω·220Ω으로';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -7820,11 +7827,11 @@ const EXAMPLES={
   ls47:()=>[
     {t:'ic',chip:'74LS47',col:20},{t:'seg7',col:35,ca:true},
     w('a20','tp20',RED),w('j27','bn27',BLK),w('j22','bp22',RED),w('j23','bp23',RED),w('j24','bp25',RED),
-    // 입력 스위치 A(3) B(5) C(9) D(11), 10kΩ 풀다운
-    {t:'sw',pins:['tp3','a3'],on:false},w('e3','f3',YEL),R('j3','bn3',10000),
-    {t:'sw',pins:['tp5','a5'],on:false},w('e5','f5',ORG),R('j5','bn5',10000),
-    {t:'sw',pins:['tp9','a9'],on:false},w('e9','f9',GRN),R('j9','bn9',10000),
-    {t:'sw',pins:['tp11','a11'],on:false},w('e11','f11',BLU),R('j11','bn11',10000),
+    // 입력 스위치 A(3) B(5) C(9) D(11), 1kΩ 풀다운(74LS 입력은 LOW일 때 0.4mA가 흘러나와 10kΩ면 4V → HIGH로 읽힘)
+    {t:'sw',pins:['tp3','a3'],on:false},w('e3','f3',YEL),R('j3','bn3',1000),
+    {t:'sw',pins:['tp5','a5'],on:false},w('e5','f5',ORG),R('j5','bn5',1000),
+    {t:'sw',pins:['tp9','a9'],on:false},w('e9','f9',GRN),R('j9','bn9',1000),
+    {t:'sw',pins:['tp11','a11'],on:false},w('e11','f11',BLU),R('j11','bn11',1000),
     w('g3','g26',YEL),w('g5','g20',ORG),w('g9','g21',GRN),w('g11','g25',BLU),
     // 출력(LOW면 켜짐) → 공통 애노드 7세그먼트, COM은 330Ω을 거쳐 +
     w('a23','a38',PUR),w('b24','b39',PUR),w('b25','h38',PUR),w('c26','i36',PUR),w('d27','j35',PUR),w('c21','c36',PUR),w('d22','d35',PUR),
@@ -7921,7 +7928,7 @@ function ledKit(nb){const Lst=[],used=new Set(),span=new Set(),boards=rng(nb,i=>
   const vcc=(p,ohm)=>Q.push(()=>doRail(p,ohm,true)),gnd=(p,ohm)=>Q.push(()=>doRail(p,ohm,false)),link=(p,q,ohm,col)=>Q.push(()=>doLink(p,q,ohm,col));
   const led=(b,col,o)=>{add(Object.assign({t:'led',pins:[take(H(b,'e',col)),take(H(b,'f',col))],color:'red'},o||{}));return{a:at(b,true,col),k:at(b,false,col)};};
   const led3=(b,col,o)=>{add(Object.assign({t:'led3',pins:[0,1,2].map(k=>take(H(b,'c',col+k)))},o||{}));for(let k=0;k<3;k++)used.add(H(b,'b',col+k));return k=>at(b,true,col+k);};
-  const sw=(p,on)=>{add({t:'sw',pins:[rail(p.b,p.top?'tp':'bp',p.col),hole(p)],on:!!on});Q.push(()=>doRail(p,10000,false,true));return p;};
+  const sw=(p,on,ohm)=>{add({t:'sw',pins:[rail(p.b,p.top?'tp':'bp',p.col),hole(p)],on:!!on});Q.push(()=>doRail(p,ohm||10000,false,true));return p;};
   const btn=(p,ohm)=>{add({t:'btn',pins:[rail(p.b,p.top?'tp':'bp',p.col),hole(p)]});Q.push(()=>doRail(p,ohm||10000,false,true));return p;};
   const btnLo=p=>{add({t:'btn',pins:[rail(p.b,p.top?'tn':'bn',p.col),hole(p)]});Q.push(()=>doRail(p,10000,true,true));return p;};   // 누르면 LOW(평소엔 풀업으로 HIGH)
   const clk=(p,hz)=>{add({t:'clk',pins:[hole(p)],hz});return p;};
@@ -8224,8 +8231,8 @@ Object.assign(EXAMPLES,{
     // ── 보드 4: 04 MPU · 6채널 래치(대역·감쇠 제어)
     const CP=K.px('cpu64',4,null,2),LT=K.chip('74LS174',35,4),SD=K.px('dip4',4,null,44,{bits:[1,0,1,0]});
     K.vcc(CP(13));K.vcc(CP(48));K.gnd(CP(15));K.gnd(CP(52));K.vcc(LT('VCC'));K.gnd(LT('GND'));K.vcc(LT('~CLR'));K.gnd(LT('5D'));K.gnd(LT('6D'));
-    for(let i=0;i<4;i++){K.vcc(SD(7-i));K.link(SD(i),LT((i+1)+'D'));K.gnd(LT((i+1)+'D'),10000);K.link(CP(4-i),LT((i+1)+'D'));}   // DIP 1~4 → 1D~4D (MPU 데이터 버스 D0~D3도 같은 줄)
-    const ck=K.btn(K.at(4,false,49));K.link(ck,LT('CLK'));K.gnd(LT('CLK'),10000);                         // 누르면 래치(클럭 상승 에지)
+    for(let i=0;i<4;i++){K.vcc(SD(7-i));K.link(SD(i),LT((i+1)+'D'));K.gnd(LT((i+1)+'D'),1000);K.link(CP(4-i),LT((i+1)+'D'));}   // DIP 1~4 → 1D~4D (MPU 데이터 버스 D0~D3도 같은 줄)
+    const ck=K.btn(K.at(4,false,49),1000);K.link(ck,LT('CLK'));                         // 누르면 래치(클럭 상승 에지)
     K.link(LT('1Q'),QB(1),4700);K.link(LT('2Q'),T(2));K.link(LT('3Q'),T(3));K.link(LT('4Q'),T(4));       // BAND_SEL_HI → 릴레이 NPN, ATTEN_CTRL → 감쇠기
     K.link(RP(1),CP(24));K.link(RP(2),CP(23));                                                             // RPG A·B → MPU 인터럽트 입력
     // ── 보드 5: 04 튜닝 DAC·스윕 적분기 (PWR_P15V)
@@ -9038,7 +9045,9 @@ window.addEventListener('resize',()=>{if(!$('tut').hidden)tutShow();});
 function icDemo(nb,sigs,specs,after){const width=s=>(s.gate?5:CHIPS[s.chip].pins.length/2)+1+(s.leds||[]).length*2+1;
   {let c=2+sigs.reduce((t,[,k])=>t+(k==='clk'?2:3),0)+2,bb=1;for(const s of specs){if(c+width(s)>49){bb++;c=4;}c+=width(s);}nb=Math.max(nb||1,bb);}   // 필요한 보드 수
   const K=ledKit(nb),last={};let col=2;
-  for(const [name,kind,arg] of sigs){if(kind==='clk')last[name]=K.clk(K.at(1,false,col),arg);else last[name]=K.sw(K.at(1,true,col),arg);col+=kind==='clk'?2:3;}
+  // 스위치 풀다운: 74LS 입력은 LOW일 때 핀마다 약 0.4mA가 흘러나와서 (입력 수 × 0.4mA × R)이 0.8V 아래여야 LOW. 74LS 입력 수에 맞춰 고른다
+  const lsN=name=>specs.reduce((t,s)=>t+(s.chip&&/^74LS/.test(s.chip)?Object.values(s.ins||{}).filter(v=>v===name).length:0),0),pdR=n=>!n?10000:n*4e-4*1000<=0.8?1000:n*4e-4*470<=0.8?470:220;
+  for(const [name,kind,arg] of sigs){if(kind==='clk')last[name]=K.clk(K.at(1,false,col),arg);else last[name]=K.sw(K.at(1,true,col),arg,pdR(lsN(name)));col+=kind==='clk'?2:3;}
   let b=1;col+=2;
   const chain=(sig,p)=>{K.link(last[sig],p,0,sig==='CLK'?YEL:sig==='EN'||sig==='LD'?PUR:GRN);last[sig]=p;};
   for(const s of specs){const n=s.gate?5:CHIPS[s.chip].pins.length/2,wd=width(s);
@@ -9218,7 +9227,7 @@ EXAMPLES.trseg=()=>{const K=ledKit(2),T=K.chip('NE555',2,1),U=K.chip('74LS90',10
   K.vcc(T('~RESET'));K.vcc(T('DISCH'),1000);K.link(T('DISCH'),T('THRES'),33000);K.link(T('THRES'),T('TRIG'),0,GRN);
   K.add({t:'cap',pins:[K.hole(T('TRIG')),K.rail(1,'bn',T('TRIG').col)],farad:2.2e-5});K.add({t:'cap',pins:[K.hole(T('CTRL')),K.rail(1,'tn',T('CTRL').col)],farad:1e-8});
   K.link(T('OUT'),U('CKA'),0,YEL);K.link(U('QA'),U('CKB'),0,ORG);for(const n of ['R91','R92'])K.gnd(U(n));K.link(U('R01'),U('R02'),0,ORG);
-  const rs=K.btn(K.at(1,true,40));K.link(rs,U('R01'),0,PUR);
+  const rs=K.btn(K.at(1,true,40),470);K.link(rs,U('R01'),0,PUR);   // 74LS90 R01·R02 두 입력 → 470Ω(10kΩ면 실물에서 HIGH로 읽혀 0에 묶임)
   [['QA','A'],['QB','B'],['QC','C'],['QD','D']].forEach(([q,a])=>K.link(U(q),D(a),0,BLU));for(const n of ['~LT','~BI','~RBI'])K.vcc(D(n));
   K.vcc(S('COM'));
   'abcdefg'.split('').forEach((sg,i)=>{const Q=K.px('q3904',2,'c',2+i*5);K.gnd(Q(0));K.link(D(sg),Q(1),4700,GRN);K.link(Q(2),S(sg),330,PUR);});
@@ -9319,7 +9328,7 @@ EXAMPLES.cnt555=()=>{const K=ledKit(3),T=K.chip('NE555',2,1),C=K.chip('74LS193',
   K.vcc(T('~RESET'));K.vcc(T('DISCH'),1000);K.link(T('DISCH'),T('THRES'),10000);K.link(T('THRES'),T('TRIG'),0,GRN);
   K.add({t:'cap',pins:[K.hole(T('TRIG')),K.rail(1,'bn',T('TRIG').col)],farad:2.2e-5});K.add({t:'cap',pins:[K.hole(T('CTRL')),K.rail(1,'tn',T('CTRL').col)],farad:1e-8});
   // 방향: 푸시 버튼(누르면 HIGH, 10kΩ 풀다운) → 1CLK, ~1Q → 1D(누를 때마다 뒤집힘). 1Q → 2D, 555 출력 → 2CLK(클럭에 맞춰 옮김)
-  const bt=K.btn(K.at(2,false,4));K.link(bt,F('1CLK'),0,GRN);K.link(F('~1Q'),F('1D'),0,ORG);K.link(F('1Q'),F('2D'),0,PUR);K.link(T('OUT'),F('2CLK'),0,YEL);
+  const bt=K.btn(K.at(2,false,4),1000);K.link(bt,F('1CLK'),0,GRN);K.link(F('~1Q'),F('1D'),0,ORG);K.link(F('1Q'),F('2D'),0,PUR);K.link(T('OUT'),F('2CLK'),0,YEL);
   for(const n of ['~2PRE','~2CLR','~1PRE','~1CLR'])K.vcc(F(n));
   // 74LS00: 1Y = ~CLK, 2Y → UP, 3Y → DOWN, 4Y = ~T
   K.link(T('OUT'),N('1A'),0,YEL);K.link(N('1A'),N('1B'),0,YEL);K.link(N('1Y'),N('2B'),0,YEL);K.link(N('1Y'),N('3B'),0,YEL);

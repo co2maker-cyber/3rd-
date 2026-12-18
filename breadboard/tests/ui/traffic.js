@@ -46,5 +46,9 @@ await p.evaluate(()=>{const b=document.querySelector('#fit');if(b)b.click();});a
 const nrw=await p.evaluate(async()=>{$('ex').value='sx6';$('ex').onchange();await new Promise(r=>setTimeout(r,800));const w0=(SIM.warns||[]).filter(w=>/7세그먼트의 획/.test(w[1])).length;
   S.comps.forEach(c=>{if(c.t==='res'&&c.ohms===330){c.t='wire';delete c.ohms;}});commit(true);await new Promise(r=>setTimeout(r,1500));settle();return{w0,w:(SIM.warns||[]).filter(w=>/7세그먼트의 획/.test(w[1])).map(w=>w[1])};});
 T('7세그 획 저항을 빼면 점검 경고(“획마다 330Ω”), 꽂혀 있으면 경고 없음',nrw.w0===0&&nrw.w.length===1&&/330Ω/.test(nrw.w[0]),JSON.stringify(nrw).slice(0,200));
+// 74LS 입력 10kΩ 풀다운 경고: btncnt RESET 풀다운을 10kΩ로 되돌리면 경고, 470Ω이면 없음
+const pdw=await p.evaluate(async()=>{$('ex').value='btncnt';$('ex').onchange();await new Promise(r=>setTimeout(r,800));const f=()=>(SIM.warns||[]).filter(w=>/0\.4mA/.test(w[1])).map(w=>w[1]);const w0=f().length;
+  const r=S.comps.find(c=>c.t==='res'&&c.ohms===470);r.ohms=10000;commit(true);await new Promise(r=>setTimeout(r,800));settle();return{w0,w:f()};});
+T('74LS 입력 10kΩ 풀다운 → 점검 경고(“0.4mA … HIGH로 읽혀요”), 470Ω이면 없음',pdw.w0===0&&pdw.w.length===1&&/R01/.test(pdw.w[0])&&/1kΩ|470Ω|220Ω/.test(pdw.w[0]),JSON.stringify(pdw).slice(0,220));
 for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
 console.log(out.every(x=>x[1])&&!errs.length?'traffic PASS':'traffic FAIL');await b.close();})();
