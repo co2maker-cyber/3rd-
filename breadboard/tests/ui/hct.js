@@ -24,7 +24,7 @@ T('0.5V 입력: 둘 다 LOW → H',r['74HC04v05']==='H'&&r['74HCT04v05']==='H');
 // ⑫ 예제: 가변저항 자리마다 LED(왼쪽 74HC, 오른쪽 74HCT) 전류
 const E=await p.evaluate(async()=>{$('ex').value='hct';$('ex').onchange();const VR=S.comps.find(c=>c.t==='px'),[A,B]=S.comps.filter(c=>c.t==='led').sort((a,b)=>HOLES.get(pinHoles(a)[0]).x-HOLES.get(pinHoles(b)[0]).x),r={opt:!![...$('ex').options].find(o=>o.value==='hct'),chips:S.comps.filter(c=>c.t==='ic').map(c=>c.chip).join()};
   for(const pos of [.1,.56,.9]){VR.pos=pos;commit(true);settle();await new Promise(z=>setTimeout(z,120));settle();r[pos]=[A,B].map(l=>+((rt(l).ai||0)*1000).toFixed(1));}
-  VR.pos=.56;commit(true);settle();r.warns=SIM.warns.map(w=>w[1].slice(0,60));r.ov=overlapPairs();return r;});
+  VR.pos=.56;commit(true);settle();r.warns=SIM.warns.filter(w=>w[0]!=='info').map(w=>w[1].slice(0,60));r.ov=overlapPairs();return r;});
 T('⑫ 예제가 목록에 있고 74HC04·74HCT04를 씀',E.opt&&E.chips==='74HC04,74HCT04',E.chips);
 T('⑫ 입력 약 0.5V: 두 LED 꺼짐',E[.1].every(x=>x<0.5),JSON.stringify(E[.1]));
 T('⑫ 입력 약 2.8V: 74HCT LED만 밝음(74HC는 정해지지 않아 희미)',E[.56][1]>5&&E[.56][0]<3,JSON.stringify(E[.56]));

@@ -4257,7 +4257,7 @@ function settle(){
   for(const e of vsL)anaNets.add(e.o);
   for(const a of anaL)for(const k of ['o','p','m','adj','vin','io1','io2','vref','rfb'])if(a[k]!=null)anaNets.add(a[k]);
   const clkNets=new Set([...clks.map(c=>netOf[ph.get(c.id)[0]]),...fgs.flatMap(c=>fgOn(c).map(x=>netOf[ph.get(c.id)[x.o]]))]);
-  let lvl,weak,strong=new Map(),volt=new Map(),srcV=new Map(); // srcV: 서플라이·함수 발생기가 직접 정하는 줄의 전압
+  let lvl,weak,strong=new Map(),volt=new Map(),srcV=new Map(),lsPull=new Set();   // lsPull: 74LS 입력 전류(약 0.4mA) 때문에 저항 풀다운으로는 LOW가 안 되고 HIGH가 된 줄 // srcV: 서플라이·함수 발생기가 직접 정하는 줄의 전압
   const combine=m=>(m&1)&&(m&2)?SH:(m&4)?X:(m&2)?Hh:L;
   function resolve(){
     const m=new Map(),add=(net,v)=>m.set(net,(m.get(net)||0)|(1<<v));
@@ -4283,7 +4283,12 @@ function settle(){
       for(const d of dioL)for(const [u,v,s0] of [[d.a,d.k,Hh],[d.k,d.a,L]]){
         if(u===v||lvl.get(u)!==s0)continue;if(lvl.has(v)&&!weak.has(v))continue;
         const pv=wm.get(v)||0,nm=pv|(1<<s0);if(nm!==pv){wm.set(v,nm);ch=true;lvl.set(v,combine(nm)===SH?X:combine(nm));weak.add(v);}}}
-    for(const [net,v] of volt)if(!strong.has(net)){const o=lvl.get(net);if(!anaNets.has(net)&&o!==X&&o!==SH)continue;lvl.set(net,v>=2.5?Hh:L);weak.add(net);}   // 저항만 거친 줄은 논리값이 분명하면 그대로(전압은 SIM.volt에), 커패시터·다이오드·트랜지스터·아날로그 IC 줄과 정해지지 않은 줄(전압 나누기)만 전압으로
+    for(const [net,v] of volt)if(!strong.has(net)){const o=lvl.get(net);if(!anaNets.has(net)&&o!==X&&o!==SH)continue;lvl.set(net,v>=2.5?Hh:L);weak.add(net);}
+    // 실물처럼: 74LS 입력은 LOW일 때 핀마다 약 0.4mA가 흘러나온다. 저항으로만 LOW에 묶인 줄에서 (입력 수 × 0.4mA × 저항)이 0.8V를 넘으면 HIGH로 읽힌다(10kΩ·1개 → 4V)
+    lsPull=new Set();if(S.power){const nIn=new Map();for(const c of ics){if(!/^74LS/.test(c.chip))continue;const d=CHIPS[c.chip],hs=ph.get(c.id);if(!d||!hs||!rt(c).pw)continue;
+        d.pins.forEach((nm,k)=>{if(d.outs.has(nm)||nm===d.vcc||nm===d.gnd||nm==='NC')return;const n=netOf[hs[k]];if(weak.has(n)&&lvl.get(n)===L)nIn.set(n,(nIn.get(n)||0)+1);});}
+      if(nIn.size)for(const [n,k] of nIn){let g=0;for(const x of S.comps){if(x.t!=='res')continue;const p_=ph.get(x.id);if(!p_)continue;const a=netOf[p_[0]],b=netOf[p_[1]],o=a===n?b:b===n?a:null;if(o==null||o===n)continue;if(strong.get(o)!==L){g=0;break;}g+=1/x.ohms;}
+        if(g&&k*4e-4/g>0.8){lvl.set(n,Hh);lsPull.add(n);}}}   // 저항만 거친 줄은 논리값이 분명하면 그대로(전압은 SIM.volt에), 커패시터·다이오드·트랜지스터·아날로그 IC 줄과 정해지지 않은 줄(전압 나누기)만 전압으로
   }
   const vOf=net=>{if(volt.has(net))return volt.get(net);if(srcV.has(net))return srcV.get(net);const v=lvl.get(net);return v===Hh?5:v===L?0:null;};
   /* 아날로그(RC) 계산: 커패시터가 닿은 줄들의 전압을 후진 오일러로 적분. 555의 비교기·방전 트랜지스터도 여기서 갱신 */
@@ -4588,10 +4593,14 @@ function settle(){
   // 74LS 입력을 저항으로만 LOW에 묶은 줄: 74LS 입력은 LOW일 때 핀마다 약 0.4mA가 흘러나와서, 저항 × 전류가 0.8V를 넘으면 실물에서는 HIGH로 읽힌다
   //  (예: 10kΩ 풀다운 + 입력 1개 → 4V). 시뮬레이터는 이 전류를 계산하지 않아 LOW로 보이므로 경고로 알린다
   if(S.power){const ins=new Map();for(const c of S.comps){if(c.t!=='ic'||!/^74LS/.test(c.chip))continue;const d=CHIPS[c.chip],hs=ph.get(c.id);if(!d||!hs)continue;
-      d.pins.forEach((nm,k)=>{if(d.outs.has(nm)||nm===d.vcc||nm===d.gnd||nm==='NC')return;const n=netOf[hs[k]];if(!weak.has(n)||lvl.get(n)!==L)return;if(!ins.has(n))ins.set(n,[]);ins.get(n).push(`${LBL.get(c.id)} ${c.chip} ${k+1}번(${nm.replace(/^~/,'')})`);});}
+      d.pins.forEach((nm,k)=>{if(d.outs.has(nm)||nm===d.vcc||nm===d.gnd||nm==='NC')return;const n=netOf[hs[k]];if(!weak.has(n)||!(lvl.get(n)===L||lsPull.has(n)))return;if(!ins.has(n))ins.set(n,[]);ins.get(n).push(`${LBL.get(c.id)} ${c.chip} ${k+1}번(${nm.replace(/^~/,'')})`);});}
     for(const [n,L_] of ins){let g=0;const rs=[];for(const x of S.comps){if(x.t!=='res')continue;const [a,b]=(ph.get(x.id)||[]).map(i=>netOf[i]);const o=a===n?b:b===n?a:null;if(o==null||o===n||strong.get(o)!==L)continue;g+=1/x.ohms;rs.push(x);}
       if(!g)continue;const R=1/g,V=L_.length*4e-4*R;
-      if(V>0.8)W_.push(['warn',`${L_.join(', ')} 입력이 ${rs.map(x=>`${LBL.get(x.id)}(${ohmTx(x.ohms)})`).join('·')} 저항으로만 GND에 묶여 있어요. 74LS 입력은 LOW일 때 핀마다 약 0.4mA가 흘러나와서 실물에서는 저항에 약 ${V.toFixed(1)}V가 걸려 HIGH로 읽혀요(0.8V 아래여야 LOW). 풀다운을 ${ohmTx(OHMS.slice().reverse().find(o=>L_.length*4e-4*o<=0.8)||220)} 이하로 줄이거나, 버튼을 GND 쪽에 두고 풀업(평소 HIGH, 누르면 LOW)으로 바꾸세요.`,rs[0].id]);}}
+      if(V>0.8)W_.push(['warn',`${L_.join(', ')} 입력이 ${rs.map(x=>`${LBL.get(x.id)}(${ohmTx(x.ohms)})`).join('·')} 저항으로만 GND에 묶여 있어요. 74LS 입력은 LOW일 때 핀마다 약 0.4mA가 흘러나와서 실물에서는 저항에 약 ${V.toFixed(1)}V가 걸려 HIGH로 읽혀요(0.8V 아래여야 LOW). 그래서 시뮬레이터도 HIGH로 계산해요. 풀다운을 ${ohmTx(OHMS.slice().reverse().find(o=>L_.length*4e-4*o<=0.8)||220)} 이하로 줄이거나, 버튼을 GND 쪽에 두고 풀업(평소 HIGH, 누르면 LOW)으로 바꾸세요.`,rs[0].id]);}}
+  // 바이패스 커패시터 안내(정보): 전원이 들어간 논리·타이머 칩 수보다 + − 사이 작은 커패시터(1µF 이하)가 적으면
+  if(S.power){const chips=S.comps.filter(c=>c.t==='ic'&&CHIPS[c.chip]&&!CHIPS[c.chip].free&&!CHIPS[c.chip].disp&&rt(c).pw);
+    if(chips.length){const byp=S.comps.filter(c=>{if(c.t!=='cap'||c.farad>1e-6)return false;const p_=ph.get(c.id);if(!p_)return false;const a=netOf[p_[0]],b=netOf[p_[1]],va=strong.get(a),vb=strong.get(b);return(va===Hh&&vb===L)||(va===L&&vb===Hh);}).length;
+      if(byp<chips.length)W_.push(['info',`칩 ${chips.length}개에 전원 바이패스 커패시터(1µF 이하, + − 사이)가 ${byp}개 있어요. 실물에서는 칩마다 전원 핀(대개 16번·14번 VCC, 8번·7번 GND) 가까이 + 줄과 − 줄 사이에 0.1µF(104) 세라믹 커패시터를 하나씩 꽂으면, LED가 켜지고 꺼질 때 전원이 흔들려 숫자가 튀거나 카운터가 두 번 세는 일을 막아요. 시뮬레이터는 없어도 그대로 동작해요.`]);}}
   if(SIM.unstable)W_.push(['warn','회로가 한 상태로 멈추지 않고 계속 바뀌고 있어요(발진). 출력이 자기 입력으로 되돌아가는 연결이 있는지 확인하세요.']);
   if(!S.power)W_.unshift(['warn','전원이 꺼져 있어요. 위쪽 [전원] 버튼을 눌러 켜세요.']);
   // 릴레이 접점이 바뀌었으면 줄 연결부터 다시(최대 5번). 그래도 계속 바뀌면 자기 접점으로 코일을 끊는 회로(버저)
@@ -7488,7 +7497,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-18 · 점검: 74LS 입력 큰 풀다운 경고 · 예제 9개 풀다운 1kΩ·470Ω·220Ω으로';
+const APP_VER='2026-12-18 · 74LS 입력 0.4mA 계산(큰 풀다운이면 HIGH) · 바이패스 커패시터 정보 안내 · ⑭·cnt60·sync10 풀다운 고침';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -7778,9 +7787,9 @@ const EXAMPLES={
     {t:'clk',pins:['j8'],hz:1},w('g8','g13',YEL),w('h13','h20',YEL),w('g20','g25',YEL),
     w('h9','h14',ORG),w('i14','i21',ORG),w('h21','h26',ORG),
     w('i10','i15',PUR),w('j15','j22',PUR),w('i22','i27',PUR),
-    // PR 스위치(2열) · CLR 스위치(4열): 켜면 HIGH, 끄면 1kΩ 풀다운으로 LOW
-    {t:'sw',pins:['tp2','a2'],on:true},w('e2','f2',ORG),R('j2','bn2',1000),w('g2','j9',ORG),
-    {t:'sw',pins:['tp4','a4'],on:true},w('e4','f4',PUR),R('j4','bn4',1000),w('g4','j10',PUR),
+    // PR 스위치(2열) · CLR 스위치(4열): 켜면 HIGH, 끄면 470Ω 풀다운으로 LOW(74LS 입력 4개 × 0.4mA라 1kΩ면 1.6V → HIGH로 읽힘)
+    {t:'sw',pins:['tp2','a2'],on:true},w('e2','f2',ORG),R('j2','bn2',470),w('g2','j9',ORG),
+    {t:'sw',pins:['tp4','a4'],on:true},w('e4','f4',PUR),R('j4','bn4',470),w('g4','j10',PUR),
     // K1 = Q0, K3 = Q0
     w('d9','d12',GRN),w('c9','c24',GRN),
     // U1:A  Q0·Q̅3 → J1
@@ -9173,7 +9182,7 @@ EXAMPLES.cnt60=()=>{const K=ledKit(3),T=K.chip('NE555',2,1),G=K.chip('74LS08',9,
   K.vcc(T('~RESET'));K.vcc(T('DISCH'),1000);K.link(T('DISCH'),T('THRES'),33000);K.link(T('THRES'),T('TRIG'),0,GRN);
   K.add({t:'cap',pins:[K.hole(T('TRIG')),K.rail(1,'bn',T('TRIG').col)],farad:2.2e-5});K.add({t:'cap',pins:[K.hole(T('CTRL')),K.rail(1,'tn',T('CTRL').col)],farad:1e-8});
   // 시작/정지: 스위치 AND 555 출력 → 74LS90 CKA
-  const sw=K.sw(K.at(2,false,20),true);K.link(T('OUT'),G('1A'),0,YEL);K.link(sw,G('1B'),0,GRN);K.link(G('1Y'),U('CKA'),0,YEL);
+  const sw=K.sw(K.at(2,false,20),true,1000);K.link(T('OUT'),G('1A'),0,YEL);K.link(sw,G('1B'),0,GRN);K.link(G('1Y'),U('CKA'),0,YEL);
   // 74LS90 BCD
   K.link(U('QA'),U('CKB'),0,ORG);for(const n of ['R91','R92'])K.gnd(U(n));K.link(U('R01'),U('R02'),0,ORG);
   // 십의 자리 JK: 클럭 = 일의 자리 QD(자리올림), PRE·CLR은 HIGH
@@ -9206,7 +9215,7 @@ EXAMPLES.cnt20=()=>{const K=ledKit(2),T=K.chip('NE555',2,1),G=K.chip('74LS08',9,
   for(const [P,n] of [[T,'NE555'],[G,'74LS08'],[F,'74LS76'],[U,'74LS90'],[D,'74LS47']])K.pwr(P,CHIPS[n]);
   K.vcc(T('~RESET'));K.vcc(T('DISCH'),1000);K.link(T('DISCH'),T('THRES'),15000);K.link(T('THRES'),T('TRIG'),0,GRN);
   K.add({t:'cap',pins:[K.hole(T('TRIG')),K.rail(1,'bn',T('TRIG').col)],farad:2.2e-5});K.add({t:'cap',pins:[K.hole(T('CTRL')),K.rail(1,'tn',T('CTRL').col)],farad:1e-8});
-  const sw=K.sw(K.at(1,false,44),true),rs=K.btnLo(K.at(1,true,46));
+  const sw=K.sw(K.at(1,false,44),true,1000),rs=K.btnLo(K.at(1,true,46));   // 74LS08 입력 풀다운 1kΩ(10kΩ면 스위치를 꺼도 HIGH로 읽혀 안 멈춤)
   K.link(T('OUT'),G('1A'),0,YEL);K.link(sw,G('1B'),0,GRN);K.link(G('1Y'),U('CKA'),0,YEL);
   K.link(U('QA'),U('CKB'),0,ORG);for(const n of ['R91','R92'])K.gnd(U(n));K.link(U('R01'),U('R02'),0,ORG);
   K.link(U('QD'),F('1CLK'),0,YEL);K.vcc(F('1J'));K.vcc(F('1K'));K.vcc(F('~1PRE'));

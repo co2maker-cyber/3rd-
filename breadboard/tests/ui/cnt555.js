@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 await p.goto('file://'+require('path').join(__dirname,'../../index.html'));await p.waitForTimeout(900);
 await p.evaluate(()=>{const t=document.getElementById('tut');if(t&&!t.hidden&&typeof endTut==='function')endTut(true);$('ex').value='cnt555';$('ex').onchange();});await p.waitForTimeout(1200);
 const out=[],T=(k,ok,m)=>out.push([k,!!ok,m||'']);
-const r0=await p.evaluate(()=>({warns:SIM.warns.map(w=>w[1].slice(0,80)),chips:S.comps.filter(c=>c.t==='ic').map(c=>c.chip).sort().join(),leds:S.comps.filter(c=>c.t==='led').length,btn:S.comps.filter(c=>c.t==='btn').length,sw:S.comps.filter(c=>c.t==='sw').length,segs:S.comps.filter(c=>c.t==='seg7'&&c.ca).length,opt:!![...$('ex').options].find(o=>o.value==='cnt555')}));
+const r0=await p.evaluate(()=>({warns:SIM.warns.filter(w=>w[0]!=='info').map(w=>w[1].slice(0,80)),chips:S.comps.filter(c=>c.t==='ic').map(c=>c.chip).sort().join(),leds:S.comps.filter(c=>c.t==='led').length,btn:S.comps.filter(c=>c.t==='btn').length,sw:S.comps.filter(c=>c.t==='sw').length,segs:S.comps.filter(c=>c.t==='seg7'&&c.ca).length,opt:!![...$('ex').options].find(o=>o.value==='cnt555')}));
 T('예제 목록에 있음',r0.opt);T('칩: 555·193·139·74·00·83·47×2',r0.chips==='74LS00,74LS139,74LS193,74LS47,74LS47,74LS74,74LS83,NE555',r0.chips);
 T('LED 없이 7세그먼트 2개, 방향은 푸시 버튼',r0.leds===0&&r0.segs===2&&r0.sw===0&&r0.btn===1,JSON.stringify(r0));
 T('경고 없음',!r0.warns.length,r0.warns.join(' / '));
@@ -25,6 +25,6 @@ T('버튼을 한 번 누르면 내려 세기(−1씩), 십의 자리 점 켜짐'
 T('내려 셀 때도 숫자가 맞음(15→0 넘어감 포함)',B.every(x=>x.show===want(x.q))&&new Set(B.map(x=>x.q)).size===16,B.slice(0,24).map(x=>x.show.trim()).join(','));
 const ok3=[];for(let k=0;k<3;k++){await flip();const C_=await run(12);ok3.push(step(C_).join(','));}
 T('버튼을 누를 때마다 올려 ↔ 내려 (헛셈 없이)',/^(1,?)+$/.test(ok3[0])&&/^(15,?)+$/.test(ok3[1])&&/^(1,?)+$/.test(ok3[2]),ok3.join(' | '));
-const warns=await p.evaluate(()=>SIM.warns.map(w=>w[1].slice(0,80)));T('끝까지 경고 없음',!warns.length,warns.join(' / '));
+const warns=await p.evaluate(()=>SIM.warns.filter(w=>w[0]!=='info').map(w=>w[1].slice(0,80)));T('끝까지 경고 없음',!warns.length,warns.join(' / '));
 for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
 console.log(out.every(x=>x[1])&&!errs.length?'cnt555 PASS':'cnt555 FAIL');await b.close();})();

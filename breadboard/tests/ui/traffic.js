@@ -48,7 +48,11 @@ const nrw=await p.evaluate(async()=>{$('ex').value='sx6';$('ex').onchange();awai
 T('7세그 획 저항을 빼면 점검 경고(“획마다 330Ω”), 꽂혀 있으면 경고 없음',nrw.w0===0&&nrw.w.length===1&&/330Ω/.test(nrw.w[0]),JSON.stringify(nrw).slice(0,200));
 // 74LS 입력 10kΩ 풀다운 경고: btncnt RESET 풀다운을 10kΩ로 되돌리면 경고, 470Ω이면 없음
 const pdw=await p.evaluate(async()=>{$('ex').value='btncnt';$('ex').onchange();await new Promise(r=>setTimeout(r,800));const f=()=>(SIM.warns||[]).filter(w=>/0\.4mA/.test(w[1])).map(w=>w[1]);const w0=f().length;
-  const r=S.comps.find(c=>c.t==='res'&&c.ohms===470);r.ohms=10000;commit(true);await new Promise(r=>setTimeout(r,800));settle();return{w0,w:f()};});
-T('74LS 입력 10kΩ 풀다운 → 점검 경고(“0.4mA … HIGH로 읽혀요”), 470Ω이면 없음',pdw.w0===0&&pdw.w.length===1&&/R01/.test(pdw.w[0])&&/1kΩ|470Ω|220Ω/.test(pdw.w[0]),JSON.stringify(pdw).slice(0,220));
+  const U=S.comps.find(c=>c.chip==='74LS90'),lv=()=>levelOfHole(pinHoles(U)[CHIPS['74LS90'].idx.R01]).v,l0=lv();
+  const r=S.comps.find(c=>c.t==='res'&&c.ohms===470);r.ohms=10000;commit(true);await new Promise(r=>setTimeout(r,800));settle();return{w0,w:f(),l0,l1:lv(),L,Hh};});
+T('74LS 입력 10kΩ 풀다운 → 실물처럼 HIGH로 읽힘 + 점검 경고, 470Ω이면 LOW·경고 없음',pdw.l0===pdw.L&&pdw.l1===pdw.Hh&&pdw.w0===0&&pdw.w.length===1&&/R01/.test(pdw.w[0])&&/1kΩ|470Ω|220Ω/.test(pdw.w[0]),JSON.stringify(pdw).slice(0,220));
+// 바이패스 안내(정보): ⓢ6은 칩 2개·0.1µF 2개라 없음, cnt555(칩 8개·0개)는 있음
+const byp=await p.evaluate(async()=>{const f=()=>(SIM.warns||[]).filter(w=>w[0]==='info'&&/바이패스/.test(w[1])).length;$('ex').value='sx6';$('ex').onchange();await new Promise(r=>setTimeout(r,600));const a=f();$('ex').value='cnt555';$('ex').onchange();await new Promise(r=>setTimeout(r,600));return[a,f()];});
+T('바이패스 커패시터 정보 안내: 칩마다 있으면 없음, 모자라면 정보',byp[0]===0&&byp[1]===1,JSON.stringify(byp));
 for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
 console.log(out.every(x=>x[1])&&!errs.length?'traffic PASS':'traffic FAIL');await b.close();})();
