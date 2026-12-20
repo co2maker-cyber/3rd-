@@ -29,12 +29,8 @@
 - 정상 비PASS: guide-sync "같아요", display-glow "errs []", sweep-* 요약, sweep-lists "sch bad4", sweep-buttons "[]"
 - 오토파일럿 예약: trig_01PZGKqVXgEXufV4Dfsi4t95(매시 32분, 이 세션으로). 멈춤 요청 시 update_trigger enabled=false
 
-## 다음 할 일 (AUTOPILOT.md와 같음)
-1. [목표1] 떠 있는 CMOS(74HC·CD4000) 입력: 스위치 끈 상태까지 검사, 걸리는 예제 고치기
-2. [목표1] LED 전류 과다, 버튼 → 카운터 CLK 직결(디바운스 없음) 예제 찾기
-3. [목표2] 전체 시험 4묶음(cnt60 FAIL부터)
-4. [목표3] schToBoard가 trcnt N1·N5~7 못 잇는 원인
-5. [목표4] 부품 백과 "실물 주의" 칸(74LS47·90·192·193, NE555, CD4511 등)
+## 다음 할 일
+- AUTOPILOT.md '다음 할 일' 참고(2026-12-18: 목표 2·3·4 완료, 목표 1은 dff A3 답 대기)
 
 ## 참조
 - 파일: /home/user/3rd-/breadboard/index.html, /home/user/3rd-/AUTOPILOT.md, /home/user/3rd-/breadboard/README.md, /home/user/3rd-/CLAUDE.md

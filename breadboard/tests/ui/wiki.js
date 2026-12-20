@@ -38,6 +38,13 @@ await p.evaluate(()=>openWiki('auno3'));await p.waitForTimeout(150);
 r=await p.evaluate(()=>$('wikiDoc').textContent);T('UNO 폼팩터 보드 문서: 디지털·아날로그 단자',/D13/.test(r)&&/A5/.test(r),r.slice(0,80));
 await p.evaluate(()=>openWiki('seg7'));await p.waitForTimeout(150);
 r=await p.evaluate(()=>$('wikiDoc').textContent);T('7세그 문서: 공통 애노드·캐소드 설명',/공통 애노드/.test(r)&&/74LS47/.test(r),'');
+// '실물 주의' 칸: 기본 부품과 많이 쓰는 IC에 실물 실수 안내가 있음
+r=await p.evaluate(()=>{const o={},txt=t=>{openWiki(t);const u=$('wikiDoc').querySelector('ul.wreal'),h=[...$('wikiDoc').querySelectorAll('h3')].map(x=>x.textContent);return u&&h.includes('실물 주의')?[...u.querySelectorAll('li')].map(x=>x.textContent).join('\n'):'';};
+  for(const t of ['res','led','btn','sw','cap','seg7','ic:74LS47','ic:74LS90','ic:74LS192','ic:74LS193','ic:NE555','ic:CD4511','ic:74HC595','ic:74HC74','px:q3904','px:rlyc','auno3'])o[t]=txt(t);
+  o.gate=txt('gate:AND');return o;});
+T("실물 주의 칸: 기본 부품 6종 + 74LS47·90·192·193·NE555·CD4511 등",Object.entries(r).every(([k,v])=>k==='gate'?v==='':v.length>40),JSON.stringify(Object.entries(r).filter(([k,v])=>k!=='gate'&&v.length<=40).map(x=>x[0])));
+T("실물 주의 내용: 74LS90 전원 핀 5·10번·QA–CKB, 74LS193 CLR, NE555 RESET, CD4511 공통 캐소드, 74LS는 풀다운 1kΩ·74HC는 빈 입력",/VCC 5번, GND 10번/.test(r['ic:74LS90'])&&/CKB/.test(r['ic:74LS90'])&&/CLR/.test(r['ic:74LS193'])&&/RESET/.test(r['ic:NE555'])&&/공통 캐소드/.test(r['ic:CD4511'])&&/1kΩ 이하/.test(r['ic:74LS47'])&&/공통 애노드/.test(r['ic:74LS47'])&&/비워 두면/.test(r['ic:74HC74'])&&!/1kΩ 이하/.test(r['ic:74HC74']),'');
+await p.evaluate(()=>openWiki('seg7'));await p.waitForTimeout(100);
 await p.click('[data-wput="seg7"]');await p.waitForTimeout(150);
 r=await p.evaluate(()=>({hid:$('wikiDlg').hidden,tool}));T('보드에 놓기 → 창 닫히고 7세그 도구',r.hid&&r.tool==='seg7',JSON.stringify(r));
 await p.evaluate(()=>openWiki());await p.keyboard.press('Escape');await p.waitForTimeout(400);T('Esc로 닫힘',await p.evaluate(()=>$('wikiDlg').hidden));

@@ -246,7 +246,7 @@ select.ex{height:30px;align-self:center;border:1px solid var(--line);background:
 .wdoc{overflow:auto;padding:16px 20px 28px;min-width:0}.wdoc h2{margin:0 0 2px;font-size:20px}.wdoc h3{margin:18px 0 6px;font-size:14px}
 .wdoc .whead{display:flex;gap:14px;align-items:center;margin-bottom:8px}.wdoc .wico{flex:none;width:84px;height:64px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px}.wdoc .wico svg{width:72px;height:54px}
 .wdoc .wpath{font-size:12px;color:var(--muted)}.wdoc p{line-height:1.6;margin:6px 0}.wdoc table{border-collapse:collapse;font-size:12.5px;width:100%;max-width:560px}.wdoc td,.wdoc th{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
-.wdoc .wfacts td:first-child{color:var(--muted);white-space:nowrap;width:110px}.wdoc .wex{display:flex;flex-wrap:wrap;gap:6px}.wdoc .wex button{font-size:12px}.wdoc .wact{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.wdoc .wfacts td:first-child{color:var(--muted);white-space:nowrap;width:110px}.wdoc .wex{display:flex;flex-wrap:wrap;gap:6px}.wdoc .wex button{font-size:12px}.wdoc .wact{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}.wdoc .wreal{margin:0;padding:8px 12px 8px 28px;border-left:3px solid var(--warn);background:var(--sunk);border-radius:4px}.wdoc .wreal li{margin:3px 0;line-height:1.5}
 .wdoc .wback{display:none}
 @media (max-width:720px){.wwrap{grid-template-columns:minmax(0,1fr)}.wlist{border-right:0}.wdoc{display:none}.wwrap.show .wlist{display:none}.wwrap.show .wdoc{display:block}.wbox:has(.wwrap.show) .wcats{display:none}.wdoc .wback{display:inline-block;margin-bottom:8px}.wbox .mhead{flex-wrap:wrap}.wbox .mhead .search{order:3;flex:1 0 100%!important;max-width:none!important}}
 .pbox .mhead b{flex:none;white-space:nowrap}.pbox .mhead .btn{flex:none;white-space:nowrap;margin-left:auto}.pbox .mhead .search{min-width:0}
@@ -6115,6 +6115,87 @@ const WIKIBASIC={
   spa:['스펙트럼 분석기','신호 속에 어떤 주파수가 얼마나 들어 있는지 보여 줘요. 오실로스코프가 시간 축이라면 이것은 주파수 축이에요.'],
   dmm:['멀티미터','전압(V)·전류(A)·저항(Ω)을 재는 계측기예요. 전압은 재려는 두 점에 나란히, 전류는 회로를 끊고 그 사이에 이어서 재요.']};
 const WIKIARD={auno3:1,aunor4m:1,aunor4w:1,aleo:1,amega:1,adue:1,agiga:1};
+/* 부품 백과 '실물 주의': 실물로 만들 때 자주 하는 실수. 기본 부품(WREAL_B) · 칩 계열(74LS·74HC·74HCT) · 칩 번호(WREAL_IC, 74LS90 → '90') · px 부품(WREAL_PX, 종류 이름 정규식) */
+const WREAL_B={
+  res:['색 띠는 빨강·주황·갈색을 헷갈리기 쉬워요. 꽂기 전에 멀티미터로 한 번 재 보면 확실해요.','두 다리를 브레드보드의 같은 줄(이어진 5칸)에 꽂으면 저항이 없는 것과 같아요. 서로 다른 줄에 걸쳐 꽂아요.','1/4W 저항에 5V를 걸 때 100Ω보다 작으면 뜨거워져요(열 = 전압 × 전압 ÷ 저항).'],
+  led:['저항 없이 전원에 바로 이으면 바로 타요. 저항은 + 쪽, − 쪽 어디에 달아도 돼요.','긴 다리가 + 예요. 다리를 잘랐다면 몸통 테두리의 평평한 쪽이 − 예요.','여러 개를 나란히 켤 때 저항 하나를 같이 쓰면 밝기가 제각각이에요. LED마다 저항을 하나씩 달아요.','파랑·흰색은 3V쯤 필요해서 3.3V 전원에서는 어둡거나 안 켜질 수 있어요.'],
+  btn:['다리 4개짜리 버튼은 마주 보는 두 다리가 안에서 늘 이어져 있어요. 90° 돌려 꽂으면 늘 눌린 것처럼 돼요. 대각선에 있는 두 다리를 쓰면 틀릴 일이 없어요.','풀업이나 풀다운 저항 없이 입력에 이으면 손을 뗐을 때 값이 정해지지 않아요.','누르고 뗄 때 접점이 여러 번 붙었다 떨어져요(채터링). 카운터나 플립플롭의 클럭에 바로 이으면 한 번에 여러 번 세요.'],
+  sw:['다리 3개짜리 스위치는 가운데 다리가 공통이에요. 양 끝 다리끼리는 이어지지 않아요.','스위치가 꺼졌을 때 입력이 떠 있지 않게 풀업·풀다운 저항을 달아요. 74LS 입력의 풀다운은 1kΩ 이하로 해요.'],
+  clk:['실물에는 없는 연습용 부품이에요. 만들 때는 NE555 비안정 회로나 발진기로 바꿔요.','555로 만든 클럭은 전원을 흔들어요. 전원 줄에 0.1µF와 10µF 이상 커패시터를 함께 달아요.'],
+  cap:['전해 커패시터를 거꾸로 꽂으면 부풀거나 터져요. 몸통에 띠가 그려진 쪽, 짧은 다리가 − 예요.','몸통에 적힌 전압(내압)이 전원 전압의 1.5배 이상인 것을 써요.','세라믹 커패시터의 숫자 104는 0.1µF, 103은 0.01µF, 105는 1µF예요.','전원 흔들림을 잡는 0.1µF는 칩의 전원 핀 바로 옆에 짧게 달아야 효과가 있어요.'],
+  seg7:['공통 애노드형과 공통 캐소드형은 겉모습이 같아요. 3V 건전지와 저항으로 한 획을 켜 보거나 멀티미터 다이오드 모드로 확인해요.','획마다 저항을 하나씩 달아요. COM에 저항 하나만 달면 켜진 획 수에 따라 밝기가 달라져요.','COM 핀 두 개(3번·8번)는 안에서 이어져 있어 하나만 이어도 돼요.','핀 자리는 제품마다 다를 수 있어요. 처음 쓰는 표시기는 획을 하나씩 켜서 확인해요.'],
+  psu:['전압을 먼저 맞추고, 전류 한도를 낮게(예: 100mA) 둔 채 회로에 이어요. 합선이 나도 부품이 덜 상해요.','브레드보드의 위쪽·아래쪽 전원 줄은 서로 이어져 있지 않아요. 양쪽을 다 쓰려면 점퍼선으로 이어요.','긴 보드는 전원 줄이 가운데에서 끊긴 것도 있어요. 멀티미터로 확인해요.'],
+  bat:['9V 건전지를 5V 칩에 바로 이으면 칩이 망가져요. 5V 레귤레이터를 거쳐요.','네모난 9V 건전지는 큰 전류를 못 내요. 모터·서보를 돌리면 전압이 뚝 떨어져 칩이 리셋돼요.','+ 와 − 가 닿으면 뜨거워져요. 쓰지 않을 때는 단자를 가려 둬요.'],
+  fg:['논리 칩에 넣을 때는 신호가 0V 아래로 내려가지 않게 오프셋을 올려 0~5V로 맞춰요.','출력 저항(보통 50Ω) 때문에 부하에 따라 화면에 적힌 전압과 실제 전압이 달라요.'],
+  osc:['프로브의 접지 집게는 콘센트 접지와 이어져 있어요. GND가 아닌 곳에 물리면 합선이 나요.','프로브의 ×1·×10 스위치와 화면 설정이 다르면 전압이 10배 틀리게 보여요.'],
+  dmm:['빨간 리드를 전류(A) 단자에 꽂은 채 전압을 재면 합선이 나서 안쪽 퓨즈가 끊겨요.','저항은 회로의 전원을 끄고 재요.','전류는 회로를 끊고 그 사이에 멀티미터를 넣어서 재요.']};
+const WREAL_FAM={
+  LS:['전원은 5V(4.75~5.25V)만 써요. 더 높은 전압을 걸면 칩이 망가져요.','안 쓰는 입력은 비워 두면 HIGH로 읽히지만 잡음에 약해요. 1kΩ을 거쳐 + 에 이어 두면 든든해요.','입력을 LOW로 묶는 풀다운 저항은 1kΩ 이하로 해요. 입력 하나에서 약 0.4mA가 흘러나와서 10kΩ이면 LOW가 안 돼요.'],
+  HC:['전원은 2~6V예요. 3.3V에서도 쓸 수 있어요.','안 쓰는 입력을 비워 두면 값이 제멋대로 바뀌고 칩이 데워져요. 쓰지 않는 게이트의 입력까지 + 나 − 에 이어요.','정전기에 약해요. 만지기 전에 금속에 손을 한 번 대요.'],
+  HCT:['전원은 5V(4.5~5.5V)만 써요.','안 쓰는 입력을 비워 두면 값이 제멋대로 바뀌고 칩이 데워져요. 쓰지 않는 게이트의 입력까지 + 나 − 에 이어요.','정전기에 약해요. 만지기 전에 금속에 손을 한 번 대요.']};
+const WREAL_CNT='버튼을 클럭에 바로 이으면 채터링 때문에 한 번에 여러 번 세요. RC 회로나 555 단안정으로 걸러요.';
+const WREAL_FF=['프리셋·클리어 핀(이름 위에 줄이 있는 핀)은 쓰지 않으면 + 에 이어요. 둘을 함께 LOW로 하면 두 출력이 모두 HIGH가 되어 값을 믿을 수 없어요.','버튼을 클럭에 바로 이으면 채터링 때문에 여러 번 뒤집혀요.'];
+const WREAL_OC=['출력이 HIGH를 스스로 내지 못해요. 출력과 + 사이에 풀업 저항(1kΩ~10kΩ)을 달아야 HIGH가 나와요.'];
+const WREAL_TRI=['한 줄에 출력 여러 개를 이었다면 허용 신호가 겹치지 않게 해요. 두 출력이 함께 켜지면 서로 밀어서 칩이 뜨거워져요.','모든 출력이 끊긴 동안에는 그 줄이 떠 있어요. 풀업이나 풀다운 저항을 하나 달아 둬요.'];
+const WREAL_IC={
+  '90':['R01·R02·R91·R92 네 핀을 − 에 이어야 세요. 비워 두면 0이나 9에 멈춰 있을 수 있어요.','QA(12번)와 CKB(1번)를 이어야 0~9를 세요. 안 이으면 QA만 바뀌어요.','안에서 자리가 차례로 넘어가서(리플) 출력이 아주 잠깐 엉뚱한 값을 거쳐요. 게이트로 특정 숫자를 잡아 리셋할 때 이 짧은 펄스에 속을 수 있어요.',WREAL_CNT],
+  '93':['R01·R02를 − 에 이어야 세요. 비워 두면 0에 멈춰 있을 수 있어요.','QA(12번)와 CKB(1번)를 이어야 0~15를 세요. 안 이으면 QA만 바뀌어요.',WREAL_CNT],
+  '192':['CLR(14번)은 − 에, LOAD̅(11번)는 + 에 이어요. CLR이 HIGH면 계속 0이에요.','올려 셀 때는 DOWN을, 내려 셀 때는 UP을 HIGH로 붙잡아요. 쓰지 않는 쪽이 LOW면 세지 않아요.','자리를 늘릴 때는 CO̅를 다음 칩의 UP에, BO̅를 다음 칩의 DOWN에 이어요.',WREAL_CNT],
+  '161':['CLR̅·LOAD̅·ENP·ENT 네 핀을 + 에 이어야 세요.','CLR̅가 LOW가 되면 클럭을 기다리지 않고 바로 0이 돼요.',WREAL_CNT],
+  '163':['CLR̅·LOAD̅·ENP·ENT 네 핀을 + 에 이어야 세요.','CLR̅를 LOW로 둔 채 클럭이 한 번 올라가야 0이 돼요(74161과 다른 점).',WREAL_CNT],
+  '393':['CLR은 HIGH일 때 0으로 만들어요. − 에 이어야 세요.',WREAL_CNT],
+  '47':['공통 애노드 표시기에만 맞아요. 공통 캐소드 표시기에 이으면 아무것도 안 켜져요.','획마다 330Ω쯤 저항을 하나씩 달아요. 저항 없이 이으면 표시기와 칩에 전류가 너무 많이 흘러요.','LT̅·BI̅·RBI̅는 쓰지 않으면 + 에 이어요. BI̅가 LOW면 전부 꺼져요.','6은 맨 위 획, 9는 맨 아래 획 없이 나와요. 고장이 아니에요.'],
+  '48':['공통 캐소드 표시기에만 맞아요.','획을 켜는 힘이 약해서(안쪽 풀업, 약 2mA) 어둡게 보여요. 더 밝게 하려면 밝은 표시기를 쓰거나 CD4511로 바꿔요.','LT̅·BI̅·RBI̅는 쓰지 않으면 + 에 이어요.','6은 맨 위 획, 9는 맨 아래 획 없이 나와요. 고장이 아니에요.'],
+  '4511':['전원은 3~15V예요. 5V 논리와 함께 쓸 때는 5V로 맞춰요.','공통 캐소드 표시기에만 맞아요. 획마다 330Ω~1kΩ 저항을 하나씩 달아요.','LE는 − 에, LT̅·BI̅는 + 에 이어요. 비워 두면 표시가 멈추거나 깜박여요.','입력 D C B A도 비워 두면 안 돼요. 스위치를 쓸 때는 10kΩ 풀다운을 달아요.','10~15를 넣으면 꺼져요. 6은 맨 위 획, 9는 맨 아래 획 없이 나와요. 고장이 아니에요.','정전기에 약해요. 만지기 전에 금속에 손을 한 번 대요.'],
+  '555':['GND가 1번, VCC가 8번이에요. 74 계열 칩과 전원 핀 자리가 달라요.','전원은 4.5~16V예요. 논리 칩에 신호를 넘길 때는 5V로 써요.','RESET̅(4번)은 + 에 이어요. 비워 두면 잡음에 출력이 멈출 수 있어요.','출력이 바뀔 때 전원에서 큰 전류를 순간적으로 당겨요. VCC와 GND 사이에 0.1µF와 10µF 이상을 함께 달아야 옆의 카운터가 잘못 세지 않아요.','CTRL(5번)에 0.01µF를 GND로 달면 주기가 덜 흔들려요.','시간을 정하는 저항은 1kΩ 이상으로 해요. 너무 작으면 7번 핀에 전류가 많이 흘러 칩이 뜨거워져요.','전해 커패시터는 오차가 커서(±20%쯤) 주기가 계산과 꽤 다를 수 있어요.'],
+  '595':['OE̅(13번)는 − 에, SRCLR̅(10번)는 + 에 이어요.','전원을 켠 직후에는 출력이 정해져 있지 않아요. 값을 먼저 밀어 넣고 RCLK를 올려요.','LED 8개를 다 켜면 칩이 낼 수 있는 전류(모두 합쳐 70mA)를 넘기 쉬워요. LED마다 470Ω 이상을 달아요.'],
+  '164':['CLR̅는 + 에 이어요. 입력 A·B 중 쓰지 않는 쪽도 + 에 이어요(둘 다 HIGH일 때만 1이 들어가요).'],
+  '138':['G1은 + 에, G2A̅·G2B̅는 − 에 이어야 움직여요.','고른 출력이 LOW로 내려가요. LED는 + → 저항 → LED → 출력 순서로 달아요.'],
+  '139':['허용 핀 G̅(1G̅·2G̅)를 − 에 이어야 움직여요.','고른 출력이 LOW로 내려가요. LED는 + → 저항 → LED → 출력 순서로 달아요.'],
+  '283':['C0(올림 입력)는 쓰지 않으면 − 에 이어요. HIGH로 읽히면 답에 1이 더해져요.'],
+  '85':['칩 하나만 쓸 때는 이어 붙이기 입력 중 A=B는 + 에, A<B와 A>B는 − 에 이어요.'],
+  '14':['안 쓰는 입력도 + 나 − 에 이어 둬요. 떠 있는 입력은 출력을 혼자 떨게 만들어요.']};
+for(const [a,b] of [['46','47'],['193','192'],['83','283']])WREAL_IC[a]=WREAL_IC[b];
+for(const n of ['73','74','76','109','112'])WREAL_IC[n]=WREAL_FF;
+for(const n of ['03','05','07','09'])WREAL_IC[n]=WREAL_OC;
+for(const n of ['125','126','240','244'])WREAL_IC[n]=WREAL_TRI;
+const WREAL_DISP=['LED가 여러 개 든 부품이에요. 획(칸)마다 저항을 하나씩 달아요. 공통 핀에 저항 하나만 달면 켜진 수에 따라 밝기가 달라져요.','공통 애노드형(공통 핀을 + 에)과 공통 캐소드형(공통 핀을 − 에)은 겉모습이 같아요. 건전지와 저항으로 한 칸을 켜 보고 확인해요.','핀 자리는 제품마다 다를 수 있어요. 처음 쓰는 부품은 한 칸씩 켜서 확인해요.'];
+const WREAL_COIL='릴레이·모터 같은 코일을 끌 때는 높은 역전압이 생겨요. 코일과 나란히 다이오드를 띠가 + 쪽을 보게 달아요.';
+const WREAL_PX=[
+  [/^q/,['베이스에는 꼭 저항(1kΩ~10kΩ)을 달아요. 저항 없이 출력에 바로 이으면 트랜지스터와 칩이 함께 상해요.','다리 순서(E·B·C)는 형번마다 달라요. 모양이 같아도 규격표로 확인하고 꽂아요.','부하에 다른 전원을 쓸 때는 두 전원의 GND를 서로 이어요.',WREAL_COIL]],
+  [/^m(7000|bs170|npow|ppow)$/,['게이트를 비워 두면 혼자 켜졌다 꺼졌다 해요. 게이트와 소스 사이에 10kΩ~100kΩ 저항을 달아요.','정전기에 약해요. 만지기 전에 금속에 손을 한 번 대요.','로직 레벨이 아닌 MOSFET은 5V나 3.3V 신호로 다 켜지지 않아 뜨거워져요.',WREAL_COIL]],
+  [/^dz/,['제너 다이오드는 거꾸로(띠 쪽이 +) 달아서 써요. 전류를 정하는 저항을 꼭 직렬로 달아요.']],
+  [/^d(4148|4007|4004|5819|914|5711|uf|ge|bat)$/,['몸통의 띠가 있는 쪽이 캐소드(−)예요. 거꾸로 꽂으면 전류가 흐르지 않아요.','코일의 역전압을 막을 때는 띠가 + 쪽을 보게, 코일과 나란히 달아요.']],
+  [/^brdg$/,['교류(~) 핀과 + − 핀을 바꿔 꽂으면 합선이 나요. 몸통의 표시를 확인해요.']],
+  [/^rly[cdl]$/,['칩이나 보드 핀으로는 코일을 바로 켤 수 없어요(수십 mA). 트랜지스터를 거쳐요.',WREAL_COIL,'브레드보드로는 큰 전류나 콘센트 전압(220V)을 다루지 않아요. 접점은 낮은 전압 부하에만 써요.']],
+  [/^arel$/,['브레드보드로는 큰 전류나 콘센트 전압(220V)을 다루지 않아요. 접점은 낮은 전압 부하에만 써요.','릴레이가 붙을 때 전원이 흔들려요. 보드가 리셋되면 릴레이 전원을 따로 주고 GND를 서로 이어요.']],
+  [/^(pot|trim)/,['가운데 다리가 와이퍼예요. 와이퍼를 + 에 이은 채 끝까지 돌리면 − 와 바로 이어져 합선이 날 수 있어요. 직렬로 작은 저항을 하나 둬요.','다리가 굵거나 짧은 것은 브레드보드에 헐겁게 꽂혀요. 끝까지 눌러 꽂고 흔들어 봐요.']],
+  [/^tact/,WREAL_B.btn],
+  [/^(dip[48]|slide[12]|tog)/,WREAL_B.sw],
+  [/^reg317$/,['입력과 출력 가까이에 커패시터(0.1µF, 1µF 이상)를 달아야 출력이 떨지 않아요.','(입력 전압 − 출력 전압) × 전류만큼 열이 나요. 1W를 넘으면 방열판을 달아요.','금속 방열판은 출력(VOUT)과 이어져 있어요. 다른 금속에 닿지 않게 해요.']],
+  [/^oa/,['+ 전원과 − 전원 핀을 바꿔 꽂으면 바로 망가져요.','전원 하나(예: 0V와 5V)로 쓰면 출력이 0V나 전원 전압 끝까지 가지 못하는 칩이 많아요.','쓰지 않는 증폭기는 출력을 − 입력에 잇고 + 입력을 전원의 중간 전압에 묶어 둬요.']],
+  [/^cmp2$/,['출력에 풀업 저항이 없으면 HIGH가 나오지 않아요.','두 입력 전압이 비슷하면 출력이 떨어요. 출력에서 + 입력으로 큰 저항(100kΩ~1MΩ)을 달아 문턱에 폭을 줘요.']],
+  [/^asrv$/,['서보 전원을 보드의 5V 핀에서 끌어 쓰면 움직일 때 전압이 떨어져 보드가 리셋돼요. 전원을 따로 주고 GND를 서로 이어요.','전선 색은 갈색 GND · 빨강 + · 주황 신호예요. 거꾸로 꽂지 않게 확인해요.']],
+  [/^adcm$/,['보드 핀이나 칩 출력으로 바로 돌리면 안 돼요. 트랜지스터나 모터 드라이버를 써요.',WREAL_COIL,'모터 두 단자 사이에 0.1µF 세라믹 커패시터를 달면 잡음이 줄어요.']],
+  [/^[ap]buz$/,['능동 부저와 수동 부저는 겉모습이 비슷해요. 건전지를 대서 삐 소리가 이어지면 능동, 딸깍하고 말면 수동이에요.','능동 부저는 + − 방향이 있어요. 긴 다리가 + 예요.']],
+  [/^dneo8$/,['DIN 앞에 330Ω쯤 저항을, 전원 줄에 큰 커패시터(470µF 이상)를 달면 첫 LED가 상하는 일을 줄여요.','방향이 있어요. 신호는 DIN으로 넣고 DOUT은 다음 막대로 보내요.','밝게 여러 개 켜면 보드의 5V 핀으로는 모자라요. 전원을 따로 주고 GND를 서로 이어요.']],
+  [/^susr$/,['ECHO는 5V로 나와요. 3.3V 보드에는 저항 두 개로 전압을 나눠서 넣어요.']],
+  [/^(sdht|doled|doledv|dlcd16i|sbme|smpu|sbh17)$/,['VCC와 GND 핀 순서가 제품마다 다를 수 있어요. 모듈에 적힌 글자를 보고 이어요.','통신선에는 풀업 저항이 필요해요. 모듈에 이미 달려 있는지 확인해요.']],
+  [/^a(no|mkr)/,['핀 하나에서 쓰는 전류는 20mA 안쪽으로 해요. 모터·릴레이는 트랜지스터로 켜요.','바깥 전원을 함께 쓸 때는 GND를 서로 이어야 신호가 맞아요.','입출력이 3.3V인 보드에는 5V 신호를 바로 넣지 않아요. 보드 설명의 입출력 전압을 확인해요.']]];
+function wikiReal(t,k){let a=[];
+  if(t.startsWith('ic:')){const d=CHIPS[k],m=/^74(LS|HCT|HC)(\d+)$/.exec(d.name);
+    if(d.free)return /^(SEG|MAT|LED-8X8|LED-BAR|BAR|LBAR|LED-RGB|LED-2C3|CBI)/.test(d.name)&&!/SMART/.test(d.name)?WREAL_DISP:a;
+    const sp=WREAL_IC[m?m[2]:d.name.replace(/^[A-Z]+/,'')]||[];
+    if(m||sp.length){a.push('홈(또는 점)이 왼쪽에 오게 놓았을 때 왼쪽 아래가 1번 핀이에요. 거꾸로 꽂으면 전원이 반대로 걸려 칩이 뜨거워져요.');
+      if(m){const v=d.idx[d.vcc],g=d.idx[d.gnd];if(v!==d.pins.length-1||g!==d.pins.length/2-1)a.push(`전원 핀이 모서리에 있지 않아요: ${d.vcc} ${v+1}번, ${d.gnd} ${g+1}번. 다른 칩처럼 모서리에 전원을 이으면 망가져요.`);}
+      a=a.concat(sp);if(m){a=a.concat(WREAL_FAM[m[1]]);
+        if(m[1]==='LS'&&!WREAL_OC.includes(sp[0])&&!/^4[678]$/.test(m[2]))a.push('출력이 HIGH로 미는 힘은 약해요(약 0.4mA). LED는 + → 저항 → LED → 출력 순서로 달아 LOW일 때 켜면 밝아요(8mA까지).');
+        if(m[1]!=='LS')a.push('LED를 켤 때는 330Ω~1kΩ 저항을 달아요. 출력 하나에 오래 흘려도 되는 전류는 수 mA예요.');}
+      if(m)a.push('칩마다 전원 핀 가까이에 0.1µF 커패시터를 달아요. 없으면 다른 칩이 움직일 때 생기는 잡음에 잘못 움직여요.');}}
+  else if(t.startsWith('px:')){for(const [re,x] of WREAL_PX)if(re.test(k)){a=x;break;}}
+  else if(WIKIARD[k])a=WREAL_PX[WREAL_PX.length-1][1];
+  else a=WREAL_B[k]||WREAL_B[k.replace(/\d.*$/,'')]||[];
+  return[...new Set(a)];}
 let WIKI=null,wikiCur=null;
 function wikiBuild(){if(WIKI)return WIKI;const seen=new Set(),groups=[];
   const cats=PTREE.map(n=>({k:n.k,label:n.label,ico:n.ico||(n.items&&n.items[0]&&n.items[0].ico)||ICO.ic,n:0}));
@@ -6153,6 +6234,7 @@ function wikiDoc(t){const f=wikiItem(t);if(!f)return'';const {it,g}=f,k=wikiKey(
   else{const B=WIKIBASIC[k]||WIKIBASIC[t];h+=head(it.t[1],it.t[2]);
     if(B){h+=`<p>${esc(B[1])}</p>`+(B[2]?`<p class="desc">${esc(B[2])}</p>`:'');}else h+=`<p>${esc(it.t[2]||'')}</p>`;
     if(t!==k)h+=`<p class="desc">이 항목은 ${esc((WIKIBASIC[k]||[TNAME[k]||k])[0])}의 한 종류예요: ${esc(it.t[1])}${it.t[2]?' — '+esc(it.t[2]):''}.</p>`;}
+  const real=wikiReal(t,k);if(real.length)h+=`<h3>실물 주의</h3><ul class="wreal">${real.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   const ex=wikiExamples(t);
   if(ex)h+=`<h3>이 부품을 쓰는 예제${ex.length?` (${ex.length})`:''}</h3>`+(ex.length?`<div class="wex">${ex.map(e=>`<button class="btn" data-wex="${esc(e.k)}" title="이 예제를 불러와요">${esc(e.nm)}</button>`).join('')}</div>`:'<p class="desc">아직 이 부품을 쓰는 예제가 없어요.</p>');
   h+=`<div class="wact"><button class="btn pri" data-wput="${esc(t)}">보드에 놓기</button></div>`;
@@ -7522,7 +7604,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-18 · cnt555 방향 버튼 RC 걸러내기 · 버튼→클럭 직결(채터링) 정보 안내 · 예제의 안 쓰는 74HC 입력을 전원 줄에 이음';
+const APP_VER='2026-12-18 · 부품 백과 [실물 주의] 칸 · 회로도→브레드보드가 붐비는 줄도 이음(⑯ 트랜지스터 카운터) · cnt555 방향 버튼 RC 걸러내기';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -10499,6 +10581,7 @@ Claude에 바로 연결됐어요 (지금 보는 Claude 계정 · 키 필요 없�
 부품마다 설명·핀 배치·쓰이는 예제를 모아 둔 부품 백과를 열어요	Open the parts encyclopedia: description, pinout and examples for every part	部品ごとの説明・ピン配置・使用例をまとめた部品百科を開きます	打开元件百科：每个元件的说明、引脚图和使用示例	Abre la enciclopedia: descripción, patillaje y ejemplos de cada pieza	Открыть энциклопедию: описание, цоколёвка и примеры для каждой детали	Відкрити енциклопедію: опис, цоколівка та приклади для кожної деталі	Bauteil-Lexikon öffnen: Beschreibung, Pinbelegung und Beispiele	Ouvrir l’encyclopédie : description, brochage et exemples de chaque composant
 ‹ 목록	‹ List	‹ 一覧	‹ 列表	‹ Lista	‹ Список	‹ Список	‹ Liste	‹ Liste
 보드에 놓기	Place on board	ボードに置く	放到面包板	Colocar en la placa	Поставить на плату	Поставити на плату	Aufs Board setzen	Placer sur la plaque
+실물 주의	Real-build cautions	実物での注意	实物注意事项	Precauciones al montarlo	На что обратить внимание в железе	На що зважати в залізі	Hinweise für den echten Aufbau	Précautions pour le montage réel
 기본 정보	Basics	基本情報	基本信息	Datos básicos	Основное	Основне	Grunddaten	Infos de base
 핀 배치도 (위에서 본 모습)	Pinout (top view)	ピン配置 (上から見た図)	引脚图 (俯视)	Patillaje (vista superior)	Цоколёвка (вид сверху)	Цоколівка (вид зверху)	Pinbelegung (Draufsicht)	Brochage (vue de dessus)
 핀 역할	Pin roles	ピンの役割	引脚功能	Función de cada patilla	Назначение выводов	Призначення виводів	Pinfunktionen	Rôle des broches
