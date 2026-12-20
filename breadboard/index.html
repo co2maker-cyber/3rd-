@@ -7454,7 +7454,7 @@ function autoLayout(spec){const report={placed:0,wires:0,fail:[],auto:[],boards:
     if(nodes.length<2)continue;const color=SIGC[ci++%SIGC.length];
     nodes.sort((x,y)=>x.b-y.b||x.c-y.c||(x.top?0:1)-(y.top?0:1));
     // 나무 모양으로 잇기: 다음 줄을, 이미 이어진 줄 가운데 빈 구멍이 남은 가장 가까운 줄에 잇는다(한 줄로 늘어 잇다가 붐비는 줄에서 구멍이 모자라지 않게)
-    const RW=t=>t?['b','c','d','a']:['i','h','g','j'],dist=(x,y)=>(x.b!==y.b?1000:0)+Math.abs(x.c-y.c)+(x.top!==y.top?3:0),done=[nodes[0]];let lost=false;
+    const RW=t=>t?['b','c','d','a','e']:['i','h','g','j','f'],dist=(x,y)=>(x.b!==y.b?1000:0)+Math.abs(x.c-y.c)+(x.top!==y.top?3:0),done=[nodes[0]];let lost=false;
     for(const B of nodes.slice(1)){const hb=freeIn(B,RW(B.top));if(!hb){lost=true;continue;}
       const A=done.filter(x=>freeIn(x,RW(x.top))).sort((x,y)=>dist(x,B)-dist(y,B))[0];if(!A){lost=true;continue;}
       const ha=freeIn(A,RW(A.top));addWire(ha,hb,color);done.push(B);}
