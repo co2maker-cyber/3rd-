@@ -21,7 +21,7 @@
 
 ## 다음 할 일
 1. [목표 1] (A3 답 받으면) dff 버튼에 RC + 74HC14 슈미트 → 점검 표 dff를 "고침"으로 → 네 목표 모두 완료
-0. **먼저**: 아래 '⚠ push 막힘' 확인 — 아티팩트의 autopilot-pending.patch를 받아 적용(12-20 판: 커밋 3개)
+0. **먼저**: 아래 '⚠ push 막힘' 확인 — 아티팩트의 autopilot-pending.patch를 받아 적용(origin 94eb593 뒤 모든 커밋, 12-21 판: 5개)
 2. (답 없는 동안 안전한 일) 부품 백과 '실물 주의' 없는 부품 44개(연습용 게이트 7·특수 모듈 bconv 등·LED 드라이버 IC류) 보강, 문장 번역(지금은 제목만 9개 언어)
 
 ## 승인 대기 (아직 반영 안 됨)
@@ -73,6 +73,7 @@
 | 그 밖의 예제 | OK | 7세그 저항·74LS 풀다운 경고 없음(예제 58개 검사) |
 
 ## 기록
+- 2026-12-21 07:45 [9회차, 예약 실행·새 세션] push 여전히 403(git·gh, add_repo 도구 없음). hourly-autopilot 플러그인도 이 환경에 없음. 처음엔 patch를 못 보고 실물 주의를 또 만들었다가 버리고 patch 적용(index.html = 미리보기와 같음 확인). 시험 wiki·sch-to-board(trcnt 포함)·lang·license·all-parts·sch-flow·sweep-roundtrip·search-sch·import-layout·wire-tidy·trcnt PASS. 새 일은 안 함(push 막힌 채 쌓이지 않게). 사용자에게 알림
 - 2026-12-21 04:45 [8회차, 예약 실행·새 세션] push 여전히 403(git·gh 모두). 처음엔 patch를 못 보고 목표 3·4를 따로 다시 했다가, 아티팩트의 autopilot-pending.patch를 찾아 그것을 적용하고 내 중복 작업은 버림(앞으로 새 세션은 '⚠ push 막힘'을 꼭 먼저 볼 것). 그 위에서: 부품 백과 실물 주의 보강 — 센서(조도·NTC·FSR·LM35형·홀·가스·사운드·토양·PIR·적외선·조이스틱·기울기·리드)·스위치(인코더·키패드·로터리 DIP·로커·셀렉터)·코일·수정·JFET·SSR·솔레노이드·퓨즈·LCD 등 52개, 없는 부품 96 → 44. wiki·wiki-real·lang·license·all-parts PASS. 미리보기를 git 판으로 맞춤(dff A3 빠짐), patch 다시 올림
 - 2026-12-20 01:45 [7회차, 예약 실행] push 여전히 403. patch 적용 후 이어 감: 미리보기에만 있던 autoLayout 나무 잇기를 git에 넣음(dff A3 변경은 승인 기록 없어 뺌), 시험 tests/ui/wiki-real.js 추가. 전체 시험 74개 4묶음(dff 바뀐 판으로): 정상 비PASS 말고 PASS, trcnt는 병렬 때만 FAIL·단독 PASS. git 판으로 sch-to-board·import-layout·btn-clk·wiki·wiki-real·trcnt PASS. 인수인계 HANDOFF-3rd-.md(12-18) → handoff-archive/ 이미 옮겨짐
 - 2026-12-18 16:45 [6회차, 예약 실행·새 세션] 인수인계 읽고 handoff-archive/로 옮김. Q5 대기라 안전 모드(예제 회로는 안 바꿈). 목표 3 완료(autoLayout e·f 구멍). trcnt.js는 이 환경이 느려 22초 안에 12번을 못 세서 FAIL(바꾸기 전 코드도 같음) → 45초까지 기다리게 고침. 전체 시험 74개 PASS(정상 비PASS 제외, inst-pop·my-examples는 동시 실행 때만 넘어짐). push가 403으로 막혀 있음을 발견 — 아티팩트에 13:44 세션이 남긴 patch(목표 4)가 있어 그 위에 합침(같은 일을 따로 다시 만든 것은 버림). autopilot-tick 스킬은 이 세션에 없어서 이 파일 규칙대로 진행
