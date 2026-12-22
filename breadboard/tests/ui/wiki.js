@@ -62,5 +62,16 @@ await p.fill('#wikiQ','74LS47');await p.waitForTimeout(150);let v1=await vis();a
 await p.click('#wikiDoc [data-wback]');await p.waitForTimeout(100);let v3=await vis();
 T('폰: 목록 → 문서 → ‹ 목록',v1.l&&!v1.d&&!v2.l&&v2.d&&v3.l&&!v3.d&&v2.sw<=390,JSON.stringify([v1,v2,v3]));
 await p.click('[data-wt="ic:74LS47"]');await p.waitForTimeout(150);await p.screenshot({path:require('path').join(process.env.SHOT_DIR||'/tmp','wiki-phone.png')});
+// 실물 주의 칸: 기본 부품·많이 쓰는 칩·센서 등에 있음
+r=await p.evaluate(()=>{const ts=wikiBuild().groups.flatMap(g=>g.items.map(i=>i.t[0])),need=ts.filter(t=>/^ic:(74|NE555|CD4511)/.test(t)||(!/^(ic|px|gate):/.test(t)&&WIKIBASIC[wikiKey(t)]&&!/^spa/.test(t)));
+  const no=need.filter(t=>!wikiDoc(t).includes('class="wreal"')),px=['q3904','qbc547','m7000','rlyc','pot9','trim6','reg317','d4148','asrv','slm35','enc'].filter(k=>!wikiReal('px:'+k,k).length);
+  const untr=Object.values(WIKIBASIC).flatMap(v=>v.slice(1)).filter(x=>!I18N.get(x.replace(/\s+/g,' ').trim()));
+  const h=k=>wikiReal('ic:'+k,k).join(' ');return{n:need.length,no,px,untr,odd:[/모서리/.test(h('74LS90')),/모서리/.test(h('74LS192'))],fam:[/1kΩ 이하/.test(h('74LS00')),/1kΩ 이하/.test(h('74HC00'))]};});
+T('실물 주의: 기본 부품·74 계열·NE555·CD4511·트랜지스터·센서 등에 모두 있음',r.n>100&&!r.no.length&&!r.px.length&&r.odd[0]&&!r.odd[1]&&r.fam[0]&&!r.fam[1],JSON.stringify(r));
+T('기본 부품 설명 문장마다 번역',!r.untr.length,JSON.stringify(r.untr.slice(0,3)));
+await p.setViewportSize({width:1300,height:850});await p.evaluate(()=>openWiki('ic:74LS90'));await p.waitForTimeout(400);await p.screenshot({path:require('path').join(process.env.SHOT_DIR||'/tmp','wiki-real.png')});
+await p.selectOption('#langSel','en');await p.evaluate(()=>openWiki('led'));await p.waitForTimeout(300);
+r=await p.evaluate(()=>({t:[...$('wikiDoc').querySelectorAll('h3')].map(e=>e.textContent).join(),p:$('wikiDoc').querySelector('p').textContent}));T('영어로 바꾸면 기본 설명·실물 주의 제목도 영어',/Real-build/.test(r.t)&&/^A diode/.test(r.p),r.t+' '+r.p.slice(0,60));
+await p.selectOption('#langSel','ko');
 for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
 console.log(out.every(x=>x[1])&&!errs.length?'wiki PASS':'wiki FAIL');await b.close();})();

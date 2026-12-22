@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:850}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+require('path').join(__dirname,'../../index.html'));await p.waitForTimeout(800);
-// trcnt(트랜지스터 101개, 신호 줄 수십 개)도 함께 본다 — 붐비는 줄은 가운데 구멍(e·f)까지 써서 잇는다
+// trcnt(트랜지스터 101개, 신호 줄 수십 개)도 함께 본다 — 붐비는 줄은 빈 줄(갈림 줄)을 더 써서 잇는다
 const keys=await p.evaluate(()=>Object.keys(EXAMPLES).filter(k=>!BIG_EX.has(k)));let bad=0;
 for(const k of keys){await p.evaluate(k=>{const ex=EXAMPLES[k]();S.power=true;loadComps(Array.isArray(ex)?ex:ex.comps,false,Array.isArray(ex)?null:ex.boards);orthoWires();commit(true);setVM('sch');},k);await p.waitForTimeout(150);
   const r=await p.evaluate(k=>{const t0=performance.now();const spec=schToSpec();schToBoard();const ms=Math.round(performance.now()-t0);

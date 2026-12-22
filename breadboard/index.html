@@ -246,7 +246,8 @@ select.ex{height:30px;align-self:center;border:1px solid var(--line);background:
 .wdoc{overflow:auto;padding:16px 20px 28px;min-width:0}.wdoc h2{margin:0 0 2px;font-size:20px}.wdoc h3{margin:18px 0 6px;font-size:14px}
 .wdoc .whead{display:flex;gap:14px;align-items:center;margin-bottom:8px}.wdoc .wico{flex:none;width:84px;height:64px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px}.wdoc .wico svg{width:72px;height:54px}
 .wdoc .wpath{font-size:12px;color:var(--muted)}.wdoc p{line-height:1.6;margin:6px 0}.wdoc table{border-collapse:collapse;font-size:12.5px;width:100%;max-width:560px}.wdoc td,.wdoc th{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
-.wdoc .wfacts td:first-child{color:var(--muted);white-space:nowrap;width:110px}.wdoc .wex{display:flex;flex-wrap:wrap;gap:6px}.wdoc .wex button{font-size:12px}.wdoc .wact{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}.wdoc .wreal{margin:0;padding:8px 12px 8px 28px;border-left:3px solid var(--warn);background:var(--sunk);border-radius:4px}.wdoc .wreal li{margin:3px 0;line-height:1.5}
+.wdoc .wfacts td:first-child{color:var(--muted);white-space:nowrap;width:110px}.wdoc .wex{display:flex;flex-wrap:wrap;gap:6px}.wdoc .wex button{font-size:12px}.wdoc .wact{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.wdoc .wreal{margin:0;padding:8px 12px 8px 28px;border-left:3px solid var(--warn);background:var(--sunk);border-radius:4px}.wdoc .wreal li{margin:3px 0;line-height:1.5}
 .wdoc .wback{display:none}
 @media (max-width:720px){.wwrap{grid-template-columns:minmax(0,1fr)}.wlist{border-right:0}.wdoc{display:none}.wwrap.show .wlist{display:none}.wwrap.show .wdoc{display:block}.wbox:has(.wwrap.show) .wcats{display:none}.wdoc .wback{display:inline-block;margin-bottom:8px}.wbox .mhead{flex-wrap:wrap}.wbox .mhead .search{order:3;flex:1 0 100%!important;max-width:none!important}}
 .pbox .mhead b{flex:none;white-space:nowrap}.pbox .mhead .btn{flex:none;white-space:nowrap;margin-left:auto}.pbox .mhead .search{min-width:0}
@@ -6114,7 +6115,6 @@ const WIKIBASIC={
   osc:['오실로스코프','전압이 시간에 따라 어떻게 바뀌는지 화면에 그려 줘요. 클럭·펄스·아날로그 신호의 모양과 주기를 볼 때 써요. 프로브 접지 집게를 회로의 GND에 꼭 이어요.'],
   spa:['스펙트럼 분석기','신호 속에 어떤 주파수가 얼마나 들어 있는지 보여 줘요. 오실로스코프가 시간 축이라면 이것은 주파수 축이에요.'],
   dmm:['멀티미터','전압(V)·전류(A)·저항(Ω)을 재는 계측기예요. 전압은 재려는 두 점에 나란히, 전류는 회로를 끊고 그 사이에 이어서 재요.']};
-const WIKIARD={auno3:1,aunor4m:1,aunor4w:1,aleo:1,amega:1,adue:1,agiga:1};
 /* 부품 백과 '실물 주의': 실물로 만들 때 자주 하는 실수. 기본 부품(WREAL_B) · 칩 계열(74LS·74HC·74HCT) · 칩 번호(WREAL_IC, 74LS90 → '90') · px 부품(WREAL_PX, 종류 이름 정규식) */
 const WREAL_B={
   res:['색 띠는 빨강·주황·갈색을 헷갈리기 쉬워요. 꽂기 전에 멀티미터로 한 번 재 보면 확실해요.','두 다리를 브레드보드의 같은 줄(이어진 5칸)에 꽂으면 저항이 없는 것과 같아요. 서로 다른 줄에 걸쳐 꽂아요.','1/4W 저항에 5V를 걸 때 100Ω보다 작으면 뜨거워져요(열 = 전압 × 전압 ÷ 저항).'],
@@ -6222,6 +6222,7 @@ function wikiReal(t,k){let a=[];
   else if(WIKIARD[k])a=WREAL_PX[WREAL_PX.length-1][1];
   else a=WREAL_B[k]||WREAL_B[k.replace(/\d.*$/,'')]||[];
   return[...new Set(a)];}
+const WIKIARD={auno3:1,aunor4m:1,aunor4w:1,aleo:1,amega:1,adue:1,agiga:1};
 let WIKI=null,wikiCur=null;
 function wikiBuild(){if(WIKI)return WIKI;const seen=new Set(),groups=[];
   const cats=PTREE.map(n=>({k:n.k,label:n.label,ico:n.ico||(n.items&&n.items[0]&&n.items[0].ico)||ICO.ic,n:0}));
@@ -7461,8 +7462,13 @@ function specToText(sp){const L=['# 부품'];
       · 이미 자리가 있는 연결이면: 그 줄의 빈 구멍에 꽂고, 다른 쪽은 가까운 빈 줄(2~6칸 옆)로 눕혀 꽂는다
       · 몸통 아래 구멍은 비워 둔다(다른 핀·전선이 쓰지 않게)
       그래도 못 놓으면 예전처럼 빈 열에 홈을 걸쳐 꽂는다
-   ③ 같은 연결끼리 남은 줄을 전선으로 잇고, VCC/GND 연결은 레일로 잇는다 (길·색은 배치 뒤 전선 정리 규칙으로) */
-function autoLayout(spec){const report={placed:0,wires:0,fail:[],auto:[],boards:0};
+   ③ 같은 연결끼리 남은 줄을 전선으로 잇고, VCC/GND 연결은 레일로 잇는다 (길·색은 배치 뒤 전선 정리 규칙으로)
+      · 이어진 줄이 모두 꽉 차면 가까운 빈 줄을 갈림 줄로 하나 더 쓴다
+   구멍이 모자라 못 이은 곳이 있으면, 줄마다 전선 꽂을 구멍을 하나씩 남기는 방식(keep)으로 다시 놓아 보고 더 나은 쪽을 쓴다 */
+function autoLayout(spec){const a=autoLayoutTry(spec,false);if(!a.report.lost)return a;
+  const b=autoLayoutTry(spec,true);if(b.report.lost<a.report.lost)return b;
+  S.boards=a.boards;buildHoles();return a;}
+function autoLayoutTry(spec,keep){const report={placed:0,wires:0,fail:[],auto:[],boards:0,lost:0};
   const BIG=x=>x.t==='ic'||x.t==='seg7'||x.t==='gate'||x.t==='px'||x.t==='led3';
   const items=[...spec.parts].sort((a,b)=>{const o=x=>x.t==='ic'?0:x.t==='seg7'?1:x.t==='gate'?2:x.t==='clk'?4:3;return o(a)-o(b);});
   const width=it=>it.t==='ic'?CHIPS[it.chip].pins.length/2+3:it.t==='seg7'?8:it.t==='gate'?7:it.t==='led3'?4:it.t==='px'?(PX[it.kind].lay==='dip'?Math.max(...PX[it.kind].cols)+4:Math.max(...PX[it.kind].dc)+3):2;   // 모듈 몸통은 다리보다 넓어 한 칸 더 띄운다
@@ -7504,11 +7510,14 @@ function autoLayout(spec){const report={placed:0,wires:0,fail:[],auto:[],boards:
   const free=(bb,top,c)=>c>=1&&c<=COLS&&!own.has(skey(bb,top,c));
   const hole=(bb,r,c)=>pref(bb)+r+c,ok=id=>HOLES.has(id)&&!used.has(id);
   const ROWS_H={T:['c','b','d'],B:['h','i','g']};   // 눕혀 꽂을 줄(레일 쪽 a·j는 세워 꽂기·전선용으로 남긴다)
+  // 줄에 남은 전선용 구멍 수, 그리고 keep일 때 이 구멍들을 써도 주인 있는 줄마다 전선 꽂을 구멍이 하나는 남는지
+  const RW=t=>t?['b','c','d','a']:['i','h','g','j'],nFree=(st,not)=>RW(st.top).filter(r=>{const h=hole(st.b,r,st.c);return ok(h)&&!(not&&not.includes(h));}).length;
+  const room=ids=>!keep||ids.every(id=>{const st=stripOf(id),n=own.get(st.key);return n==null||(typeof n==='string'&&n[0]==='x')||nFree(st,ids)>0;});
   // 줄 st에서 레일로 세워 꽂기: [줄 구멍, 레일 구멍]
-  const toRail=(st,sign)=>{const r=st.top?(sign==='+'?'tp':'tn'):(sign==='+'?'bp':'bn'),a=hole(st.b,st.top?'a':'j',st.c),rh=hole(st.b,r,st.c);return ok(a)&&ok(rh)?[a,rh]:null;};
+  const toRail=(st,sign)=>{const r=st.top?(sign==='+'?'tp':'tn'):(sign==='+'?'bp':'bn'),a=hole(st.b,st.top?'a':'j',st.c),rh=hole(st.b,r,st.c);return ok(a)&&ok(rh)&&room([a])?[a,rh]:null;};
   // 같은 반쪽의 두 줄 사이에 눕혀 꽂기(사이 구멍은 비어 있어야 하고, 꽂은 뒤 막는다)
   const flat=(s1,s2)=>{if(s1.b!==s2.b||s1.top!==s2.top||s1.c===s2.c)return null;const lo=Math.min(s1.c,s2.c),hi=Math.max(s1.c,s2.c);
-    for(const r of ROWS_H[s1.top?'T':'B']){let good=true;for(let c=lo;c<=hi&&good;c++)if(!ok(hole(s1.b,r,c)))good=false;if(good)return{p1:hole(s1.b,r,s1.c),p2:hole(s2.b,r,s2.c),cover:Array.from({length:hi-lo-1},(_,i)=>hole(s1.b,r,lo+1+i))};}
+    for(const r of ROWS_H[s1.top?'T':'B']){let good=true;for(let c=lo;c<=hi&&good;c++)if(!ok(hole(s1.b,r,c)))good=false;if(good&&room(Array.from({length:hi-lo+1},(_,i)=>hole(s1.b,r,lo+i))))return{p1:hole(s1.b,r,s1.c),p2:hole(s2.b,r,s2.c),cover:Array.from({length:hi-lo-1},(_,i)=>hole(s1.b,r,lo+1+i))};}
     return null;};
   // st 옆(2~6칸)의 빈 줄 중 눕혀 꽂을 수 있는 곳. 레일 구멍이 있는 열을 먼저(나중에 레일로 세워 꽂기 쉽게)
   const nearFree=(st,needRail)=>{const c=[];for(let d=2;d<=6;d++)for(const s of [1,-1]){const cc=st.c+s*d;if(free(st.b,st.top,cc))c.push({b:st.b,top:st.top,c:cc,score:d+(railHas(cc)?0:needRail?20:3)});}
@@ -7520,7 +7529,7 @@ function autoLayout(spec){const report={placed:0,wires:0,fail:[],auto:[],boards:
   const netsOf=it=>{const n=it.t==='clk'?1:2;return Array.from({length:n},(_,k)=>pinNet.get(it.ref+'#'+k));};
   const tryPlace=(it,alloc)=>{const nn=netsOf(it);
     if(it.t==='clk'){const n=nn[0];const ss=n!=null&&typeof n==='number'?netStrips.get(n)||[]:[];
-      for(const st of ss){const h=[...(st.top?['a','b','c','d']:['j','i','h','g'])].map(r=>hole(st.b,r,st.c)).find(ok);if(h){add(it,smallComp(it,[h]));return true;}}
+      for(const st of ss){const h=[...(st.top?['a','b','c','d']:['j','i','h','g'])].map(r=>hole(st.b,r,st.c)).find(h=>ok(h)&&room([h]));if(h){add(it,smallComp(it,[h]));return true;}}
       if(alloc){const st=anyFree(false);if(st){const h=hole(st.b,'j',st.c);if(ok(h)){claim(st,n);add(it,smallComp(it,[h]));return true;}}}return false;}
     const [n0,n1]=nn,s0=n0==='+'||n0==='-'?n0:null,s1=n1==='+'||n1==='-'?n1:null;
     const strips=n=>n!=null&&typeof n==='number'?netStrips.get(n)||[]:[];
@@ -7548,6 +7557,10 @@ function autoLayout(spec){const report={placed:0,wires:0,fail:[],auto:[],boards:
   const freeIn=(st,pref_)=>{for(const r of pref_){const id=pref(st.b)+r+st.c;if(HOLES.has(id)&&!used.has(id))return id;}return null;};
   const SIGC=['#E8B820','#E57A1F','#2E9E5B','#2F6FDB','#8B5CD6','#E9ECEF'];let ci=0;
   const addWire=(a,bh,color)=>{comps.push({t:'wire',pins:[a,bh],color,id:nid++});used.add(a);used.add(bh);report.wires++;};
+  // 갈림 줄: A에서 가장 가까운 빈 줄(전선 구멍 4개가 다 빈 곳). 없으면 보드를 한 장 더 붙인다
+  const hubNear=A=>{let best=null,bd=1e9;for(const B of boards)for(let c=1;c<=COLS;c++)for(const top of [true,false]){if(!free(B.id,top,c))continue;const t={b:B.id,top,c};if(nFree(t)<4)continue;
+      const d=Math.abs(B.id-A.b)*1000+Math.abs(c-A.c)+(top!==A.top?3:0);if(d<bd){bd=d;best=t;}}
+    if(best)return best;b=boards.length+1;boards.push({id:b,type:'full',x:0,y:(b-1)*450});S.boards=boards;buildHoles();return{b,top:true,c:3};};
   for(const n of nets){const sign=signOf(n);
     const nodes=[],seen=new Set();
     for(const p of n.pins){const c=byRef.get(p.ref);if(!c){report.fail.push(`${p.ref}.${p.pin}: 부품 목록에 ${p.ref}가 없어요`);continue;}
@@ -7557,19 +7570,19 @@ function autoLayout(spec){const report={placed:0,wires:0,fail:[],auto:[],boards:
     if(sign){for(const st of nodes){const hole_=freeIn(st,st.top?['a','b','c','d']:['j','i','h','g']);
         const rr=st.top?(sign==='+'?'tp':'tn'):(sign==='+'?'bp':'bn');let rh=null;
         for(let d=0;d<COLS&&!rh;d++)for(const cc of [st.c-d,st.c+d]){const id=pref(st.b)+rr+cc;if(HOLES.has(id)&&!used.has(id)){rh=id;break;}}
-        if(!hole_||!rh){report.fail.push(`${n.name}: ${st.c}열에 빈 구멍이 없어 전원을 잇지 못했어요`);continue;}
+        if(!hole_||!rh){report.fail.push(`${n.name}: ${st.c}열에 빈 구멍이 없어 전원을 잇지 못했어요`);report.lost++;continue;}
         addWire(hole_,rh,sign==='+'?'#D93A3A':'#24282D');}continue;}
     if(nodes.length<2)continue;const color=SIGC[ci++%SIGC.length];
     nodes.sort((x,y)=>x.b-y.b||x.c-y.c||(x.top?0:1)-(y.top?0:1));
     // 나무 모양으로 잇기: 다음 줄을, 이미 이어진 줄 가운데 빈 구멍이 남은 가장 가까운 줄에 잇는다(한 줄로 늘어 잇다가 붐비는 줄에서 구멍이 모자라지 않게)
-    // 구멍이 하나만 남은 줄은 되도록 끝(잎)으로 쓰고, 여러 개 남은 줄을 가운데(줄기)로 삼는다. 시작 줄도 구멍이 가장 많은 줄. 가운데 쪽 e·f 구멍도 마지막에 쓴다
-    const RW=t=>t?['b','c','d','a','e']:['i','h','g','j','f'],dist=(x,y)=>(x.b!==y.b?1000:0)+Math.abs(x.c-y.c)+(x.top!==y.top?3:0);
-    const room=x=>RW(x.top).filter(r=>{const id=pref(x.b)+r+x.c;return HOLES.has(id)&&!used.has(id);}).length;
-    const start=nodes.reduce((m,x)=>room(x)>room(m)?x:m,nodes[0]),done=[start],todo=nodes.filter(x=>x!==start);let lost=false;
-    while(todo.length){let best=null;
-      for(const B of todo){if(!room(B))continue;for(const A of done){const ra=room(A);if(!ra)continue;const sc=dist(A,B)+(ra<2?40:0);if(!best||sc<best.sc)best={A,B,sc};}}
-      if(!best){lost=true;break;}
-      todo.splice(todo.indexOf(best.B),1);addWire(freeIn(best.A,RW(best.A.top)),freeIn(best.B,RW(best.B.top)),color);done.push(best.B);}
+    const dist=(x,y)=>(x.b!==y.b?1000:0)+Math.abs(x.c-y.c)+(x.top!==y.top?3:0),done=[nodes[0]];let lost=false;
+    const near=B=>done.filter(x=>nFree(x)).sort((x,y)=>dist(x,B)-dist(y,B))[0];
+    const rest=nodes.slice(1).filter(B=>nFree(B)||!(lost=true));
+    rest.forEach((B,i)=>{let A=near(B);if(!A){lost=true;return;}
+      // B를 이으면 빈 구멍이 하나도 안 남는데 이을 줄이 더 있으면, 먼저 빈 줄(갈림 줄)을 붙인다
+      if(i<rest.length-1&&done.reduce((t,x)=>t+nFree(x),0)+nFree(B)<=2){const H=hubNear(A);claim(H,nets.indexOf(n));addWire(freeIn(A,RW(A.top)),freeIn(H,RW(H.top)),color);done.push(H);A=near(B);}
+      addWire(freeIn(A,RW(A.top)),freeIn(B,RW(B.top)),color);done.push(B);});
+    if(lost)report.lost++;
     if(lost)report.fail.push(`${n.name||'연결'}: 빈 구멍이 모자라 일부 전선을 잇지 못했어요`);}
   report.boards=boards.length;return{comps,boards,report,byRef};}
 /* ───────── AI 회로 · 파일 만들기 안내서 ───────── */
@@ -7634,7 +7647,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-21 · 부품 백과 [실물 주의] 칸(센서·스위치·코일 등 보강) · 회로도→브레드보드가 붐비는 줄도 이음(⑯ 트랜지스터 카운터) · cnt555 방향 버튼 RC 걸러내기';
+const APP_VER='2026-12-22 · 회로도→브레드보드: 붐비는 줄은 갈림 줄로 이음(⑯ 트랜지스터 카운터) · 부품 백과 [실물 주의] 칸(센서·스위치·코일 등) · 기본 부품 설명 영어';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -10539,7 +10552,28 @@ const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':'
    새로 그려지는 창·목록은 MutationObserver로 바로 바꾼다. 브레드보드 그림(#bb)과 자세한 사용법(.help)·안내서 문서는 그대로(한국어).
    표에 번역이 하나만 있으면(영어) 다른 언어도 영어를 쓴다 */
 const LANGS=[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文'],['es','Español'],['ru','Русский'],['uk','Українська'],['de','Deutsch'],['fr','Français']],LIDX={en:0,ja:1,zh:2,es:3,ru:4,uk:5,de:6,fr:7};
-const I18N_SRC=`배 느리게	× slower	倍遅く	倍慢	× más lento	× медленнее	× повільніше	× langsamer	× plus lent
+const I18N_SRC=`실물 주의	Real-build cautions	実物での注意	实物注意事项	Precauciones al montarlo	На что обратить внимание в железе	На що зважати в залізі	Hinweise für den echten Aufbau	Précautions pour le montage réel
+전류가 흐르기 어렵게 만드는 부품이에요. 옴의 법칙 V = I × R로 전류를 정해요. LED 앞에 두어 전류를 줄이거나(5V에서 330Ω이면 약 9mA), 입력 핀을 풀업·풀다운으로 HIGH·LOW에 묶을 때 써요. 방향이 없어서 어느 쪽으로 꽂아도 돼요.	A part that makes it harder for current to flow. Ohm’s law, V = I × R, sets the current. Use it in front of an LED to limit current (330Ω at 5V gives about 9mA), or to pull an input pin HIGH or LOW. It has no direction, so either way round works.
+색 띠로 값을 읽어요: 앞 두(정밀형은 세) 띠가 숫자, 다음 띠가 곱할 10의 거듭제곱, 마지막 띠가 오차예요. 전력(1/8W·1/4W…)이 클수록 몸통이 커져요.	Read the value from the colour bands: the first two (three on precision types) are digits, the next is the power of ten to multiply by, and the last is the tolerance. A higher power rating (1/8W, 1/4W…) means a bigger body.
+한쪽으로만 전류가 흐르면서 빛을 내는 다이오드예요. 긴 다리가 애노드(+), 짧은 다리와 몸통의 평평한 쪽이 캐소드(−)예요. 켜지려면 색마다 정해진 전압(빨강 약 1.8~2V, 파랑·흰색 약 3V)이 필요하고, 저항 없이 전원에 바로 이으면 전류가 너무 많이 흘러 망가져요.	A diode that gives off light while current flows in one direction. The long lead is the anode (+); the short lead and the flat side of the body are the cathode (−). Each colour needs a certain voltage to light (red about 1.8 to 2V, blue and white about 3V). Connected to the supply without a resistor, too much current flows and it fails.
+저항 값 = (전원 전압 − LED 전압) ÷ 원하는 전류. 5V, 빨강, 10mA면 (5 − 2) ÷ 0.01 = 300Ω → 330Ω을 써요.	Resistor = (supply voltage − LED voltage) ÷ desired current. For 5V, red, 10mA: (5 − 2) ÷ 0.01 = 300Ω → use 330Ω.
+한 몸통에 빨강·초록 LED가 들어 있고 다리 하나를 함께 써요. 공통 캐소드형은 가운데 다리를 GND에, 공통 애노드형은 +에 잇고, 양쪽 다리에 저항을 하나씩 달아요. 둘 다 켜면 노랑에 가까운 색이 나요.	Red and green LEDs in one body sharing one lead. For common cathode, connect the middle lead to GND; for common anode, to +. Put one resistor on each outer lead. With both on, the colour is close to yellow.
+가운데 다리를 +에 잇고, 켤 색의 다리를 저항을 거쳐 LOW로 내리면 켜져요.	Connect the middle lead to +, and pull the lead of the colour you want LOW through a resistor to light it.
+누르고 있는 동안만 두 다리가 이어지는 스위치예요. 손을 떼면 끊겨요. 디지털 입력에 쓸 때는 풀업(평소 HIGH, 누르면 LOW)이나 풀다운(평소 LOW, 누르면 HIGH) 저항을 함께 달아요. 74LS 입력에 풀다운을 달 때는 470Ω~1kΩ처럼 작게 해야 LOW로 읽혀요.	A switch that joins its two sides only while pressed. Release it and it opens. For a digital input, add a pull-up (normally HIGH, LOW when pressed) or pull-down (normally LOW, HIGH when pressed) resistor. For a 74LS input use a small pull-down of 470Ω to 1kΩ so it reads LOW.
+접점이 붙는 순간 수 ms 동안 여러 번 붙었다 떨어져요(채터링). 카운터에 바로 이으면 여러 번 세니까 RC·단안정(555)·코드로 걸러요.	When the contacts close they open and close several times over a few ms (bounce). Wired straight to a counter it counts several times, so filter it with RC, a one-shot (555) or code.
+한 번 누르면 켜진 채로, 다시 누르면 꺼진 채로 있는 스위치예요. 입력을 HIGH·LOW로 고정해 둘 때(설정값, 모드 선택) 써요.	A switch that stays on after one press and off after the next. Use it to hold an input HIGH or LOW (settings, mode select).
+정해진 속도(Hz)로 HIGH·LOW를 번갈아 내는 연습용 신호원이에요. 카운터·플립플롭에 박자를 줄 때 써요. 실물에서는 555 비안정 회로나 수정 발진기가 이 일을 해요.	A practice signal source that alternates HIGH and LOW at a set rate (Hz). Use it to give counters and flip-flops a beat. In real circuits a 555 oscillator or crystal oscillator does this job.
+전기를 잠깐 모아 두었다가 내놓는 부품이에요. 전원 가까이에 두어 전압 흔들림을 줄이거나(0.1µF), 저항과 함께 시간을 정해요(시정수 τ = R × C). 1µF 이상 전해 커패시터는 +·− 방향이 있어서 거꾸로 꽂으면 안 돼요.	A part that stores a little charge and gives it back. Place it near the supply to steady the voltage (0.1µF), or use it with a resistor to set a time (time constant τ = R × C). Electrolytic capacitors of 1µF and up have + and − leads and must not be reversed.
+유전체에 따라 세라믹(작은 용량·방향 없음), 필름(정밀), 전해·탄탈(큰 용량·방향 있음), 슈퍼커패시터(아주 큰 용량)로 나눠요.	By dielectric they are ceramic (small values, no direction), film (precise), electrolytic and tantalum (large values, polarised) and supercapacitors (very large values).
+막대 모양 LED 7개(a~g)와 점(dp)으로 숫자를 보여 줘요. 공통 캐소드형은 COM을 GND에 잇고 켤 획을 HIGH로(CD4511·74LS48), 공통 애노드형은 COM을 +5V에 잇고 켤 획을 LOW로(74LS47·46) 해요. 획마다 330Ω 정도 저항을 달아요.	Shows digits with seven bar-shaped LEDs (a to g) and a dot (dp). For common cathode, connect COM to GND and drive lit segments HIGH (CD4511, 74LS48); for common anode, connect COM to +5V and drive lit segments LOW (74LS47, 46). Use a resistor of about 330Ω per segment.
+핀: 1 e · 2 d · 3 COM · 4 c · 5 dp · 6 b · 7 a · 8 COM · 9 f · 10 g (위에서 보고 왼쪽 아래 1번부터 반시계 방향).	Pins: 1 e · 2 d · 3 COM · 4 c · 5 dp · 6 b · 7 a · 8 COM · 9 f · 10 g (seen from above, counter-clockwise from pin 1 at bottom left).
+전압을 정해 회로에 전기를 넣는 계측기예요. 전류 한도를 정해 두면 합선이 나도 그 이상 흐르지 않아요. + 단자를 보드의 빨간 줄, − 단자를 파란 줄에 이어요.	An instrument that feeds a circuit at a set voltage. With a current limit set, no more than that flows even in a short circuit. Connect the + terminal to the board’s red rail and the − terminal to the blue rail.
+들고 다닐 수 있는 전원이에요. 쓸수록 전압이 조금씩 내려가요. 9V 건전지는 5V 칩에 바로 쓰지 말고 레귤레이터로 낮춰요.	A portable supply. Its voltage drops little by little with use. Do not power 5V chips directly from a 9V battery; step it down with a regulator.
+사인파·구형파·삼각파 같은 시험 신호를 만들어요. 주파수·진폭·듀티비를 바꿔 회로가 어떻게 반응하는지 봐요.	Makes test signals such as sine, square and triangle waves. Change frequency, amplitude and duty cycle to see how a circuit responds.
+전압이 시간에 따라 어떻게 바뀌는지 화면에 그려 줘요. 클럭·펄스·아날로그 신호의 모양과 주기를 볼 때 써요. 프로브 접지 집게를 회로의 GND에 꼭 이어요.	Draws how a voltage changes over time. Use it to see the shape and period of clocks, pulses and analog signals. Always connect the probe’s ground clip to the circuit’s GND.
+신호 속에 어떤 주파수가 얼마나 들어 있는지 보여 줘요. 오실로스코프가 시간 축이라면 이것은 주파수 축이에요.	Shows which frequencies a signal contains and how strong they are. An oscilloscope has a time axis; this has a frequency axis.
+전압(V)·전류(A)·저항(Ω)을 재는 계측기예요. 전압은 재려는 두 점에 나란히, 전류는 회로를 끊고 그 사이에 이어서 재요.	An instrument that measures voltage (V), current (A) and resistance (Ω). Measure voltage across two points; for current, open the circuit and connect in between.
+배 느리게	× slower	倍遅く	倍慢	× más lento	× медленнее	× повільніше	× langsamer	× plus lent
 몇 배 느리게	How many times slower	何倍遅く	慢几倍	Cuántas veces más lento	Во сколько раз медленнее	У скільки разів повільніше	Wie viel langsamer	Combien de fois plus lent
 배속 직접 조절: 끌어서 1.1배 ~ 100배 느리게	Set the speed yourself: drag for 1.1× to 100× slower	速度を直接調整: ドラッグで1.1倍〜100倍遅く	直接调节速度: 拖动可慢 1.1~100 倍	Ajusta la velocidad: arrastra para 1,1× a 100× más lento	Скорость вручную: перетащите для замедления от 1,1× до 100×	Швидкість вручну: перетягніть для сповільнення від 1,1× до 100×	Tempo selbst einstellen: ziehen für 1,1× bis 100× langsamer	Réglez la vitesse : faites glisser pour 1,1× à 100× plus lent
 몇 배 느리게 돌릴지 직접 넣어요 (1.1 ~ 100)	Type how many times slower to run (1.1 – 100)	何倍遅く動かすか直接入力します (1.1〜100)	直接输入慢几倍 (1.1~100)	Escribe cuántas veces más lento (1,1 – 100)	Введите, во сколько раз замедлить (1,1 – 100)	Введіть, у скільки разів сповільнити (1,1 – 100)	Gib ein, wie viel langsamer (1,1 – 100)	Saisissez combien de fois plus lent (1,1 – 100)
@@ -10611,7 +10645,6 @@ Claude에 바로 연결됐어요 (지금 보는 Claude 계정 · 키 필요 없�
 부품마다 설명·핀 배치·쓰이는 예제를 모아 둔 부품 백과를 열어요	Open the parts encyclopedia: description, pinout and examples for every part	部品ごとの説明・ピン配置・使用例をまとめた部品百科を開きます	打开元件百科：每个元件的说明、引脚图和使用示例	Abre la enciclopedia: descripción, patillaje y ejemplos de cada pieza	Открыть энциклопедию: описание, цоколёвка и примеры для каждой детали	Відкрити енциклопедію: опис, цоколівка та приклади для кожної деталі	Bauteil-Lexikon öffnen: Beschreibung, Pinbelegung und Beispiele	Ouvrir l’encyclopédie : description, brochage et exemples de chaque composant
 ‹ 목록	‹ List	‹ 一覧	‹ 列表	‹ Lista	‹ Список	‹ Список	‹ Liste	‹ Liste
 보드에 놓기	Place on board	ボードに置く	放到面包板	Colocar en la placa	Поставить на плату	Поставити на плату	Aufs Board setzen	Placer sur la plaque
-실물 주의	Real-build cautions	実物での注意	实物注意事项	Precauciones al montarlo	На что обратить внимание в железе	На що зважати в залізі	Hinweise für den echten Aufbau	Précautions pour le montage réel
 기본 정보	Basics	基本情報	基本信息	Datos básicos	Основное	Основне	Grunddaten	Infos de base
 핀 배치도 (위에서 본 모습)	Pinout (top view)	ピン配置 (上から見た図)	引脚图 (俯视)	Patillaje (vista superior)	Цоколёвка (вид сверху)	Цоколівка (вид зверху)	Pinbelegung (Draufsicht)	Brochage (vue de dessus)
 핀 역할	Pin roles	ピンの役割	引脚功能	Función de cada patilla	Назначение выводов	Призначення виводів	Pinfunktionen	Rôle des broches
