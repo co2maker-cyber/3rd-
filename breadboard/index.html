@@ -2213,7 +2213,7 @@ const SEG={0:'1111110',1:'0110000',2:'1101101',3:'1111001',4:'0110011',5:'101101
 def({name:'CD4511',title:'BCD→7세그먼트 디코더',pins:['B','C','~LT','~BI','LE','D','A','VSS','e','d','c','b','a','g','f','VDD'],vcc:'VDD',gnd:'VSS',
   outs:['a','b','c','d','e','f','g'],
   desc:'4비트 숫자(D C B A = 0~9)를 받아 7세그먼트의 a~g 를 켜요(공통 캐소드용). LT·BI 는 + 에, LE 는 − 에 연결하면 바로 표시돼요. 10 이상은 꺼져요.',
-  roles:{A:'숫자 비트0 (1)',B:'숫자 비트1 (2)',C:'숫자 비트2 (4)',D:'숫자 비트3 (8)','~LT':'전체 점등 시험 (LOW면 8)','~BI':'끄기 (LOW면 모두 꺼짐) · 0을 지울 때는 LOW를 내보냄(RBO)',LE:'값 고정 (HIGH면 유지)',VDD:'전원 +',VSS:'전원 −'},
+  roles:{A:'숫자 비트0 (1)',B:'숫자 비트1 (2)',C:'숫자 비트2 (4)',D:'숫자 비트3 (8)','~LT':'전체 점등 시험 (LOW면 8)','~BI':'끄기 (LOW면 모두 꺼짐)',LE:'값 고정 (HIGH면 유지)',VDD:'전원 +',VSS:'전원 −'},
   init:()=>({v:0}),
   eval(g,st){const le=g('LE');if(le===L){const d=['A','B','C','D'].map(g);st.v=anyX(d)?-1:toNum(d);}else if(le===X)st.v=-1;
     const lt=g('~LT'),bi=g('~BI'),o={};const set=f=>'abcdefg'.split('').forEach((s,i)=>o[s]=f(i));
@@ -6144,8 +6144,8 @@ const WREAL_IC={
   '161':['CLR̅·LOAD̅·ENP·ENT 네 핀을 + 에 이어야 세요.','CLR̅가 LOW가 되면 클럭을 기다리지 않고 바로 0이 돼요.',WREAL_CNT],
   '163':['CLR̅·LOAD̅·ENP·ENT 네 핀을 + 에 이어야 세요.','CLR̅를 LOW로 둔 채 클럭이 한 번 올라가야 0이 돼요(74161과 다른 점).',WREAL_CNT],
   '393':['CLR은 HIGH일 때 0으로 만들어요. − 에 이어야 세요.',WREAL_CNT],
-  '47':['공통 애노드 표시기에만 맞아요. 공통 캐소드 표시기에 이으면 아무것도 안 켜져요.','획마다 330Ω쯤 저항을 하나씩 달아요. 저항 없이 이으면 표시기와 칩에 전류가 너무 많이 흘러요.','LT̅·BI̅·RBI̅는 쓰지 않으면 + 에 이어요. BI̅가 LOW면 전부 꺼져요.','6은 맨 위 획, 9는 맨 아래 획 없이 나와요. 고장이 아니에요.'],
-  '48':['공통 캐소드 표시기에만 맞아요.','획을 켜는 힘이 약해서(안쪽 풀업, 약 2mA) 어둡게 보여요. 더 밝게 하려면 밝은 표시기를 쓰거나 CD4511로 바꿔요.','LT̅·BI̅·RBI̅는 쓰지 않으면 + 에 이어요.','6은 맨 위 획, 9는 맨 아래 획 없이 나와요. 고장이 아니에요.'],
+  '47':['공통 애노드 표시기에만 맞아요. 공통 캐소드 표시기에 이으면 아무것도 안 켜져요.','획마다 330Ω쯤 저항을 하나씩 달아요. 저항 없이 이으면 표시기와 칩에 전류가 너무 많이 흘러요.','LT̅·RBI̅는 쓰지 않으면 + 에 이어요. 4번(BI̅/RBO̅)은 출력도 되는 핀이라 + 에 바로 잇지 말고, 비워 두거나 1k~10kΩ을 거쳐 이어요. BI̅가 LOW면 전부 꺼져요.','6은 맨 위 획, 9는 맨 아래 획 없이 나와요. 고장이 아니에요.'],
+  '48':['공통 캐소드 표시기에만 맞아요.','획을 켜는 힘이 약해서(안쪽 풀업, 약 2mA) 어둡게 보여요. 더 밝게 하려면 밝은 표시기를 쓰거나 CD4511로 바꿔요.','LT̅·RBI̅는 쓰지 않으면 + 에 이어요. 4번(BI̅/RBO̅)은 출력도 되는 핀이라 + 에 바로 잇지 말고, 비워 두거나 1k~10kΩ을 거쳐 이어요.','6은 맨 위 획, 9는 맨 아래 획 없이 나와요. 고장이 아니에요.'],
   '4511':['전원은 3~15V예요. 5V 논리와 함께 쓸 때는 5V로 맞춰요.','공통 캐소드 표시기에만 맞아요. 획마다 330Ω~1kΩ 저항을 하나씩 달아요.','LE는 − 에, LT̅·BI̅는 + 에 이어요. 비워 두면 표시가 멈추거나 깜박여요.','입력 D C B A도 비워 두면 안 돼요. 스위치를 쓸 때는 10kΩ 풀다운을 달아요.','10~15를 넣으면 꺼져요. 6은 맨 위 획, 9는 맨 아래 획 없이 나와요. 고장이 아니에요.','정전기에 약해요. 만지기 전에 금속에 손을 한 번 대요.'],
   '555':['GND가 1번, VCC가 8번이에요. 74 계열 칩과 전원 핀 자리가 달라요.','전원은 4.5~16V예요. 논리 칩에 신호를 넘길 때는 5V로 써요.','RESET̅(4번)은 + 에 이어요. 비워 두면 잡음에 출력이 멈출 수 있어요.','출력이 바뀔 때 전원에서 큰 전류를 순간적으로 당겨요. VCC와 GND 사이에 0.1µF와 10µF 이상을 함께 달아야 옆의 카운터가 잘못 세지 않아요.','CTRL(5번)에 0.01µF를 GND로 달면 주기가 덜 흔들려요.','시간을 정하는 저항은 1kΩ 이상으로 해요. 너무 작으면 7번 핀에 전류가 많이 흘러 칩이 뜨거워져요.','전해 커패시터는 오차가 커서(±20%쯤) 주기가 계산과 꽤 다를 수 있어요.'],
   '595':['OE̅(13번)는 − 에, SRCLR̅(10번)는 + 에 이어요.','전원을 켠 직후에는 출력이 정해져 있지 않아요. 값을 먼저 밀어 넣고 RCLK를 올려요.','LED 8개를 다 켜면 칩이 낼 수 있는 전류(모두 합쳐 70mA)를 넘기 쉬워요. LED마다 470Ω 이상을 달아요.'],
@@ -11916,6 +11916,7 @@ LT·BI 는 + 에, LE 는 − 에 연결하면 바로 표시돼요.	Connect LT·B
 숫자 비트2 (4)	Digit bit2 (4)	数値 ビット2 (4)	数字 位2 (4)	Dígito bit2 (4)	Цифра, бит2 (4)	Цифра, біт2 (4)	Ziffer Bit2 (4)	Chiffre bit2 (4)
 숫자 비트3 (8)	Digit bit3 (8)	数値 ビット3 (8)	数字 位3 (8)	Dígito bit3 (8)	Цифра, бит3 (8)	Цифра, біт3 (8)	Ziffer Bit3 (8)	Chiffre bit3 (8)
 전체 점등 시험 (LOW면 8)	Lamp test (8 when LOW)	全点灯テスト (LOWで8)	全亮测试 (LOW时显示8)	Prueba de segmentos (8 con LOW)	Проверка сегментов (при LOW 8)	Перевірка сегментів (при LOW 8)	Lampentest (bei LOW 8)	Test d'allumage (8 si LOW)
+끄기 (LOW면 모두 꺼짐)	Blank (all off when LOW)	消灯 (LOWで全消灯)	熄灭 (LOW时全灭)	Apagado (todo apagado con LOW)	Гашение (при LOW всё гаснет)	Гасіння (при LOW усе гасне)	Dunkeltastung (LOW: alles aus)	Extinction (tout éteint à LOW)
 끄기 (LOW면 모두 꺼짐) · 0을 지울 때는 LOW를 내보냄(RBO)	Blank (all off when LOW) · outputs LOW when blanking a 0 (RBO)	消灯 (LOWで全消灯) · 0を消すときはLOWを出力(RBO)	熄灭 (LOW时全灭) · 消隐0时输出LOW(RBO)	Apagado (todo apagado con LOW) · saca LOW al borrar un 0 (RBO)	Гашение (при LOW всё гаснет) · при гашении 0 выдаёт LOW (RBO)	Гасіння (при LOW усе гасне) · під час гасіння 0 видає LOW (RBO)	Dunkelschalten (bei LOW alles aus) · gibt LOW aus, wenn eine 0 ausgeblendet wird (RBO)	Extinction (tout éteint si LOW) · sort LOW quand un 0 est masqué (RBO)
 값 고정 (HIGH면 유지)	Latch value (holds when HIGH)	値の保持 (HIGHで保持)	锁存 (HIGH时保持)	Retener valor (mantiene con HIGH)	Фиксация значения (при HIGH хранит)	Фіксація значення (при HIGH зберігає)	Wert halten (bei HIGH gehalten)	Verrouillage (maintient si HIGH)
 전원 +	Power +	電源 +	电源 +	Alimentación +	Питание +	Живлення +	Versorgung +	Alimentation +
