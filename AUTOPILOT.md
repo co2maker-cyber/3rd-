@@ -21,7 +21,7 @@
 
 ## 다음 할 일
 1. [목표 1] (A3 답 받으면) dff 버튼에 RC + 74HC14 슈미트 → 점검 표 dff를 "고침"으로 → 네 목표 모두 완료
-0. **먼저(코드 보기 전에)**: 아티팩트의 autopilot-pending.patch를 받아 `git am`(origin 94eb593 뒤 모든 커밋, 12-23 17:00 판: 13개). 목표 3·4는 이미 그 안에 있음 — 다시 만들지 말 것
+0. **먼저(코드 보기 전에)**: 아티팩트의 autopilot-pending.patch를 받아 `git am`(origin 94eb593 뒤 모든 커밋, 12-23 19:57 판: 14개). 목표 3·4는 이미 그 안에 있음 — 다시 만들지 말 것
 2. (답 없는 동안 안전한 일) 실물 주의 문장 번역(지금은 제목만 9개 언어). 실물 주의 칸은 465개 부품 모두 채움. push가 막힌 동안에는 급하지 않으면 새 일을 쌓지 않아도 됨
 
 ## 승인 대기 (아직 반영 안 됨)
@@ -73,6 +73,7 @@
 | 그 밖의 예제 | OK | 7세그 저항·74LS 풀다운 경고 없음(예제 58개 검사) |
 
 ## 기록
+- 2026-12-23 19:57 [18회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 13개 적용(index.html = 미리보기와 같음 확인). wiki·wiki-real·lang·license·btn-clk·cmos-float·trcnt·sch-to-board PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
 - 2026-12-23 17:00 [17회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에는 시작할 때 아티팩트 파일 목록을 먼저 봐서 다시 만들지 않고 patch 12개 적용(index.html = 미리보기와 같음 확인). trcnt 들쭉날쭉 원인 찾음: 숫자가 바뀌는 찰나 1~2프레임의 이상한 모양을 시험이 틀린 숫자로 셈(진짜 숫자는 10프레임 넘게 머묾, 회로는 정상) → 3프레임 뒤에도 그대로일 때만 세게 시험을 고침, 3개씩 동시에 6번 모두 PASS(고치기 전 3번 중 2번 FAIL). wiki·wiki-real·lang·btn-clk·cmos-float·sch-to-board PASS. 앱 코드 변경 없음
 - 2026-12-23 15:30 [16회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 origin에 안내가 없어 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 11개 적용(index.html = 미리보기와 같음 확인). 고친 것: 부품 백과 NE555 '입력 문턱'이 TTL 0.8V·2.0V로 잘못 나오던 것 → 전원의 1/3·2/3, wiki 시험에 검사 추가. wiki·wiki-real·lang·license·btn-clk·cmos-float·import-layout·sch-flow·sch-to-board PASS, trcnt 3번 모두 PASS(first=3, 이번에는 들쭉날쭉 재현 안 됨)
 - 2026-12-23 14:30 [15회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 10개 적용(index.html = 미리보기와 같음 확인). wiki·wiki-real·lang·license·btn-clk·cmos-float·sch-to-board·import-layout PASS. trcnt는 들쭉날쭉: '전원 직후 5번 안에 바른 숫자로'가 이 판 5번 중 3번 FAIL, 94eb593 판도 3번 중 2번 FAIL(first=3~18) → 이번 변경 탓은 아님. 시험 시간 문제인지 회로가 늦게 자리 잡는 것인지 아직 모름(볼 것). 코드 변경 없음
