@@ -21,7 +21,7 @@
 
 ## 다음 할 일
 1. [목표 1] (A3 답 받으면) dff 버튼에 RC + 74HC14 슈미트 → 점검 표 dff를 "고침"으로 → 네 목표 모두 완료
-0. **먼저(코드 보기 전에)**: 아티팩트의 autopilot-pending.patch를 받아 `git am`(origin 94eb593 뒤 모든 커밋, 12-23 07:00 판: 10개). 목표 3·4는 이미 그 안에 있음 — 다시 만들지 말 것
+0. **먼저(코드 보기 전에)**: 아티팩트의 autopilot-pending.patch를 받아 `git am`(origin 94eb593 뒤 모든 커밋, 12-23 14:30 판: 11개). 목표 3·4는 이미 그 안에 있음 — 다시 만들지 말 것
 2. (답 없는 동안 안전한 일) 실물 주의 문장 번역(지금은 제목만 9개 언어). 실물 주의 칸은 465개 부품 모두 채움. push가 막힌 동안에는 급하지 않으면 새 일을 쌓지 않아도 됨
 
 ## 승인 대기 (아직 반영 안 됨)
@@ -73,6 +73,7 @@
 | 그 밖의 예제 | OK | 7세그 저항·74LS 풀다운 경고 없음(예제 58개 검사) |
 
 ## 기록
+- 2026-12-23 14:30 [15회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 10개 적용(index.html = 미리보기와 같음 확인). wiki·wiki-real·lang·license·btn-clk·cmos-float·sch-to-board·import-layout PASS. trcnt는 들쭉날쭉: '전원 직후 5번 안에 바른 숫자로'가 이 판 5번 중 3번 FAIL, 94eb593 판도 3번 중 2번 FAIL(first=3~18) → 이번 변경 탓은 아님. 시험 시간 문제인지 회로가 늦게 자리 잡는 것인지 아직 모름(볼 것). 코드 변경 없음
 - 2026-12-23 07:00 [14회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소가 없음), 플러그인 없음. origin의 AUTOPILOT.md에 patch 안내가 없어 이번에도 목표 3·4를 다시 만들다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 9개 적용(index.html = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·lang·btn-clk·trcnt 시험 돌림. 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
 - 2026-12-23 04:10 [13회차, 예약 실행·새 세션] push 여전히 403, 플러그인 없음. 이번에도 목표 3·4를 다시 만들다가 patch를 발견 → 중복은 버리고 patch 8개 적용(미리보기와 같음 확인). 고친 것: 74LS47·48 실물 주의의 'BI̅를 + 에 바로' → 출력도 되는 핀이라 비워 두거나 저항으로(앱 [점검] 경고와 맞춤), CD4511 BI̅ 설명에서 없는 RBO 출력 뺌. wiki·wiki-real·lang·all-parts·warn-cats·license·sch-to-board·trcnt PASS. 저장소 연결 필요를 알림
 - 2026-12-22 03:00 [12회차, 예약 실행·새 세션] push 여전히 403(add_repo 도구 없음), 플러그인 없음. origin의 AUTOPILOT.md에는 patch 안내가 없어서 이번에도 목표 3·4를 다시 만들다가 patch를 발견 → 중복 작업은 버리고 patch 7개 적용(index.html = 미리보기와 같음 확인). 시험 wiki·wiki-real·sch-to-board·trcnt·lang·btn-clk·wire-tidy·view3d·sweep-roundtrip PASS, inst-pop은 동시 실행 때만 FAIL·단독 PASS. 코드 변경 없음. 저장소 연결 필요를 알림
