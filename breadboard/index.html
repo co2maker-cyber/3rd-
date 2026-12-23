@@ -6289,7 +6289,7 @@ function wikiDoc(t){const f=wikiItem(t);if(!f)return'';const {it,g}=f,k=wikiKey(
   if(t.startsWith('ic:')){const d=CHIPS[k];h+=head(d.name+' — '+d.title,d.pins.length+'핀');
     facts.push(['번호',d.name],['핀 수',d.pins.length+'핀 DIP']);
     if(!d.free)facts.push(['전원',`${d.vcc} ${d.idx[d.vcc]+1}번 · ${d.gnd} ${d.idx[d.gnd]+1}번`]);
-    facts.push(['입력 문턱',d.ttl?'TTL(74LS): 0.8V 아래 LOW, 2.0V 위 HIGH. 비워 둔 입력은 HIGH로 읽혀요':/^74HCT/.test(d.name)?'74HCT: TTL과 같은 0.8V·2.0V 문턱(CMOS). 비워 두면 안 돼요':/^74HC/.test(d.name)?'74HC(CMOS): 전원의 30% 아래 LOW, 70% 위 HIGH. 비워 두면 안 돼요':'규격표 참고']);
+    facts.push(['입력 문턱',d.is555?'전원의 1/3(TRIG)과 2/3(THRES)에서 바뀌어요. 5V면 약 1.67V와 3.33V예요':d.ttl?'TTL(74LS): 0.8V 아래 LOW, 2.0V 위 HIGH. 비워 둔 입력은 HIGH로 읽혀요':/^74HCT/.test(d.name)?'74HCT: TTL과 같은 0.8V·2.0V 문턱(CMOS). 비워 두면 안 돼요':/^74HC/.test(d.name)?'74HC(CMOS): 전원의 30% 아래 LOW, 70% 위 HIGH. 비워 두면 안 돼요':'규격표 참고']);
     h+=`<p>${esc(d.desc||'')}</p><h3>기본 정보</h3><table class="wfacts">${facts.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`;
     if(!d.free)h+=`<h3>핀 배치도 (위에서 본 모습)</h3>${pinoutSVG(d)}`;
     h+=`<h3>핀 역할</h3><table><thead><tr><th>핀</th><th>이름</th><th>역할</th></tr></thead><tbody>${d.pins.map((nm,i)=>{const role=nm===d.vcc&&!d.free?'전원 +':nm===d.gnd&&!d.free?'전원 −':nm==='NC'?'연결 없음 (NC)':d.roles[nm]||(d.outs.has(nm)?'출력':'입력');

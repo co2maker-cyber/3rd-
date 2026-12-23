@@ -55,6 +55,7 @@ T('[부품 백과] → 도구 막대 아래로 슬라이드 펼침',r.open&&r.ex
 await p.waitForTimeout(400);r=await p.evaluate(()=>{const b=$('wikiOpen').getBoundingClientRect(),e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return!!e&&$('wikiOpen').contains(e);});T('펼친 동안에도 도구 막대가 보이고 눌림',r);
 await p.click('#wikiOpen');await p.waitForTimeout(60);r=await p.evaluate(()=>$('wikiDlg').classList.contains('closing'));await p.waitForTimeout(400);
 T('다시 누르면 위로 접힘',r&&await p.evaluate(()=>$('wikiDlg').hidden&&$('wikiOpen').getAttribute('aria-expanded')==='false'));
+r=await p.evaluate(()=>[wikiDoc('ic:NE555'),wikiDoc('ic:74LS00')]);T('NE555 입력 문턱은 TTL이 아니라 전원의 1/3·2/3',/1\/3\(TRIG\)/.test(r[0])&&!r[0].includes('TTL(74LS): 0.8V')&&r[1].includes('TTL(74LS): 0.8V'));
 // 폰 화면: 목록 → 누르면 문서, ‹ 목록으로 돌아가기
 await p.setViewportSize({width:390,height:800});await p.evaluate(()=>openWiki());await p.waitForTimeout(200);
 const vis=()=>p.evaluate(()=>({l:getComputedStyle($('wikiList')).display!=='none',d:getComputedStyle($('wikiDoc')).display!=='none',sw:Math.max($('wikiDlg').querySelector('.mbox').getBoundingClientRect().right,$('wikiDoc').scrollWidth)}));
