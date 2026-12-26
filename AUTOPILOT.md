@@ -21,7 +21,7 @@
 
 ## 다음 할 일
 1. [목표 1] (A3 답 받으면) dff 버튼에 RC + 74HC14 슈미트 → 점검 표 dff를 "고침"으로 → 네 목표 모두 완료
-0. **먼저(코드 보기 전에)**: 아티팩트의 autopilot-pending.patch를 받아 `git am`(origin 94eb593 뒤 모든 커밋, 12-26 저녁 판: 20개). 목표 3·4는 이미 그 안에 있음 — 다시 만들지 말 것
+0. **먼저(코드 보기 전에)**: 아티팩트의 autopilot-pending.patch를 받아 `git am`(origin 94eb593 뒤 모든 커밋, 12-26 밤 판: 21개). 목표 3·4는 이미 그 안에 있음 — 다시 만들지 말 것
 2. (답 없는 동안 안전한 일) 실물 주의 문장 번역(지금은 제목만 9개 언어). 실물 주의 칸은 465개 부품 모두 채움. push가 막힌 동안에는 급하지 않으면 새 일을 쌓지 않아도 됨
 
 ## 승인 대기 (아직 반영 안 됨)
@@ -73,6 +73,7 @@
 | 그 밖의 예제 | OK | 7세그 저항·74LS 풀다운 경고 없음(예제 58개 검사) |
 
 ## 기록
+- 2026-12-26 22:55 [25회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 코드 고치기 전에 patch를 찾아 20개 적용(중복 작업 없음, index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·trcnt·btn-clk·cmos-float·lang·license PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
 - 2026-12-26 17:55 [24회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 19개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·trcnt·lang·license·btn-clk·cmos-float·import-layout PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
 - 2026-12-26 07:05 [23회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 18개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·trcnt·cnt60·lang·btn-clk·cmos-float·import-layout·license PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
 - 2026-12-25 08:10 [22회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 17개 적용(index.html 본문 = 미리보기와 같음 확인). 고친 것: 시험 cnt60이 느린 컴퓨터에서 20초 안에 59까지 못 세 FAIL하던 것 → 59 → 00을 볼 때까지 최대 60초(검사 조건은 그대로), 고친 뒤 4번 모두 PASS. trcnt·wiki·wiki-real·sch-to-board·lang·btn-clk·cmos-float·import-layout·license PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
