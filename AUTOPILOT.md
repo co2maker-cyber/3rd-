@@ -73,6 +73,7 @@
 | 그 밖의 예제 | OK | 7세그 저항·74LS 풀다운 경고 없음(예제 58개 검사) |
 
 ## 기록
+- 2026-12-27 04:44 [26회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 21개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·btn-clk PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
 - 2026-12-26 22:55 [25회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 코드 고치기 전에 patch를 찾아 20개 적용(중복 작업 없음, index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·trcnt·btn-clk·cmos-float·lang·license PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
 - 2026-12-26 17:55 [24회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 19개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·trcnt·lang·license·btn-clk·cmos-float·import-layout PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
 - 2026-12-26 07:05 [23회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 18개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·trcnt·cnt60·lang·btn-clk·cmos-float·import-layout·license PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
