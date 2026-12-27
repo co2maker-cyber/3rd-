@@ -4,7 +4,8 @@ const {chromium}=require('playwright');const path=require('path');
 await p.goto('file://'+path.join(__dirname,'../../index.html'));await p.waitForTimeout(900);const out=[],T=(k,ok,msg)=>out.push({k,ok:!!ok,msg:msg==null?'':String(msg)});
 await p.evaluate(()=>{const B=[{id:1,type:'full',x:0,y:0}];S.power=true;loadComps([{t:'psu',k:1,x:0,y:440},{t:'fg',k:2,x:220,y:440},{t:'osc',k:3,x:460,y:440},{t:'dmm',k:4,x:770,y:440},{t:'bat',k:5,x:940,y:440}],true,B);RT.clear();settle();render();fitView();});
 await p.waitForTimeout(200);
-const box=async(sel)=>{const r=await p.locator(sel).first().boundingBox();return{x:r.x+r.width/2,y:r.y+r.height/2};};
+const box=async(sel)=>{let r=null;for(let i=0;i<40&&!r;i++){r=await p.locator(sel).first().boundingBox().catch(()=>null);if(!r)await p.waitForTimeout(100);}   // 다시 그리는 사이에는 잠깐 없을 수 있어 기다린다
+  return{x:r.x+r.width/2,y:r.y+r.height/2};};
 const click=async sel=>{const q=await box(sel);await p.mouse.click(q.x,q.y);await p.waitForTimeout(120);};
 const st=()=>p.evaluate(()=>{const e=document.getElementById('valPop');if(!e)return null;return{ch:(e.querySelector('[data-ch][aria-pressed="true"]')||{}).textContent||'',main:e.querySelector('.ipmv').textContent,rows:e.querySelectorAll('.iprow').length,scroll:e.scrollHeight>e.clientHeight+2,h:e.offsetHeight};});
 const P=f=>p.evaluate(f);
