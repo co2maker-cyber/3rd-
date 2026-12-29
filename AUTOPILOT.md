@@ -17,18 +17,35 @@
 - 무응답 시: 안전한 작업만 계속(시험·점검·경고 추가·문서 보강). 예제 회로를 크게 바꾸거나 기존 동작을 바꾸는 일은 "승인 대기"에 두고 물어본다
 
 ## 현재 상태
-진행 중
+진행 중 — 목표 2·3·4 완료. 목표 1은 dff 한 개(A3/Q5 답 대기)만 남음
 
 ## 다음 할 일
-1. [목표 1] (A3 답 받으면) dff 버튼에 RC + 74HC14 슈미트. LED 전류 과다는 시뮬레이터 경고(30mA 넘음)로 예제 59개 모두 걸림 없음 → OK
-2. [목표 3] schToBoard가 trcnt에서 못 잇는 넷(N1·N5~7) 원인 조사
-3. [목표 4] 부품 백과에 "실물 주의" 칸
+1. [목표 1] (A3 답 받으면) dff 버튼에 RC + 74HC14 슈미트 → 점검 표 dff를 "고침"으로 → 네 목표 모두 완료
+0. **먼저(코드 보기 전에)**: 아티팩트의 autopilot-pending.patch를 받아 `git am`(origin 94eb593 뒤 모든 커밋, 12-27 판: 26개). 목표 3·4는 이미 그 안에 있음 — 다시 만들지 말 것
+2. (답 없는 동안 안전한 일) 실물 주의 문장 번역(지금은 제목만 9개 언어). 실물 주의 칸은 465개 부품 모두 채움. push가 막힌 동안에는 급하지 않으면 새 일을 쌓지 않아도 됨
 
 ## 승인 대기 (아직 반영 안 됨)
 - A3. dff 예제: 버튼 → RC(1kΩ·10kΩ 풀업·1µF) → 74HC14 슈미트 인버터 → 74HC74 1CLK. RC만 넣으면 천천히 올라가는 클럭을 74HC74가 놓침(시뮬레이터도 3번 중 1번만 뒤집힘, 실물도 슈미트 없는 CMOS 클럭에 느린 에지는 위험). 칩 1개 추가
 
 ## 답변 대기 질문
 - Q5. A3(dff에 74HC14 슈미트 추가)를 할까요? 승인 / 수정 요청 / 거절
+
+## 목표 3 결과 (2026-12-18 6회차): 완료
+- 원인: autoLayout이 신호 전선을 줄의 b·c·d·a 구멍에만 꽂음 → 부품 3개가 한 줄에 모이고 눕힌 부품이 한 칸을 덮으면 전선 꽂을 구멍이 없어 '빈 구멍이 모자라' 15개 넷이 끊김
+- 고침: 다 차면 가운데 구멍 e(아래 반은 f)까지 씀. trcnt 부품 293개·전선 237개·끊김 0. `tests/ui/sch-to-board.js`에서 trcnt 제외 풀고 PASS(예제 58개 모두 ok)
+
+## 목표 4 결과 (2026-12-18 5회차, 13:44 세션): 완료
+- 부품 백과 문서마다 "실물 주의" 칸(wikiReal): 기본 부품 12종(저항·LED·버튼·스위치·클럭·커패시터·7세그·전원·건전지·함수 발생기·오실로스코프·멀티미터), 74LS·74HC·74HCT 칩 전부(계열 공통 + 전원 핀이 모서리가 아닌 칩 자동 안내 + 번호별: 47·46·48·90·93·192·193·161·163·393·595·164·138·139·283·83·85·14·플립플롭·오픈 컬렉터·3상태 버퍼), NE555, CD4511, 트랜지스터·MOSFET·다이오드·릴레이·가변저항·레귤레이터·연산 증폭기·서보·모터·부저·LED 표시기·보드 등. 465개 중 약 325개
+- 시험 tests/ui/wiki.js에 실물 주의 검사 2개 추가
+- 남은 보강(선택): 실물 주의 없는 부품(인덕터·센서 일부·드라이버 IC 등 약 140개), 문장 번역(지금은 제목만 9개 언어)
+
+## ⚠ push 막힘 (2026-12-18 13:44 세션부터)
+- 새 세션 예약 실행에서는 `git push`가 403으로 거절됨: "co2maker-cyber/3rd- is not in this session's authorized repository set". 읽기(clone·fetch)는 됨
+- 그래서 5·6회차 작업은 origin에 없음. 아티팩트에만 있음: `index.html`(최신 판) + `autopilot-pending.patch`(origin 94eb593 뒤의 모든 커밋, `git am`으로 적용)
+- 새 세션이 할 일: 아티팩트 파일 목록에 `autopilot-pending.patch`가 있으면 먼저 받아서 `git am` → 그 위에서 이어 감. push가 되면 올리고 patch 파일을 아티팩트에서 지움
+- 사용자가 할 일: 예약 작업(루틴) 설정의 저장소(소스)에 co2maker-cyber/3rd-를 넣기
+- ⚠ 2026-12-20 확인: 미리보기 index.html에는 patch에 없는 12-19 변경이 더 있었음 — (1) autoLayout 나무 잇기(구멍 하나 남은 줄은 잎으로) (2) **dff 예제에 74HC14 슈미트(A3) + APP_VER '12-19'**. (1)은 안전해서 git에 넣음. (2)는 Q5 승인 기록이 없어 git에 넣지 않음. 2026-12-21 5회차(이 날짜 기준)부터 미리보기도 git 판으로 맞춤(dff 원래대로). A3 승인 시 dff 예제 줄을 아래로 바꾸면 됨:
+  `{t:'btn',pins:['tn9','a9']},R('b9','tp11',10000),R('c9','c12',1000),{t:'cap',pins:['d12','tn13'],farad:1e-6},{t:'ic',chip:'74HC14',col:30},w('a30','tp31',RED),w('j36','bn35',BLK),w('e12','g30',YEL),w('h31','g16',ORG),` (원래: `{t:'btn',pins:['tp9','a9']},w('e9','g16',YEL),R('j16','bn16',10000),`)
 
 ## 목표 2 결과 (2026-12-18 4회차): 완료
 - 시험 74개를 4묶음(-P 3)으로 돌림: 정상 비PASS(guide-sync·display-glow·sweep-* 요약·sweep-lists 'sch bad4'·verify-* 요약·spice-check SKIP(ngspice 없음)) 말고 모두 PASS
@@ -56,6 +73,32 @@
 | 그 밖의 예제 | OK | 7세그 저항·74LS 풀다운 경고 없음(예제 58개 검사) |
 
 ## 기록
+- 2026-12-27 11:44 [30회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 25개 적용. wiki·wiki-real PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림(막힌 동안 예약을 잠시 끄기를 권함)
+- 2026-12-27 08:45 [29회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 24개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림(막힌 동안 예약을 잠시 끄거나, 예약 글에 '먼저 아티팩트의 autopilot-pending.patch를 git am' 한 줄을 넣으면 헛일이 줄어든다고 알림)
+- 2026-12-27 07:45 [28회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 23개 적용(index.html 본문 = 미리보기와 같음 확인). 고친 것: 시험 inst-pop이 가끔 죽던 것(단추가 다시 그려지는 사이 누름, 94eb593 판도 3번 중 1번) → 단추가 보일 때까지 기다리게, 고친 뒤 5번 모두 PASS. wiki·wiki-real·sch-to-board·btn-clk PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-27 06:44 [27회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 22개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·btn-clk PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-27 04:44 [26회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 21개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·btn-clk PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-26 22:55 [25회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 코드 고치기 전에 patch를 찾아 20개 적용(중복 작업 없음, index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·trcnt·btn-clk·cmos-float·lang·license PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-26 17:55 [24회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 19개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·trcnt·lang·license·btn-clk·cmos-float·import-layout PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-26 07:05 [23회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 18개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·trcnt·cnt60·lang·btn-clk·cmos-float·import-layout·license PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-25 08:10 [22회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 17개 적용(index.html 본문 = 미리보기와 같음 확인). 고친 것: 시험 cnt60이 느린 컴퓨터에서 20초 안에 59까지 못 세 FAIL하던 것 → 59 → 00을 볼 때까지 최대 60초(검사 조건은 그대로), 고친 뒤 4번 모두 PASS. trcnt·wiki·wiki-real·sch-to-board·lang·btn-clk·cmos-float·import-layout·license PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-25 03:10 [21회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 16개 적용(index.html 본문 = 미리보기와 같음 확인). sch-to-board·trcnt·wiki·wiki-real·lang·license·btn-clk·cmos-float·import-layout 시험 돌림. 참고: ic-examples는 혼자 돌려도 가끔 FAIL(94eb593 판도 8번 중 2번, 같은 숫자를 두 번 읽음 → 시간 재는 시험의 흔들림). 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-24 06:00 [20회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 15개 적용(index.html 본문 = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·lang·btn-clk·cmos-float·trcnt 시험 돌림. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-24 00:00 [19회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 코드 고치기 전에 아티팩트 파일 목록에서 patch를 찾아 14개 적용(중복 작업 없음, index.html = 미리보기와 같음 확인). wiki·wiki-real·lang·license·btn-clk·cmos-float·trcnt·sch-to-board PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-23 19:57 [18회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 13개 적용(index.html = 미리보기와 같음 확인). wiki·wiki-real·lang·license·btn-clk·cmos-float·trcnt·sch-to-board PASS. 앱 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-23 17:00 [17회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에는 시작할 때 아티팩트 파일 목록을 먼저 봐서 다시 만들지 않고 patch 12개 적용(index.html = 미리보기와 같음 확인). trcnt 들쭉날쭉 원인 찾음: 숫자가 바뀌는 찰나 1~2프레임의 이상한 모양을 시험이 틀린 숫자로 셈(진짜 숫자는 10프레임 넘게 머묾, 회로는 정상) → 3프레임 뒤에도 그대로일 때만 세게 시험을 고침, 3개씩 동시에 6번 모두 PASS(고치기 전 3번 중 2번 FAIL). wiki·wiki-real·lang·btn-clk·cmos-float·sch-to-board PASS. 앱 코드 변경 없음
+- 2026-12-23 15:30 [16회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 origin에 안내가 없어 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 11개 적용(index.html = 미리보기와 같음 확인). 고친 것: 부품 백과 NE555 '입력 문턱'이 TTL 0.8V·2.0V로 잘못 나오던 것 → 전원의 1/3·2/3, wiki 시험에 검사 추가. wiki·wiki-real·lang·license·btn-clk·cmos-float·import-layout·sch-flow·sch-to-board PASS, trcnt 3번 모두 PASS(first=3, 이번에는 들쭉날쭉 재현 안 됨)
+- 2026-12-23 14:30 [15회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소 없음), 플러그인 없음. 이번에도 목표 3·4를 다시 만들었다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 10개 적용(index.html = 미리보기와 같음 확인). wiki·wiki-real·lang·license·btn-clk·cmos-float·sch-to-board·import-layout PASS. trcnt는 들쭉날쭉: '전원 직후 5번 안에 바른 숫자로'가 이 판 5번 중 3번 FAIL, 94eb593 판도 3번 중 2번 FAIL(first=3~18) → 이번 변경 탓은 아님. 시험 시간 문제인지 회로가 늦게 자리 잡는 것인지 아직 모름(볼 것). 코드 변경 없음
+- 2026-12-23 07:00 [14회차, 예약 실행·새 세션] push 여전히 403(세션 소스에 저장소가 없음), 플러그인 없음. origin의 AUTOPILOT.md에 patch 안내가 없어 이번에도 목표 3·4를 다시 만들다가 publish 직전에 patch를 발견 → 중복은 버리고 patch 9개 적용(index.html = 미리보기와 같음 확인). wiki·wiki-real·sch-to-board·lang·btn-clk·trcnt 시험 돌림. 코드 변경 없음. 저장소 연결과 Q5 답 필요를 알림
+- 2026-12-23 04:10 [13회차, 예약 실행·새 세션] push 여전히 403, 플러그인 없음. 이번에도 목표 3·4를 다시 만들다가 patch를 발견 → 중복은 버리고 patch 8개 적용(미리보기와 같음 확인). 고친 것: 74LS47·48 실물 주의의 'BI̅를 + 에 바로' → 출력도 되는 핀이라 비워 두거나 저항으로(앱 [점검] 경고와 맞춤), CD4511 BI̅ 설명에서 없는 RBO 출력 뺌. wiki·wiki-real·lang·all-parts·warn-cats·license·sch-to-board·trcnt PASS. 저장소 연결 필요를 알림
+- 2026-12-22 03:00 [12회차, 예약 실행·새 세션] push 여전히 403(add_repo 도구 없음), 플러그인 없음. origin의 AUTOPILOT.md에는 patch 안내가 없어서 이번에도 목표 3·4를 다시 만들다가 patch를 발견 → 중복 작업은 버리고 patch 7개 적용(index.html = 미리보기와 같음 확인). 시험 wiki·wiki-real·sch-to-board·trcnt·lang·btn-clk·wire-tidy·view3d·sweep-roundtrip PASS, inst-pop은 동시 실행 때만 FAIL·단독 PASS. 코드 변경 없음. 저장소 연결 필요를 알림
+- 2026-12-22 01:55 [11회차, 예약 실행·새 세션] push 여전히 403, 플러그인 없음. patch 6개 적용(미리보기와 같음 확인). 부품 백과 실물 주의 없던 44개 + 스펙트럼 분석기 보강 → 465개 모두 있음. wiki-real.js는 이제 빠진 부품이 하나라도 있으면 FAIL, wiki.js의 '게이트에는 칸 없음' 검사는 '74HC08 안내 있음'으로 바꿈(일부러 채웠으므로). 전체 시험 75개: 정상 비PASS 말고 PASS(ic-examples·inst-pop·my-examples는 동시 실행 때만 실패, 단독 PASS). Q5 대기라 예제는 안 바꿈
+- 2026-12-22 00:45 [10회차, 예약 실행·새 세션] push 여전히 403. 이번에도 patch를 늦게 발견해 목표 3·4를 다시 만들었다가 앞선 커밋 5개 위에 합침. 새로 남긴 것: ① autoLayout: 가운데 구멍(e·f) 대신 빈 줄을 갈림 줄로 쓰고, 못 이은 곳이 있을 때만 전선 구멍을 남기고 다시 배치(trcnt 293개 부품 모두 이어짐, 다른 예제는 배치가 원래 방식 그대로) ② 기본 부품·계측기 설명 영어 번역(다른 7개 언어는 영어로 나옴) ③ trcnt 시험은 숫자 15개를 볼 때까지(최대 60초). 전체 시험 74개 정상 비PASS 말고 PASS(ic-examples·my-examples는 동시 실행 때만 실패, 단독 PASS). 실물 주의 내용은 앞선 판 그대로
+- 2026-12-21 07:45 [9회차, 예약 실행·새 세션] push 여전히 403(git·gh, add_repo 도구 없음). hourly-autopilot 플러그인도 이 환경에 없음. 처음엔 patch를 못 보고 실물 주의를 또 만들었다가 버리고 patch 적용(index.html = 미리보기와 같음 확인). 시험 wiki·sch-to-board(trcnt 포함)·lang·license·all-parts·sch-flow·sweep-roundtrip·search-sch·import-layout·wire-tidy·trcnt PASS. 새 일은 안 함(push 막힌 채 쌓이지 않게). 사용자에게 알림
+- 2026-12-21 04:45 [8회차, 예약 실행·새 세션] push 여전히 403(git·gh 모두). 처음엔 patch를 못 보고 목표 3·4를 따로 다시 했다가, 아티팩트의 autopilot-pending.patch를 찾아 그것을 적용하고 내 중복 작업은 버림(앞으로 새 세션은 '⚠ push 막힘'을 꼭 먼저 볼 것). 그 위에서: 부품 백과 실물 주의 보강 — 센서(조도·NTC·FSR·LM35형·홀·가스·사운드·토양·PIR·적외선·조이스틱·기울기·리드)·스위치(인코더·키패드·로터리 DIP·로커·셀렉터)·코일·수정·JFET·SSR·솔레노이드·퓨즈·LCD 등 52개, 없는 부품 96 → 44. wiki·wiki-real·lang·license·all-parts PASS. 미리보기를 git 판으로 맞춤(dff A3 빠짐), patch 다시 올림
+- 2026-12-20 01:45 [7회차, 예약 실행] push 여전히 403. patch 적용 후 이어 감: 미리보기에만 있던 autoLayout 나무 잇기를 git에 넣음(dff A3 변경은 승인 기록 없어 뺌), 시험 tests/ui/wiki-real.js 추가. 전체 시험 74개 4묶음(dff 바뀐 판으로): 정상 비PASS 말고 PASS, trcnt는 병렬 때만 FAIL·단독 PASS. git 판으로 sch-to-board·import-layout·btn-clk·wiki·wiki-real·trcnt PASS. 인수인계 HANDOFF-3rd-.md(12-18) → handoff-archive/ 이미 옮겨짐
+- 2026-12-18 16:45 [6회차, 예약 실행·새 세션] 인수인계 읽고 handoff-archive/로 옮김. Q5 대기라 안전 모드(예제 회로는 안 바꿈). 목표 3 완료(autoLayout e·f 구멍). trcnt.js는 이 환경이 느려 22초 안에 12번을 못 세서 FAIL(바꾸기 전 코드도 같음) → 45초까지 기다리게 고침. 전체 시험 74개 PASS(정상 비PASS 제외, inst-pop·my-examples는 동시 실행 때만 넘어짐). push가 403으로 막혀 있음을 발견 — 아티팩트에 13:44 세션이 남긴 patch(목표 4)가 있어 그 위에 합침(같은 일을 따로 다시 만든 것은 버림). autopilot-tick 스킬은 이 세션에 없어서 이 파일 규칙대로 진행
+- 2026-12-18 13:44 [5회차, 예약 실행·새 세션] Q5 대기라 안전 모드 → 목표 4: 부품 백과 "실물 주의" 칸 추가(문서 보강, 예제·동작 변경 없음). wiki·lang·all-parts·search-sch·inst-pop·warn-cats PASS. push 거절(403)이라 아티팩트에 patch로 남김
 - 2026-12-18 13:42 [사용자 답: 새 세션으로 바꾸기] 예약 작업을 매번 새 세션으로(trig_017xQXmS7iBx6efuCutM7HiF, 매시 43분). 이전 예약(trig_016PvFu1T9oXpmAqXWj7byb4, 이 세션으로) 끔
 - 2026-12-18 07:45 [4회차, 예약 실행] Q5 대기라 안전 모드: 전체 시험 4묶음 → 목표 2 완료(위 결과). 코드 변경 없음. 컨텍스트 60% 근접으로 인수인계 저장(HANDOFF-3rd-.md)
 - 2026-12-18 [Q4 답변: 승인] A2 반영: cnt555 버튼 RC(값은 74LS 입력 0.4mA 때문에 47k/4.7k 대신 4.7k 풀업·220Ω·2.2µF). dff는 RC만 넣으니 74HC74가 느린 에지를 놓쳐(3번 중 1번) 되돌리고 A3(74HC14 슈미트)로 다시 물음. btn-clk 시험에 뒤집힘 검사, 관련 시험 PASS

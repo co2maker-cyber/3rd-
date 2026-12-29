@@ -20,7 +20,9 @@ const read=()=>p.evaluate(D=>{const s=S.comps.filter(c=>c.t==='seg7').sort((a,b)
 // 빠르게: 555 타이밍 C를 줄여 약 25Hz → 숫자를 계속 읽어 차례 확인
 await p.evaluate(()=>{const c=S.comps.find(c=>c.t==='cap'&&c.farad===2.2e-5);c.farad=4e-7;commit(true);});
 const ledOn=()=>p.evaluate(()=>{const l=S.comps.find(c=>c.t==='led');return!!(SIM.led.get(l.id)||{}).lit;});
-const seen=[],ledAt=[];const t0=Date.now();while(Date.now()-t0<20000){const v=await read();if(seen[seen.length-1]!==v){seen.push(v);ledAt.push(await ledOn());}await p.waitForTimeout(8);}
+const seen=[],ledAt=[];const t0=Date.now(),wrapped=()=>{const i=seen.findIndex((v,i)=>v==='59'&&seen[i+1]==='00');return i>=0&&seen.length>i+4;};
+while(Date.now()-t0<(wrapped()?20000:60000)){   // 느린 컴퓨터에서는 한 바퀴(59 → 00)를 볼 때까지 최대 60초
+  const v=await read();if(seen[seen.length-1]!==v){seen.push(v);ledAt.push(await ledOn());}await p.waitForTimeout(8);}
 const nums=seen.filter(v=>/^\d\d$/.test(v)).map(Number);let steps=0,badStep=[];for(let i=1;i<nums.length;i++){const d=(nums[i]-nums[i-1]+60)%60;if(d===1)steps++;else badStep.push(nums[i-1]+'→'+nums[i]);}
 T('숫자가 1씩 올라감(00~59)',steps>40&&badStep.length===0,JSON.stringify({steps,badStep:badStep.slice(0,8),n:nums.length}));
 T('십의 자리가 6 이상으로 안 감(00~59)',nums.every(v=>v<60),JSON.stringify(nums.filter(v=>v>=60)));
