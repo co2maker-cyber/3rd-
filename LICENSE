@@ -1,0 +1,52 @@
+브레드보드 CAD 및 이 저장소의 프로그램 — 이용 허락 조건 (독점 라이선스)
+Copyright (c) 2026 캐시라우팅. All rights reserved.
+
+이 저장소(co2maker-cyber/3rd-)의 프로그램, 소스 코드, 화면 구성, 예제 회로, 안내서, 그림,
+SPICE 부품 라이브러리(이하 "본 소프트웨어")에 대한 모든 권리는 저작자 캐시라우팅(이하 "저작자")에게
+있습니다. 본 소프트웨어는 오픈소스가 아닙니다. 저장소가 공개되어 있어 누구나 코드를 볼 수 있더라도,
+이는 이용 허락이 아닙니다.
+
+1. 이용 허락
+   가. 공식 주소(https://co2maker-cyber.github.io/3rd-/)에서 본 소프트웨어를 열어 회로를 만들고
+       시뮬레이션하는 것은 이용 약관(breadboard/TERMS.md)에 따라 허락됩니다.
+   나. 저장 등 로그인이 필요한 기능은 저작자가 발급한 라이선스 키가 있어야 쓸 수 있습니다.
+       - 무료 키: 학습용·미성년자. 저작자가 허락한 사람에게만 발급합니다.
+       - 유료 키: 성인 이용자, 학교·학원·회사 등 기관.
+   다. 라이선스 키는 받은 사람(또는 기관) 본인만 쓸 수 있으며, 다른 사람에게 넘기거나 공유·판매할 수 없습니다.
+
+2. 금지 사항 (저작자의 사전 서면 동의가 없으면)
+   가. 본 소프트웨어의 전부 또는 일부를 복제·수정·번역·배포·전송하거나, 다른 웹사이트·앱에 올리는 것
+   나. 본 소프트웨어를 판매·대여하거나, 유료 서비스·강의 자료·상품의 일부로 쓰는 것(상업적 이용)
+   다. 라이선스 확인 장치·저장 개수 제한·저작자 서명을 피하거나 없애거나 바꾸는 것
+       (저작권법 제104조의2 기술적 보호조치의 무력화 금지)
+   라. 저작권 표시와 이 문서를 지우거나 바꾸는 것
+   마. 소스 코드를 다른 프로그램을 만드는 데 베끼거나, AI 학습 자료로 쓰는 것
+
+3. 사용자가 만든 회로
+   사용자가 본 소프트웨어로 만든 회로 파일·그림·거버 등 결과물의 권리는 그것을 만든 사용자에게 있습니다.
+   단, 본 소프트웨어에 들어 있는 예제 회로와 안내서 자체의 권리는 저작자에게 있습니다.
+
+4. 보증의 부인과 책임의 제한
+   본 소프트웨어는 "있는 그대로" 제공됩니다. 시뮬레이션 결과는 실제 부품의 동작과 다를 수 있으며,
+   본 소프트웨어가 만든 거버·드릴·BOM 파일은 설계 보조용입니다. 법이 허락하는 한, 저작자는 본
+   소프트웨어의 사용으로 생긴 손해(부품 파손, PCB 제작 불량, 자료 손실 등)에 책임을 지지 않습니다.
+
+5. 외부 구성 요소
+   본 소프트웨어가 필요할 때 불러오는 외부 라이브러리(three.js — MIT, @anthropic-ai/sdk — MIT 등)는
+   각자의 라이선스를 따르며, 목록과 라이선스는 breadboard/COPYRIGHT.md 7절에 있습니다.
+   74LS00·NE555 등 부품 번호는 범용 기술 표기이며, 각 제조사의 상표는 해당 권리자에게 있습니다.
+
+6. 종료
+   이 조건을 어기면 이용 허락과 라이선스 키는 즉시 효력을 잃고, 저작자는 키를 취소할 수 있습니다.
+
+7. 문의·라이선스 구매
+   저작자 캐시라우팅에게 문의하세요. 이용 약관 전문: breadboard/TERMS.md
+
+--------------------------------------------------------------------------------
+English summary (the Korean text above governs)
+Copyright (c) 2026 캐시라우팅. All rights reserved. This is proprietary software, not open
+source. Viewing the public repository does not grant any license. Use at the official address is permitted
+under breadboard/TERMS.md; saving and other signed-in features require a license key issued by the author
+(free keys for learning/minors at the author's discretion; paid keys for adults and organizations). Without the
+author's prior written consent you may not copy, modify, redistribute, host, sell, use commercially, use as AI
+training data, or circumvent the license checks. Provided "AS IS" without warranty.

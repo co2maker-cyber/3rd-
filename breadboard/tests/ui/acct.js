@@ -1,0 +1,33 @@
+// 로그인(라이선스 키 = 계정) · 저장 개수: 로그인 안 함 0개 · 무료(학습용·미성년자) 5개 · 유료 제한 없음 · 등급 없는 예전 키 = 유료
+// 시험용 열쇠 쌍을 그때그때 만들어 씀(진짜 비밀 열쇠는 쓰지 않음)
+const {chromium}=require('playwright');const path=require('path'),crypto=require('crypto');
+const b64u=b=>Buffer.from(b).toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const {publicKey,privateKey}=crypto.generateKeyPairSync('ec',{namedCurve:'P-256'});const pub=publicKey.export({format:'jwk'});
+const sign=info=>{const body=b64u(JSON.stringify({v:1,id:'L-ACCT',ed:'BBCAD',iat:'2026-12-29',dom:['example.org'],exp:null,...info}));return'BBCAD1.'+body+'.'+b64u(crypto.sign('sha256',Buffer.from(body),{key:privateKey,dsaEncoding:'ieee-p1363'}));};
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1200,height:800}});
+await ctx.addInitScript(pub=>{window.__acctForce=true;window.__licTestPub=pub;},pub);
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+path.join(__dirname,'../../index.html'));await p.waitForTimeout(1200);
+await p.evaluate(()=>{const t=document.getElementById('tut');if(t&&!t.hidden&&typeof endTut==='function')endTut(true);});
+const out=[],T=(k,ok,m)=>out.push([k,!!ok,m||'']);
+const save=n=>p.evaluate(n=>{$('saveName').value=n;saveLocal();return{n:savedList().length,dlg:!$('acctDlg').hidden};},n);
+const login=k=>p.evaluate(async k=>{$('acctIn').value=k;await $('acctGo').onclick();return{tier:acctTier(),slots:acctSlots(),btn:$('acctBtn').textContent,err:$('acctErr').textContent};},k);
+let r=await p.evaluate(()=>({btn:$('acctBtn').textContent,tier:acctTier()}));T('처음: [로그인] 단추, 로그인 안 함',r.btn==='로그인'&&r.tier==='guest',JSON.stringify(r));
+r=await save('A');T('로그인 안 함 → 이 기기에 저장 막힘 + 로그인 창',r.n===0&&r.dlg,JSON.stringify(r));
+await p.evaluate(()=>{$('acctDlg').hidden=true;});
+r=await login(sign({to:'홍길동',tier:'free',grp:'minor'}));T('무료(미성년자) 키로 로그인 — 다른 사이트용 키여도 내 컴퓨터에서는 로그인됨',r.tier==='free'&&r.slots===5&&/홍길동 · 무료/.test(r.btn),JSON.stringify(r));
+for(const n of ['1','2','3','4','5'])await save(n);r=await save('6');T('무료: 5개까지 저장, 6번째는 막힘',r.n===5&&r.dlg,JSON.stringify(r));
+await p.evaluate(()=>{$('acctDlg').hidden=true;});r=await save('3');T('같은 이름 다시 저장(덮어쓰기)은 그대로 됨',r.n===5&&!r.dlg,JSON.stringify(r));
+r=await p.evaluate(()=>{$('ex').value='ls47';$('ex').onchange();$('myExName').value='ex1';myExAdd();return{my:myEx().length,dlg:!$('acctDlg').hidden};});T('내 예제도 같은 5개 안에서 셈(꽉 차서 막힘)',r.my===0&&r.dlg,JSON.stringify(r));
+await p.evaluate(()=>{$('acctDlg').hidden=true;});
+r=await p.evaluate(()=>{acctOpen();return $('acctNow').textContent;});T('로그인 창에 등급·저장 개수(5 / 5개)',/무료 · 미성년자/.test(r)&&/5\s*\/\s*5개/.test(r),r);
+r=await login(sign({to:'김성인',tier:'pro',grp:'adult',id:'L-PRO'}));T('유료 키로 바꾸기',r.tier==='pro'&&!isFinite(r.slots),JSON.stringify(r));
+r=await save('6');T('유료: 개수 제한 없음',r.n===6,JSON.stringify(r));
+r=await login(sign({to:'예전키'}));T('등급 없는 예전 키 = 유료(로그인됨)',r.tier==='pro'&&!r.err&&/예전키/.test(r.btn),JSON.stringify(r));
+r=await login(sign({to:'무료',tier:'free',slots:7}));T('저장 개수(slots)를 키에 따로 정할 수 있음',r.slots===7,JSON.stringify(r));
+r=await login('BBCAD1.eyJ2IjoxfQ.AAAA');T('가짜 키는 거절',/서명|키/.test(r.err)&&r.tier==='free',JSON.stringify(r));
+await p.reload();await p.waitForTimeout(1200);r=await p.evaluate(()=>({tier:acctTier(),slots:acctSlots()}));T('다시 열어도 로그인 유지',r.tier==='free'&&r.slots===7,JSON.stringify(r));
+r=await p.evaluate(()=>{acctOpen();$('acctOut').click();return{tier:acctTier(),btn:$('acctBtn').textContent,saves:savedList().length};});T('로그아웃: 저장한 회로는 그대로',r.tier==='guest'&&r.btn==='로그인'&&r.saves===6,JSON.stringify(r));
+r=await p.evaluate(()=>$('acctDlg').textContent);T('로그인 창에 이용 등급 표·이용 약관·© 캐시라우팅',/학습용 · 미성년자/.test(r)&&/이용 약관/.test(r)&&/캐시라우팅/.test(r),'');
+for(const [k,ok,m] of out)console.log((ok?'ok  ':'BAD ')+k+'  '+m);console.log('errors',errs);
+console.log(out.every(x=>x[1])&&!errs.length?'acct PASS':'acct FAIL');await b.close();})();

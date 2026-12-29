@@ -1,12 +1,12 @@
 <!doctype html>
 <!--
   브레드보드 CAD 라이선스 키 발급 (저작자 전용) — breadboard/license-admin.html
-  Copyright (c) 2026 co2maker-cyber. All rights reserved.
+  Copyright (c) 2026 캐시라우팅. All rights reserved.
   저작자 서명 ID: C2M-2026-BC51AA6C-BBCAD
   이 페이지에는 비밀이 없어요. 비밀 열쇠 파일은 브라우저 안에서만 읽고 어디에도 보내지 않아요.
 -->
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="author" content="co2maker-cyber"><meta name="robots" content="noindex">
+<meta name="author" content="캐시라우팅"><meta name="robots" content="noindex">
 <title>라이선스 키 발급</title>
 <style>
 :root{--bg:#F4F5F7;--panel:#fff;--fg:#1B1F24;--muted:#5D6672;--line:#C9CED6;--accent:#1C6FD1;--bad:#C2362F;--ok:#1D8F53;color-scheme:light dark}
@@ -27,6 +27,11 @@ button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-w
 
 <div class="card"><h2 style="margin-top:0">2. 키 내용</h2>
 <label for="to">받는 사람(이름·학교·회사)</label><input id="to" placeholder="예: 홍길동 / ○○고 전자과">
+<label for="tier">등급(로그인 키)</label><select id="tier" style="width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg)">
+<option value="free:edu">무료 · 학습용(저작자 허락, 저장 5개)</option><option value="free:minor">무료 · 미성년자(저작자 허락, 저장 5개)</option>
+<option value="pro:adult" selected>유료 · 성인(저장 제한 없음)</option><option value="pro:org">유료 · 기관(학교·학원·회사, 저장 제한 없음)</option><option value="">등급 없음(예전 방식: 다른 사이트·로컬 버전용, 유료와 같음)</option></select>
+<label for="slots">저장 개수(비우면 등급 기본값: 무료 5개 · 유료 제한 없음)</label><input id="slots" type="number" min="0" step="1" placeholder="예: 10">
+<p class="muted">로그인 키는 공식 사이트와 내 컴퓨터(파일)에서는 '쓸 수 있는 곳'과 상관없이 [로그인]에 넣어 쓸 수 있어요. 다른 사이트에서 쓰게 하려면 아래에 그 주소를 넣어요.</p>
 <label>쓸 수 있는 곳</label><div class="chk"><label><input type="checkbox" id="dfile" checked> 내 컴퓨터에서 연 파일</label><label><input type="checkbox" id="dall"> 어디서나(*)</label></div>
 <label for="dom">웹사이트 주소(쉼표로 여러 개, 앞에 점(.)을 붙이면 하위 도메인까지)</label><input id="dom" placeholder="예: school.example.com, .example.org">
 <label for="exp">만료일(비우면 기한 없음)</label><input id="exp" type="date">
@@ -41,7 +46,7 @@ button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-w
 <div class="card"><h2 style="margin-top:0">새 열쇠 만들기(열쇠를 잃어버렸거나 바꾸고 싶을 때)</h2>
 <p class="muted">새 비밀 열쇠 파일을 내려받고, 프로그램에 넣을 공개 열쇠를 보여 줘요. 공개 열쇠를 바꾸면 예전에 발급한 키는 모두 못 써요.</p>
 <button id="nk">새 열쇠 쌍 만들기</button><textarea id="pubOut" readonly placeholder="새 공개 열쇠(index.html의 LIC_PUB에 넣어요)"></textarea></div>
-<p class="muted">© 2026 co2maker-cyber. All rights reserved.</p>
+<p class="muted">© 2026 캐시라우팅. All rights reserved.</p>
 </main>
 <script>
 'use strict';
@@ -56,8 +61,9 @@ $('go').onclick=async()=>{if(!PRIV){$('gst').className='err';$('gst').textConten
   if(!dom.length){$('gst').className='err';$('gst').textContent='쓸 수 있는 곳을 하나 이상 골라 주세요.';return;}
   const id='L-'+Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
   const info={v:1,id,to:$('to').value.trim(),dom,exp:$('exp').value||null,ed:'BBCAD',iat:new Date().toISOString().slice(0,10)};
+  const [tier,grp]=($('tier').value||'').split(':');if(tier){info.tier=tier;info.grp=grp;}const sl=$('slots').value.trim();if(sl!=='')info.slots=Math.max(0,parseInt(sl,10)||0);
   const body=b64u(enc(JSON.stringify(info)));const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},PRIV,enc(body));
-  $('out').value='BBCAD1.'+body+'.'+b64u(sig);LAST=info;$('gst').className='ok';$('gst').textContent=`발급했어요: ${id} · ${info.to||'(이름 없음)'} · ${dom.join(', ')} · ${info.exp||'기한 없음'}`;};
+  $('out').value='BBCAD1.'+body+'.'+b64u(sig);LAST=info;$('gst').className='ok';$('gst').textContent=`발급했어요: ${id} · ${info.to||'(이름 없음)'} · ${info.tier?(info.tier==='free'?'무료':'유료')+'('+info.grp+')':'등급 없음'}${info.slots!=null?' · 저장 '+info.slots+'개':''} · ${dom.join(', ')} · ${info.exp||'기한 없음'}`;};
 let LAST=null;
 async function buildLocal(src){const key=$('out').value.trim(),line='const LIC_EMBED=null;';if(!src.includes(line)){$('bst').className='err';$('bst').textContent='프로그램 파일에서 LIC_EMBED 줄을 찾지 못했어요(브레드보드 CAD index.html인지 확인하세요).';return;}
   const to=(LAST&&LAST.to)||'로컬',id=(LAST&&LAST.id)||'';const out=src.replace(line,'const LIC_EMBED='+JSON.stringify(key)+';   // 개인용 로컬 버전: '+to+' ('+id+')').replace('<title>브레드보드 CAD</title>','<title>브레드보드 CAD · '+to+'</title>');
