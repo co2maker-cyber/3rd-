@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// 브레드보드 CAD 라이선스 키 발급 (저작자 전용) — © 2026 co2maker-cyber. All rights reserved.
+// 브레드보드 CAD 라이선스 키 발급 (저작자 전용) — © 2026 캐시라우팅. All rights reserved.
 // 비밀 열쇠 파일은 저장소에 절대 넣지 마세요(.gitignore에 *PRIVATE*.jwk.json).
 //
 // 키 발급:   node breadboard/tools/issue-license.js --key 비밀열쇠.jwk.json --to "받는 사람" --dom file,example.com --exp 2027-12-31
 //   --dom   쓸 수 있는 곳(쉼표로): file = 내 컴퓨터에서 연 파일, example.com, .example.com = 하위 도메인 포함, * = 어디서나
 //   --exp   만료일(YYYY-MM-DD). 빼면 기한 없음
+//   --tier  로그인 등급: free(무료: 학습용·미성년자, 저장 5개) | pro(유료: 성인·기관, 제한 없음). 빼면 예전 방식(유료와 같음)
+//   --grp   edu | minor | adult | org   --slots 저장 개수(빼면 등급 기본값)
 //   --id    키 번호(빼면 자동). 키를 취소하려면 index.html의 LIC_REVOKED에 이 번호를 넣어요
 //   --build 파일이름.html  키를 미리 넣은 개인용 로컬 버전 파일도 만들어요(받은 사람은 더블클릭으로 바로 실행)
 // 새 열쇠:   node breadboard/tools/issue-license.js --newkey 저장할경로-PRIVATE.jwk.json
@@ -20,6 +22,8 @@ const jwk=JSON.parse(fs.readFileSync(keyPath,'utf8'));if(!jwk.d){console.error('
 const dom=(arg('dom')||'file').split(',').map(s=>s.trim()).filter(Boolean),exp=arg('exp')||null;
 if(exp&&!/^\d{4}-\d{2}-\d{2}$/.test(exp)){console.error('--exp 는 YYYY-MM-DD');process.exit(1);}
 const info={v:1,id:arg('id')||('L-'+crypto.randomBytes(4).toString('hex').toUpperCase()),to:arg('to')||'',dom,exp,ed:'BBCAD',iat:new Date().toISOString().slice(0,10)};
+const tier=arg('tier');if(tier){if(!/^(free|pro)$/.test(tier)){console.error('--tier 는 free 또는 pro');process.exit(1);}info.tier=tier;info.grp=arg('grp')||(tier==='free'?'edu':'adult');}
+if(arg('slots')!=null)info.slots=Math.max(0,parseInt(arg('slots'),10)||0);
 const body=b64u(JSON.stringify(info));
 const sig=crypto.sign('sha256',Buffer.from(body),{key:crypto.createPrivateKey({key:{kty:jwk.kty,crv:jwk.crv,x:jwk.x,y:jwk.y,d:jwk.d},format:'jwk'}),dsaEncoding:'ieee-p1363'});
 const key='BBCAD1.'+body+'.'+b64u(sig);console.log(JSON.stringify(info));console.log(key);

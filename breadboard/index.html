@@ -1,11 +1,11 @@
 <!doctype html>
 <!--
   브레드보드 CAD — breadboard/index.html
-  Copyright (c) 2026 co2maker-cyber. All rights reserved.
+  Copyright (c) 2026 캐시라우팅. All rights reserved.
 
   1. 라이선스: 코드·화면 구성·예제 회로 42종·안내서(FILE-FORMAT.md)의 저작권은 저작자에게 있습니다.
-     저작자의 사전 서면 동의 없이 복제·수정·재배포·상업적 이용을 금합니다.
-     (오픈소스로 공개하기로 하면 이 항목을 MIT 등으로 바꾸고 LICENSE 파일을 둡니다.)
+     저작자의 사전 서면 동의 없이 복제·수정·재배포·상업적 이용을 금합니다(독점 라이선스, 저장소 맨 위 LICENSE).
+     이용 등급(로그인 안 함 / 무료: 학습용·미성년자, 저작자 허락 / 유료: 성인·기관)과 조건: breadboard/TERMS.md
   2. 상표: 74LS00·74HC00·NE555·CD4511 등 부품 번호와 핀 배열은 교육·설계 호환성 안내를 위한
      기술적 표기이며, 각 제조사의 등록 상표권을 침해할 의도가 없습니다. 제조사 로고는 쓰지 않습니다.
   3. 외부 리소스: 외부 글꼴·라이브러리·아이콘·이미지 없음. 모두 이 파일 안에서 직접 작성(시스템 기본 글꼴 사용).
@@ -19,8 +19,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="author" content="co2maker-cyber">
-<meta name="copyright" content="© 2026 co2maker-cyber. All rights reserved.">
+<meta name="author" content="캐시라우팅">
+<meta name="copyright" content="© 2026 캐시라우팅. All rights reserved.">
 <meta name="generator" content="브레드보드 CAD · 서명 C2M-2026-BC51AA6C-BBCAD">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>브레드보드 CAD</title>
@@ -210,6 +210,7 @@ select.ex{height:30px;align-self:center;border:1px solid var(--line);background:
 /* 독 */
 .dock{background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
 /* 파일로 부품 배치 대화상자 */
+.acctT{border-collapse:collapse;width:100%;font-size:12.5px}.acctT td,.acctT th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}.acctBadge{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12px}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(10,12,15,.55);display:grid;place-items:center;padding:16px}
 .mbox{width:min(760px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.4);display:flex;flex-direction:column}
 .mhead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:1}
@@ -636,6 +637,7 @@ select.ex.lang{max-width:110px;height:28px}
     <span class="doc" id="docName">— 회로 편집기 · 디지털 논리 시뮬레이션</span>
     <span class="sp"></span>
     <select class="ex lang" id="langSel" data-noi18n title="Language · 언어" aria-label="Language · 언어"></select>
+    <button class="btn" id="acctBtn" title="로그인(라이선스 키) · 저장 개수 · 이용 약관">로그인</button>
     <button class="btn" id="tutBtn" title="사용법 둘러보기 (튜토리얼)" aria-label="튜토리얼">?</button>
     <button class="btn" id="theme" title="밝은 화면 / 어두운 화면">테마</button>
     <a href="../">처음 화면</a>
@@ -971,6 +973,24 @@ select.ex.lang{max-width:110px;height:28px}
     </div>
   </div>
 </div>
+<div class="modal" id="acctDlg" hidden role="dialog" aria-modal="true" aria-labelledby="acctTitle">
+  <div class="mbox" style="width:min(560px,100%)">
+    <div class="mhead"><b id="acctTitle">로그인</b><button class="btn" id="acctX">닫기</button></div>
+    <div class="mbody">
+      <div id="acctNow"></div>
+      <h3 class="sh" id="acctInH">라이선스 키로 로그인</h3>
+      <textarea id="acctIn" spellcheck="false" rows="3" style="width:100%;box-sizing:border-box;font:12px/1.4 var(--mono)" placeholder="BBCAD1. 으로 시작하는 라이선스 키를 붙여 넣으세요"></textarea>
+      <div class="srow" style="margin-top:6px"><button class="btn pri" id="acctGo">로그인</button><button class="btn" id="acctOut">로그아웃</button><span id="acctErr" class="desc" style="color:var(--bad)"></span></div>
+      <h3 class="sh">이용 등급</h3>
+      <table class="acctT"><thead><tr><th>등급</th><th>누가</th><th>이 기기에 저장</th></tr></thead><tbody>
+        <tr><td>로그인 안 함</td><td>누구나 — 회로 만들기·시뮬레이션·예제는 그대로</td><td>못 함(파일로 내려받기만)</td></tr>
+        <tr><td><b>무료</b></td><td>학습용 · 미성년자 — 저작자가 허락해 키를 발급</td><td>5개(저장본 + 내 예제)</td></tr>
+        <tr><td><b>유료</b></td><td>성인 이용자 · 학교·학원·회사</td><td>제한 없음</td></tr></tbody></table>
+      <p class="desc" id="acctHow"></p>
+      <p class="desc">© 2026 캐시라우팅. 모든 권리 보유 · <a href="https://github.com/co2maker-cyber/3rd-/blob/main/breadboard/TERMS.md" target="_blank" rel="noopener">이용 약관</a> · <a href="https://github.com/co2maker-cyber/3rd-/blob/main/LICENSE" target="_blank" rel="noopener">라이선스</a></p>
+    </div>
+  </div>
+</div>
 <div class="modal" id="myExDlg" hidden role="dialog" aria-modal="true" aria-labelledby="myExTitle">
   <div class="mbox" style="width:min(600px,100%)">
     <div class="mhead"><b id="myExTitle">내 예제</b><button class="btn" id="myExX">닫기</button></div>
@@ -1055,7 +1075,7 @@ GND: D1.K</pre>
     <textarea id="licIn" spellcheck="false" placeholder="BBCAD1. 으로 시작하는 라이선스 키를 붙여 넣으세요"></textarea>
     <div class="lerr" id="licErr" aria-live="polite"></div>
     <div class="lrow"><button class="btn pri" id="licGo">키 확인</button><span class="desc" id="licHost"></span></div>
-    <p style="font-size:12px;margin-top:10px">© 2026 co2maker-cyber. All rights reserved. 이 확인 장치를 피하거나 없애는 것은 저작권법(기술적 보호조치 무력화 금지)에 어긋나요.</p></div>
+    <p style="font-size:12px;margin-top:10px">© 2026 캐시라우팅. All rights reserved. 이 확인 장치를 피하거나 없애는 것은 저작권법(기술적 보호조치 무력화 금지)에 어긋나요.</p></div>
 </div>
 <div class="modal" id="fbDlg" hidden role="dialog" aria-modal="true" aria-labelledby="fbTitle" style="z-index:40">
   <div class="mbox">
@@ -1818,7 +1838,7 @@ B 형식으로 만들게 할 때는 이것도 덧붙이세요.
 
 ---
 
-이 안내서는 브레드보드 CAD의 일부로 직접 작성한 문서예요. © 2026 co2maker-cyber. All rights reserved.
+이 안내서는 브레드보드 CAD의 일부로 직접 작성한 문서예요. © 2026 캐시라우팅. All rights reserved.
 부품 번호·핀 이름은 호환성 안내를 위한 기술적 표기이며 각 제조사의 상표권을 침해할 의도가 없어요. 회로를 만들기 위해 이 안내서를 AI에 함께 넣어 쓰는 것은 괜찮아요.
 </script>
 <!-- breadboard/PARTS-GUIDE.md 사본. 고친 뒤 node breadboard/tests/guide-sync.js --fix 로 맞춘다 -->
@@ -2081,14 +2101,14 @@ B 형식으로 만들게 할 때는 이것도 덧붙이세요.
 
 ## 이 안내서에 대해
 
-- 이 안내서는 브레드보드 CAD 저작자가 직접 쓴 글이에요(© 2026 co2maker-cyber. All rights reserved.). 다른 자료의 문장·표를 옮기지 않고, 부품의 치수·정격 같은 **사실**만 골라 새로 정리했어요(`breadboard/COPYRIGHT.md` 14절).
+- 이 안내서는 브레드보드 CAD 저작자가 직접 쓴 글이에요(© 2026 캐시라우팅. All rights reserved.). 다른 자료의 문장·표를 옮기지 않고, 부품의 치수·정격 같은 **사실**만 골라 새로 정리했어요(`breadboard/COPYRIGHT.md` 14절).
 - 1N4148·1N4007·UF4007·1N5819·1N4733A·1N34A·BAT85·2N3904·2N3906·2N2222A·BC547·BC557·TIP120·2N7000 같은 번호는 여러 회사가 같은 규격으로 만드는 **표준 등록 번호**로, 어떤 급의 부품인지 알려 주는 기술 표기로만 썼어요. 특정 회사의 상품명·상표는 쓰지 않았어요. DO-35·DO-41·DO-201AD·TO-92·TO-220은 업계 표준 패키지 외형 이름이에요.
 - 이 안내서와 SPICE 모델은 설계를 돕는 참고 자료예요. 실제 제작 전에 쓰는 부품의 공식 자료로 다시 확인해 주세요.
 </script>
 <script>
 'use strict';
-/* ── 저작자 서명(지우지 마세요) — Copyright (c) 2026 co2maker-cyber. All rights reserved. ── */
-const AUTHOR_SIG=Object.freeze({author:'co2maker-cyber',work:'브레드보드 CAD',year:2026,id:'C2M-2026-BC51AA6C-BBCAD',notice:'© 2026 co2maker-cyber. All rights reserved. 무단 복제·재배포·상업적 이용 금지'});
+/* ── 저작자 서명(지우지 마세요) — Copyright (c) 2026 캐시라우팅. All rights reserved. ── */
+const AUTHOR_SIG=Object.freeze({author:'캐시라우팅',work:'브레드보드 CAD',year:2026,id:'C2M-2026-BC51AA6C-BBCAD',notice:'© 2026 캐시라우팅. All rights reserved. 무단 복제·재배포·상업적 이용 금지'});
 try{console.info('%c'+AUTHOR_SIG.work+'%c '+AUTHOR_SIG.notice+' · 서명 '+AUTHOR_SIG.id,'font-weight:700','');}catch(_){}
 /* ───────── 보드 기하 ───────── */
 const P=20, X0=36;
@@ -5944,7 +5964,7 @@ function helpHTML(){const L_=window.LANGNOW||'ko',HT=typeof HELP_TR!=='undefined
 <li>IC를 선택하면 <b>표준 핀 번호로 직접 그린 핀 배치도</b>가 나오고, 보드 위 다리에도 핀 이름이 표시돼요.</li>
 <li><b>저장 · 불러오기</b>: 도구 막대의 [저장](<kbd>Ctrl</kbd>+<kbd>S</kbd>)이나 [열기]를 누르면 창이 떠요. 이름을 붙여 <b>이 기기에 저장</b>해 두었다가 목록에서 불러오거나, <b>파일(.json)로 내려받아</b> 보관하고 다시 불러올 수 있어요. 지금 작업 중인 회로는 따로 저장하지 않아도 자동으로 기억돼요.</li>
 <li><b>일시 정지</b>(<kbd>P</kbd>): 도구 막대의 [일시 정지]를 누르면 클럭·함수 발생기·커패시터·오실로스코프의 시간이 멈추고, 다시 누르면 멈춘 곳에서 이어져요.</li></ol>
-<p class="legal"><b>안내</b> · © 2026 co2maker-cyber. All rights reserved.${typeof licLine==='function'?licLine():''} 이 시뮬레이터는 공부를 돕는 가상 실험 도구예요. 실제 부품의 전기적 특성·발열·제조사별 세부 규격을 완전히 대신하지 않아요. 74LS00·74HC00·NE555·CD4511 같은 이름은 널리 쓰이는 범용 부품 번호이고, 특정 제조사의 공식 제품이거나 제휴·보증된 소프트웨어가 아니에요. 각 회사의 상표는 해당 권리자에게 있어요. 핀 배치도와 설명은 공개된 표준 규격(핀 번호·논리표)을 바탕으로 직접 그리고 썼어요. 글꼴은 기기에 깔린 기본 글꼴을 쓰고, 외부 글꼴·라이브러리·이미지는 쓰지 않아요. PCB 내보내기 파일은 설계 보조용이라 주문 전에 외부 거버 뷰어로 꼭 다시 확인하세요.</p>
+<p class="legal"><b>안내</b> · © 2026 캐시라우팅. All rights reserved.${typeof licLine==='function'?licLine():''} 이 시뮬레이터는 공부를 돕는 가상 실험 도구예요. 실제 부품의 전기적 특성·발열·제조사별 세부 규격을 완전히 대신하지 않아요. 74LS00·74HC00·NE555·CD4511 같은 이름은 널리 쓰이는 범용 부품 번호이고, 특정 제조사의 공식 제품이거나 제휴·보증된 소프트웨어가 아니에요. 각 회사의 상표는 해당 권리자에게 있어요. 핀 배치도와 설명은 공개된 표준 규격(핀 번호·논리표)을 바탕으로 직접 그리고 썼어요. 글꼴은 기기에 깔린 기본 글꼴을 쓰고, 외부 글꼴·라이브러리·이미지는 쓰지 않아요. PCB 내보내기 파일은 설계 보조용이라 주문 전에 외부 거버 뷰어로 꼭 다시 확인하세요.</p>
 <div class="legend"><span><span class="lv H">1</span>HIGH 5V</span><span><span class="lv L">0</span>LOW 0V</span><span><span class="lv Z">—</span>연결 안 됨</span><span><span class="lv X">?</span>알 수 없음</span><span><span class="lv S">!</span>단락</span></div>
 <p class="desc" style="margin-top:10px">회로는 브라우저에 자동 저장돼요. 다른 기기로 옮기려면 [파일로 저장]을 쓰세요.</p>`;}
 
@@ -7148,7 +7168,7 @@ $('sig').classList.toggle('pri',sigMode);
    (1) 이 기기에 저장: 브라우저 저장소(localStorage)에 이름을 붙여 여러 개 보관  (2) 파일: .json으로 내려받기 / 파일에서 불러오기 */
 let curName=store.get('name','');
 const savedList=()=>{const a=store.get('saves',[]);return Array.isArray(a)?a.filter(e=>e&&e.name&&Array.isArray(e.comps)):[];};
-const circuitData=()=>({app:'breadboard-lab',v:2,generator:'브레드보드 CAD · © 2026 co2maker-cyber · '+AUTHOR_SIG.id,name:curName||undefined,boards:S.boards,comps:S.comps,sch:schData(),pcb:pcbData()});
+const circuitData=()=>({app:'breadboard-lab',v:2,generator:'브레드보드 CAD · © 2026 캐시라우팅 · '+AUTHOR_SIG.id,name:curName||undefined,boards:S.boards,comps:S.comps,sch:schData(),pcb:pcbData()});
 function renderSaves(){const L=savedList().sort((a,b)=>b.t-a.t),fmt=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;};
   const last=store.get('last',null),hasLast=last&&Array.isArray(last.comps)&&(last.comps.length||(last.sch&&last.sch.parts&&last.sch.parts.length));
   $('saveList').innerHTML=(hasLast?`<div class="sitem" data-last="1"><span class="sp"><b>지난번 하던 회로</b><small>${fmt(last.t)} 자동 보관 · 부품 ${last.comps.length}개 · 보드 ${(last.boards||[]).length||1}장${last.sch&&last.sch.parts&&last.sch.parts.length?` · 회로도 기호 ${last.sch.parts.length}개`:''}</small></span><button class="btn pri" data-a="last">불러오기</button></div>`:'')+(L.length?L.map(e=>`<div class="sitem" data-sid="${esc(e.id)}"><span class="sp"><b>${esc(e.name)}</b><small>${fmt(e.t)} · 부품 ${e.comps.length}개 · 보드 ${(e.boards||[]).length||1}장</small></span><button class="btn pri" data-a="load">불러오기</button><button class="btn" data-a="over" title="지금 보드의 회로로 이 저장본을 바꿔요">덮어쓰기</button><button class="btn del" data-a="del">삭제</button></div>`).join('')
@@ -7165,6 +7185,7 @@ function openSave(){closeMenu();$('saveDlg').hidden=false;$('saveName').value=cu
 function closeSave(){$('saveDlg').hidden=true;}
 function saveLocal(){const name=$('saveName').value.trim().slice(0,40);if(!name){toast('회로 이름을 적어 주세요');$('saveName').focus();return;}
   const all=savedList(),old=all.find(x=>x.name===name),rec={id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,t:Date.now(),comps:JSON.parse(JSON.stringify(S.comps)),boards:JSON.parse(JSON.stringify(S.boards)),sch:JSON.parse(JSON.stringify(schData())),pcb:JSON.parse(JSON.stringify(pcbData()))};
+  if(!old&&!acctCanSave())return;   // 새 저장본만 개수 제한(같은 이름 다시 저장은 그대로)
   const next=old?all.map(x=>x===old?rec:x):[...all,rec];
   try{localStorage.setItem(KEY+'.saves',JSON.stringify(next));}catch(e){toast('이 브라우저에 저장할 수 없어요(저장 공간이 막혔거나 가득 찼어요). [파일로 내려받기]를 써 주세요');return;}
   curName=name;store.set('name',curName);renderSaves();toast(old?`"${name}"에 다시 저장했어요`:`"${name}" 이름으로 이 기기에 저장했어요`);}
@@ -7307,6 +7328,7 @@ function myExAdd(){const n=$('myExName').value.trim();if(!n){toast('예제 이�
   if(!S.comps.length){toast('보드가 비어 있어요 · 회로를 만든 뒤 추가해요');return;}
   const L=myEx(),d=JSON.parse(JSON.stringify(circuitData()));for(const c of d.comps)delete c.done;
   const x={name:n.slice(0,40),mode:$('myExPlc').checked?'place':'open',d,t:Date.now()},j=L.findIndex(y=>y.name===x.name);
+  if(j<0&&!acctCanSave())return;
   if(j>=0){if(!confirm(`'${x.name}' 예제가 이미 있어요. 바꿀까요?`))return;L[j]=x;}else L.push(x);
   try{store.set('myEx',L);}catch(e){toast('브라우저 저장 공간이 모자라요 · 안 쓰는 예제를 지워 주세요');return;}
   renderMyEx();renderMyExList();toast(`'${x.name}'을(를) 내 예제에 추가했어요 · [예제 불러오기…] 맨 위에 있어요`);}
@@ -7694,7 +7716,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-22 · 회로도→브레드보드: 붐비는 줄은 갈림 줄로 이음(⑯ 트랜지스터 카운터) · 부품 백과 [실물 주의] 칸(센서·스위치·코일 등) · 기본 부품 설명 영어';
+const APP_VER='2026-12-29 · 저작권 캐시라우팅 · 로그인(라이선스 키) · 무료 5개/유료 무제한 저장 · 이용 약관';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -10221,7 +10243,7 @@ function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;co
   const cl=cen.reduce((s,x)=>s+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cl,true);e.setUint32(16,off,true);
   const all=[...parts,...cen,new Uint8Array(e.buffer)],out=new Uint8Array(all.reduce((s,x)=>s+x.length,0));let p=0;for(const x of all){out.set(x,p);p+=x.length;}return out;}
 function pcbGerbers(){const C=pcalc(),H_=PCB.h,gc=v=>Math.round(v*1e6),X=x=>'X'+gc(x),Y=y=>'Y'+gc(H_-y),LS=pLayers(),nl=LS.length;
-  const head=(fn)=>`G04 브레드보드 CAD PCB*\nG04 Generator: (c) 2026 co2maker-cyber, sig ${AUTHOR_SIG.id}*\n%TF.FileFunction,${fn}*%\n%FSLAX46Y46*%\n%MOMM*%\n%LPD*%\n`;
+  const head=(fn)=>`G04 브레드보드 CAD PCB*\nG04 Generator: (c) 2026 캐시라우팅, sig ${AUTHOR_SIG.id}*\n%TF.FileFunction,${fn}*%\n%FSLAX46Y46*%\n%MOMM*%\n%LPD*%\n`;
   const layer=(fn,build)=>{const ap=new Map();let body='';const D=k=>{if(!ap.has(k))ap.set(k,10+ap.size);return'D'+ap.get(k)+'*\n';};
     let cur='';const use=k=>{if(cur!==k){cur=k;body+=D(k);}};
     build({flash:(k,x,y)=>{use(k);body+=`${X(x)}${Y(y)}D03*\n`;},line:(k,a,b)=>{use(k);body+=`${X(a.x)}${Y(a.y)}D02*\n${X(b.x)}${Y(b.y)}D01*\n`;},
@@ -10268,7 +10290,7 @@ function pcbGerbers(){const C=pcalc(),H_=PCB.h,gc=v=>Math.round(v*1e6),X=x=>'X'+
     return{L,i:i+1,name:`${L}_Cu.${ext}`,plane:pl||null,data:(()=>{const po=C.pours.find(p=>p.L===L&&p.R);return layer(`Copper,L${i+1},${side},${pl?'Plane':po?'Mixed':'Signal'}`,pl?plane(pl):po?pourCu(po):cu(L));})()};});
   // 드릴: 도금 구멍(패드·비아)과 도금 없는 구멍(장착 구멍)을 따로
   const drillFile=(list,plated)=>{const drills=new Map();for(const [dr,x,y] of list){const k=dr.toFixed(2);if(!drills.has(k))drills.set(k,[]);drills.get(k).push([x,y]);}
-    let drl=`M48\n; 브레드보드 CAD PCB 드릴 파일 (${plated?'도금 PTH':'도금 없음 NPTH'})\n; Generator: (c) 2026 co2maker-cyber, sig ${AUTHOR_SIG.id}\n; #@! TF.FileFunction,${plated?'Plated':'NonPlated'},1,${nl},${plated?'PTH':'NPTH'}\nFMAT,2\nMETRIC,TZ\n`;let ti=1;const tl=[];for(const k of [...drills.keys()].sort()){drl+=`T${ti}C${k}\n`;tl.push([ti++,k]);}
+    let drl=`M48\n; 브레드보드 CAD PCB 드릴 파일 (${plated?'도금 PTH':'도금 없음 NPTH'})\n; Generator: (c) 2026 캐시라우팅, sig ${AUTHOR_SIG.id}\n; #@! TF.FileFunction,${plated?'Plated':'NonPlated'},1,${nl},${plated?'PTH':'NPTH'}\nFMAT,2\nMETRIC,TZ\n`;let ti=1;const tl=[];for(const k of [...drills.keys()].sort()){drl+=`T${ti}C${k}\n`;tl.push([ti++,k]);}
     drl+='%\nG90\nG05\n';for(const [t,k] of tl){drl+=`T${t}\n`;for(const [x,y] of drills.get(k))drl+=`X${x.toFixed(3)}Y${(H_-y).toFixed(3)}\n`;}return drl+'T0\nM30\n';};
   const pth=[...C.pads.filter(q=>!q.np).map(q=>[q.dr,q.x,q.y]),...PCB.vias.map(v=>[VIADR,v.x,v.y])],npth=C.pads.filter(q=>q.np).map(q=>[q.dr,q.x,q.y]);
   const drl=drillFile(pth,true),ndrl=npth.length?drillFile(npth,false):null;
@@ -10280,7 +10302,7 @@ function pcbGerbers(){const C=pcalc(),H_=PCB.h,gc=v=>Math.round(v*1e6),X=x=>'X'+
     L.push([`${base}-F_SilkS.gto`,silkG],[`${base}-Edge_Cuts.gm1`,edgeG],[`${base}.drl`,drl]);if(ndrl)L.push([`${base}-NPTH.drl`,ndrl]);
     L.push([`${base}-BOM.csv`,'﻿'+bom],[`${base}-assembly-top.svg`,pcbAssemblySVG()],[`${base}-pos.csv`,'﻿'+pos],['README.txt',readme]);return L;};
   const silkG=layer('Legend,Top',silk),edgeG=layer('Profile,NP',edge);
-  const readme=`브레드보드 CAD에서 만든 PCB 제작 파일\n\n보드 크기: ${PCB.w} × ${PCB.h} mm, ${nl}층, 두께 ${PCB.th}mm, 스루홀(THT) 부품\n최소 선 굵기: ${Math.min(PCB.tw,...PCB.tr.map(t=>t.w)).toFixed(2)} mm, 최소 간격: ${PCB.clr} mm, 비아 ${VIAD}mm / 드릴 ${VIADR}mm\n\n층 쌓기(위 → 아래)\n  솔더 마스크·실크(위)\n${st}\n  솔더 마스크(아래)\n\n파일\n${cuFiles.map(f=>`- *-${f.name}  L${f.i} ${LNAME[f.L]} 구리${f.plane?` (${f.plane.name} 판, 양화 그림: 구리 있는 곳이 검정)`:C.pours.some(p=>p.L===f.L)?` (선 + ${PCB.pour[f.L]} 동박 채우기)`:''}`).join('\n')}\n${nl>1?'- *-F_Mask.gts / ':'- '}*-B_Mask.gbs  솔더 마스크(패드만 열림, 비아는 덮음)\n- *-F_SilkS.gto  앞면 실크(부품 모양·이름)\n- *-Edge_Cuts.gm1  보드 외곽\n- *.drl  도금 구멍 드릴(Excellon, mm)${ndrl?'\n- *-NPTH.drl  도금 없는 구멍(장착 구멍)':''}\n- *-BOM.csv  부품표(같은 값·발자국끼리 묶어 수량), *-pos.csv 부품 위치(회전 반시계)\n- *-assembly-top.svg  조립 도면(위에서 본 모습, 1번 핀·극성 표시와 부품표)\n${nl>2?'\n안쪽 층 파일(.g1~.g4)은 숫자가 위에서부터의 안쪽 층 차례예요. PCB 업체에 주문할 때 층 순서를 위 표와 같게 맞춰 주세요.\n':''}${nl===1?'\n1층(한 면) 보드: 구리는 뒷면(B)에만 있고 부품은 앞면에 꽂아요.\n':''}\n주문 전에 PCB 업체의 거버 미리보기나 외부 거버 뷰어로 반드시 교차 확인하세요.\n\n면책: 이 파일들은 설계 보조용입니다. 확인하지 않아 생긴 제작 불량·손실은 저작자가 책임지지 않습니다.\n부품 번호는 호환성 안내를 위한 기술적 표기이며 각 제조사의 상표권을 침해할 의도가 없습니다.\nCopyright (c) 2026 co2maker-cyber. 브레드보드 CAD에서 만든 파일. 서명 ${AUTHOR_SIG.id}\n`;
+  const readme=`브레드보드 CAD에서 만든 PCB 제작 파일\n\n보드 크기: ${PCB.w} × ${PCB.h} mm, ${nl}층, 두께 ${PCB.th}mm, 스루홀(THT) 부품\n최소 선 굵기: ${Math.min(PCB.tw,...PCB.tr.map(t=>t.w)).toFixed(2)} mm, 최소 간격: ${PCB.clr} mm, 비아 ${VIAD}mm / 드릴 ${VIADR}mm\n\n층 쌓기(위 → 아래)\n  솔더 마스크·실크(위)\n${st}\n  솔더 마스크(아래)\n\n파일\n${cuFiles.map(f=>`- *-${f.name}  L${f.i} ${LNAME[f.L]} 구리${f.plane?` (${f.plane.name} 판, 양화 그림: 구리 있는 곳이 검정)`:C.pours.some(p=>p.L===f.L)?` (선 + ${PCB.pour[f.L]} 동박 채우기)`:''}`).join('\n')}\n${nl>1?'- *-F_Mask.gts / ':'- '}*-B_Mask.gbs  솔더 마스크(패드만 열림, 비아는 덮음)\n- *-F_SilkS.gto  앞면 실크(부품 모양·이름)\n- *-Edge_Cuts.gm1  보드 외곽\n- *.drl  도금 구멍 드릴(Excellon, mm)${ndrl?'\n- *-NPTH.drl  도금 없는 구멍(장착 구멍)':''}\n- *-BOM.csv  부품표(같은 값·발자국끼리 묶어 수량), *-pos.csv 부품 위치(회전 반시계)\n- *-assembly-top.svg  조립 도면(위에서 본 모습, 1번 핀·극성 표시와 부품표)\n${nl>2?'\n안쪽 층 파일(.g1~.g4)은 숫자가 위에서부터의 안쪽 층 차례예요. PCB 업체에 주문할 때 층 순서를 위 표와 같게 맞춰 주세요.\n':''}${nl===1?'\n1층(한 면) 보드: 구리는 뒷면(B)에만 있고 부품은 앞면에 꽂아요.\n':''}\n주문 전에 PCB 업체의 거버 미리보기나 외부 거버 뷰어로 반드시 교차 확인하세요.\n\n면책: 이 파일들은 설계 보조용입니다. 확인하지 않아 생긴 제작 불량·손실은 저작자가 책임지지 않습니다.\n부품 번호는 호환성 안내를 위한 기술적 표기이며 각 제조사의 상표권을 침해할 의도가 없습니다.\nCopyright (c) 2026 캐시라우팅. 브레드보드 CAD에서 만든 파일. 서명 ${AUTHOR_SIG.id}\n`;
   const cuMap={};for(const f of cuFiles)cuMap[f.L]=f.data;
   return{cu:cuMap,layers:cuFiles,mask:{F:nl>1?layer('Soldermask,Top',mask):null,B:layer('Soldermask,Bot',mask)},silk:silkG,edge:edgeG,drl,npth:ndrl,bom,pos,readme,files};}
 /* 부품표(BOM): 같은 값·발자국끼리 묶어 수량·참조 번호. 부품 번호(표준 번호가 있는 것만) */
@@ -10303,7 +10325,7 @@ function pcbAssemblySVG(){const C=pcalc(),S_=6,pad=8,W=PCB.w*S_,H=PCB.h*S_,rows=
   const row=(cells,y,b)=>{let x=0;return cells.map((c,i)=>{const r=`<text x="${x+3}" y="${y}" font-size="10"${b?' font-weight="700"':''}>${esc(String(c).slice(0,i===2?22:30))}</text>`;x+=cw[i];return r;}).join('');};
   t+=row(head,32,1)+rows.map((r,i)=>row(r,48+i*16)).join('');
   const total=W+tw+pad*3;
-  return`<?xml version="1.0" encoding="UTF-8"?>\n<!-- 브레드보드 CAD 조립 도면 · (c) 2026 co2maker-cyber · 서명 ${AUTHOR_SIG.id} -->\n<svg xmlns="http://www.w3.org/2000/svg" width="${total}" height="${th+60}" viewBox="0 0 ${total} ${th+60}" font-family="sans-serif"><rect width="100%" height="100%" fill="#fff"/>`
+  return`<?xml version="1.0" encoding="UTF-8"?>\n<!-- 브레드보드 CAD 조립 도면 · (c) 2026 캐시라우팅 · 서명 ${AUTHOR_SIG.id} -->\n<svg xmlns="http://www.w3.org/2000/svg" width="${total}" height="${th+60}" viewBox="0 0 ${total} ${th+60}" font-family="sans-serif"><rect width="100%" height="100%" fill="#fff"/>`
     +`<text x="${pad}" y="18" font-size="15" font-weight="700">조립 도면 (위에서 본 모습) · ${esc(curName||'PCB')}</text><text x="${pad}" y="34" font-size="10" fill="#444">보드 ${PCB.w} × ${PCB.h} mm · ${PCB.nl}층 · 두께 ${PCB.th}mm · 부품 ${C.fps.length}개 · ■ = 1번 핀(극성: 다이오드 K·전해 +·IC 1번) · 점선 = 장착 구멍</text>`
     +`<g transform="translate(${pad} 48)">${s}</g><g transform="translate(${W+pad*2} 48)">${t}</g></svg>`;}
 async function pcbAsmExport(){const C=pcalc();if(!C.fps.length){toast('부품이 없어요');return;}await saveTextFile(((curName||'pcb').replace(/[\\/:*?"<>|]+/g,'_')||'pcb')+'-assembly-top.svg',pcbAssemblySVG(),'image/svg+xml','조립 도면','.svg');}
@@ -10339,7 +10361,7 @@ async function pcbSvgExport(){const C=pcalc();if(!C.fps.length){toast('내보낼
   const keep={...pv},ph=phover,ps=psel,vw=pview;phover=null;psel=null;pview='all';renderPcb();const g=pcbSvg().cloneNode(true);Object.assign(pv,keep);phover=ph;psel=ps;pview=vw;
   g.setAttribute('viewBox',`-2 -4 ${PCB.w+4} ${PCB.h+6}`);g.setAttribute('width',(PCB.w+4)*10);g.setAttribute('height',(PCB.h+6)*10);g.querySelectorAll('.prat,.pdrc').forEach(e=>e.remove());
   const css=`.psilk *{fill:none;stroke:${PCOL.silk};stroke-width:.15}.pfp{fill:none;stroke:none}.pref{fill:${PCOL.silk};font:.9px sans-serif;text-anchor:middle}.ppad{fill:${PCOL.pad}}.ppad.np{fill:none;stroke:#8FA89A;stroke-width:.15}.pvia{fill:${PCOL.pad}}.ptr{stroke-linecap:round}.pdim{fill:#888;font:1px sans-serif}`;
-  const data=`<?xml version="1.0" encoding="UTF-8"?>\n<!-- 브레드보드 CAD에서 만든 PCB 그림 · (c) 2026 co2maker-cyber · 서명 ${AUTHOR_SIG.id} -->\n`+g.outerHTML.replace('>',`><style>${css}</style>`);renderPcb();
+  const data=`<?xml version="1.0" encoding="UTF-8"?>\n<!-- 브레드보드 CAD에서 만든 PCB 그림 · (c) 2026 캐시라우팅 · 서명 ${AUTHOR_SIG.id} -->\n`+g.outerHTML.replace('>',`><style>${css}</style>`);renderPcb();
   await saveTextFile(((curName||'pcb').replace(/[\\/:*?"<>|]+/g,'_')||'pcb')+'-pcb.svg',data,'image/svg+xml','PCB 그림','.svg');}
 (function wireGbr(){const g=document.getElementById('gbrGo');if(!g)return;g.onclick=gbrDownload;$('gbrX').onclick=()=>{$('gbrDlg').hidden=true;};
   $('gbrDlg').addEventListener('pointerdown',e=>{if(e.target===$('gbrDlg'))$('gbrDlg').hidden=true;});
@@ -10519,7 +10541,7 @@ function licOfficial(){const h=location.hostname;if(LIC_OFFICIAL.includes(h))ret
   if(navigator.webdriver&&!window.__licForceGate)return true;return false;}
 function licHere(){return location.protocol==='file:'?'file':location.hostname||'file';}
 function licDomOk(dom){const here=licHere();return(dom||[]).some(d=>d==='*'||d===here||(d.startsWith('.')&&here!=='file'&&(here===d.slice(1)||here.endsWith(d))));}
-async function licVerify(key){key=String(key||'').trim().replace(/\s+/g,'');const m=/^BBCAD1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(key);
+async function licVerify(key,opt){key=String(key||'').trim().replace(/\s+/g,'');const m=/^BBCAD1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(key);
   if(!m)return{ok:false,why:'키 모양이 달라요. BBCAD1. 으로 시작하는 키 전체를 붙여 넣으세요.'};
   if(!(window.crypto&&crypto.subtle))return{ok:false,why:'이 브라우저에서는 키를 확인할 수 없어요(보안 기능 없음). 최신 크롬·엣지·사파리를 써 주세요.'};
   let info;try{info=JSON.parse(new TextDecoder().decode(b64u.dec(m[1])));}catch(_){return{ok:false,why:'키 내용을 읽을 수 없어요.'};}
@@ -10530,7 +10552,7 @@ async function licVerify(key){key=String(key||'').trim().replace(/\s+/g,'');cons
   if(info.ed!=='BBCAD')return{ok:false,why:'이 프로그램용 키가 아니에요.'};
   if(LIC_REVOKED.has(info.id))return{ok:false,why:'취소된 키예요. 저작자에게 문의하세요.'};
   if(info.exp&&new Date(info.exp+'T23:59:59')<new Date())return{ok:false,why:`기한(${info.exp})이 지난 키예요.`};
-  if(!licDomOk(info.dom))return{ok:false,why:`이 키는 ${(info.dom||[]).map(d=>d==='file'?'내 컴퓨터 파일':d).join(', ')}에서만 쓸 수 있어요. 지금 위치: ${licHere()==='file'?'내 컴퓨터 파일':licHere()}`};
+  if(!(opt&&opt.login&&licOfficial())&&!licDomOk(info.dom))return{ok:false,why:`이 키는 ${(info.dom||[]).map(d=>d==='file'?'내 컴퓨터 파일':d).join(', ')}에서만 쓸 수 있어요. 지금 위치: ${licHere()==='file'?'내 컴퓨터 파일':licHere()}`};
   return{ok:true,info};}
 let LIC={mode:'?',info:null};
 async function licCheck(){if(LIC_EMBED){const r=await licVerify(LIC_EMBED);if(r.ok){LIC={mode:'key',info:r.info,local:true};return;}}
@@ -10538,10 +10560,39 @@ async function licCheck(){if(LIC_EMBED){const r=await licVerify(LIC_EMBED);if(r.
   const saved=store.get('license',null);if(saved){const r=await licVerify(saved);if(r.ok){LIC={mode:'key',info:r.info};return;}$('licErr').textContent='저장된 키를 쓸 수 없어요: '+r.why;}
   LIC={mode:'locked',info:null};$('licHost').textContent='지금 위치: '+(licHere()==='file'?'내 컴퓨터 파일':licHere());$('licGate').hidden=false;setTimeout(()=>$('licIn').focus(),50);}
 $('licGo').onclick=async()=>{const k=$('licIn').value;const r=await licVerify(k);if(!r.ok){$('licErr').textContent=r.why;return;}
-  store.set('license',k.trim().replace(/\s+/g,''));LIC={mode:'key',info:r.info};$('licGate').hidden=true;$('licErr').textContent='';
+  store.set('license',k.trim().replace(/\s+/g,''));LIC={mode:'key',info:r.info};ACCT={info:r.info,key:true};acctRender();$('licGate').hidden=true;$('licErr').textContent='';
   toast(`라이선스 확인: ${r.info.to||''}님${r.info.exp?` · ${r.info.exp}까지`:''} — 고마워요`);if(typeof renderInfo==='function')renderInfo();};
 // 키 창이 떠 있는 동안 다른 단축키가 안 먹게
 document.addEventListener('keydown',e=>{if(!$('licGate').hidden&&!e.target.closest('#licGate')){e.stopImmediatePropagation();e.preventDefault();}},true);
+/* ───────── 로그인(라이선스 키 = 계정) · 저장 개수 ─────────
+   1단계(지금): 저작자가 서명한 키로 로그인, 만든 회로는 이 기기(브라우저)에 저장. 2단계(나중): 서버 계정·클라우드 저장
+   키 내용에 tier:'free'(무료: 학습용·미성년자, 저작자 허락)|'pro'(유료: 성인), grp:'edu'|'minor'|'adult'|'org', slots(저장 개수, 빼면 등급 기본값)
+   tier 없는 예전 키(다른 사이트·로컬 버전용으로 발급한 것)는 유료로 본다 */
+const ACCT_PLAN={guest:{n:'로그인 안 함',slots:0},free:{n:'무료',slots:5},pro:{n:'유료',slots:Infinity}};
+const GRPN={edu:'학습용',minor:'미성년자',adult:'성인',org:'기관'};
+const ACCT_CONTACT='';   // 무료 키 신청·구매 연락처(이메일·오픈채팅 등). 비어 있으면 '저작자에게 문의'로만 보여요
+let ACCT=null;
+const acctTier=()=>ACCT?(ACCT.info.tier==='free'?'free':'pro'):'guest';
+const acctSlots=()=>ACCT&&ACCT.info.slots!=null&&isFinite(+ACCT.info.slots)?+ACCT.info.slots:ACCT_PLAN[acctTier()].slots;
+const acctUsed=()=>savedList().length+myEx().length;
+const acctFree=()=>navigator.webdriver&&!window.__acctForce;   // 자동 시험은 따로 본다(시험이 저장을 쓰므로)
+function acctCanSave(){if(acctFree())return true;const n=acctSlots();if(acctUsed()<n)return true;
+  toast(acctTier()==='guest'?'이 기기에 저장하려면 로그인해야 해요 · [로그인] → 무료(학습용·미성년자) 또는 유료 키 · 지금은 [파일로 내려받기]로 저장할 수 있어요':`${ACCT_PLAN[acctTier()].n} 등급은 ${n}개까지 저장해요(지금 ${acctUsed()}개) · 안 쓰는 저장본·내 예제를 지우거나 유료로 바꿔요`);
+  acctOpen();return false;}
+async function acctLoad(){if(LIC.mode==='key'){ACCT={info:LIC.info,key:true};return;}
+  const k=store.get('acct',null);if(!k){ACCT=null;return;}const r=await licVerify(k,{login:true});ACCT=r.ok?{info:r.info}:null;if(!r.ok)store.set('acct',null);}
+function acctRender(){const b=$('acctBtn');if(!b)return;const t=acctTier();b.textContent=t==='guest'?'로그인':`${(ACCT.info.to||'').slice(0,8)||'내 계정'} · ${ACCT_PLAN[t].n}`;
+  if(!$('acctDlg')||$('acctDlg').hidden)return;const n=acctSlots();
+  $('acctNow').innerHTML=t==='guest'?'<p class="desc">로그인하지 않았어요. 회로 만들기·시뮬레이션·예제는 그대로 쓸 수 있고, 이 기기에 저장하려면 로그인해요.</p>'
+    :`<p><span class="acctBadge">${ACCT_PLAN[t].n}${ACCT.info.grp?' · '+esc(GRPN[ACCT.info.grp]||ACCT.info.grp):''}</span> <b>${esc(ACCT.info.to||'')}</b>님 · 키 ${esc(ACCT.info.id||'')}${ACCT.info.exp?` · ${esc(ACCT.info.exp)}까지`:''}</p><p class="desc">이 기기에 저장한 회로: <b>${acctUsed()}</b> / ${isFinite(n)?n+'개':'제한 없음'} (저장본 ${savedList().length} + 내 예제 ${myEx().length})</p>`;
+  $('acctOut').hidden=t==='guest'||!!ACCT.key;$('acctInH').textContent=t==='guest'?'라이선스 키로 로그인':'다른 키로 바꾸기';
+  $('acctHow').innerHTML=`무료 키(학습용·미성년자)와 유료 키는 저작자(캐시라우팅)가 발급해요.${ACCT_CONTACT?' 신청·구매: '+esc(ACCT_CONTACT):' 저작자에게 이름·학교(또는 나이)를 알려 신청하세요.'} 키에는 받는 사람 이름과 등급만 들어 있어요.`;}
+function acctOpen(){$('acctDlg').hidden=false;$('acctErr').textContent='';acctRender();}
+$('acctBtn').onclick=acctOpen;$('acctX').onclick=()=>{$('acctDlg').hidden=true;};
+$('acctDlg').addEventListener('pointerdown',e=>{if(e.target===$('acctDlg'))$('acctDlg').hidden=true;});
+$('acctGo').onclick=async()=>{const k=$('acctIn').value.trim().replace(/\s+/g,'');const r=await licVerify(k,{login:true});if(!r.ok){$('acctErr').textContent=r.why;return;}
+  store.set('acct',k);ACCT={info:r.info};$('acctIn').value='';$('acctErr').textContent='';acctRender();toast(`로그인했어요: ${r.info.to||''}님 · ${ACCT_PLAN[acctTier()].n} 등급`);};
+$('acctOut').onclick=()=>{store.set('acct',null);ACCT=null;acctRender();toast('로그아웃했어요 · 이미 저장한 회로는 그대로 남아 있어요');};
 const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':''}라이선스: ${esc(LIC.info.to||'')}${LIC.info.exp?` · ${esc(LIC.info.exp)}까지`:''} (${esc(LIC.info.id||'')}).`:LIC.mode==='official'?' 공식 주소에서 실행 중.':LIC.mode==='local'?' 내 컴퓨터에서 실행 중(키 없이).':'';
 
 /* ───────── 시작 ───────── */
@@ -10563,7 +10614,7 @@ const licLine=()=>LIC.mode==='key'?` ${LIC.local?'개인용 로컬 버전 · ':'
   else loadComps([],true);
   hist.length=0;fut.length=0;syncHist();
   if(!store.get('tut',false)&&!navigator.webdriver)setTimeout(startTut,400);
-  licCheck().then(()=>{if(typeof renderInfo==='function')renderInfo();});
+  licCheck().then(acctLoad).then(()=>{acctRender();if(typeof renderInfo==='function')renderInfo();});
   renderRibbon();fitView();requestAnimationFrame(fitView);setTool('select');syncPower();renderInfo();
   let lastSig='';
   let blinkPh=-1;
@@ -10680,6 +10731,18 @@ Claude에 바로 연결됐어요 (지금 보는 Claude 계정 · 키 필요 없�
 보드 이동	Move board	ボード移動	移动面包板	Mover placa	Сдвинуть плату	Зсунути плату	Board verschieben	Déplacer la plaque
 부품 고르기	Pick parts	部品を選ぶ	选择元件	Elegir piezas	Выбрать детали	Вибрати деталі	Bauteile wählen	Choisir des composants
 부품 백과	Parts encyclopedia	部品百科	元件百科	Enciclopedia de piezas	Энциклопедия деталей	Енциклопедія деталей	Bauteil-Lexikon	Encyclopédie des composants
+라이선스	License	ライセンス	许可证	Licencia	Лицензия	Ліцензія	Lizenz	Licence
+이용 약관	Terms of use	利用規約	使用条款	Términos de uso	Условия использования	Умови використання	Nutzungsbedingungen	Conditions d'utilisation
+유료	Paid	有料	付费	De pago	Платно	Платно	Kostenpflichtig	Payant
+무료	Free	無料	免费	Gratis	Бесплатно	Безкоштовно	Kostenlos	Gratuit
+로그인 안 함	Not signed in	未ログイン	未登录	Sin sesión	Без входа	Без входу	Nicht angemeldet	Non connecté
+누가	Who	対象	对象	Quién	Для кого	Для кого	Für wen	Pour qui
+등급	Plan	プラン	等级	Plan	Тариф	Тариф	Tarif	Formule
+이용 등급	Plans	利用プラン	使用等级	Planes	Тарифы	Тарифи	Tarife	Formules
+다른 키로 바꾸기	Use another key	別のキーに変更	换用其他密钥	Usar otra clave	Сменить ключ	Змінити ключ	Anderen Schlüssel verwenden	Utiliser une autre clé
+라이선스 키로 로그인	Sign in with a license key	ライセンスキーでログイン	用许可证密钥登录	Iniciar sesión con una clave de licencia	Войти по лицензионному ключу	Увійти за ліцензійним ключем	Mit Lizenzschlüssel anmelden	Se connecter avec une clé de licence
+로그아웃	Sign out	ログアウト	退出	Cerrar sesión	Выйти	Вийти	Abmelden	Déconnexion
+로그인	Sign in	ログイン	登录	Iniciar sesión	Войти	Увійти	Anmelden	Connexion
 다리	Leads	足	引脚	Patas	Выводы	Виводи	Beinchen	Pattes
 전원·기타	Power · other	電源・その他	电源·其他	Alimentación · otros	Питание · прочее	Живлення · інше	Versorgung · Sonstiges	Alimentation · autres
 단자	Terminals	端子	端子	Terminales	Выводы	Виводи	Anschlüsse	Bornes
@@ -12230,7 +12293,7 @@ en:{b:`<li>Choose <b>IC</b> in <b>[Pick parts]</b> on the toolbar, then click an
 <li>Select an IC to see <b>a pinout drawn by hand with the standard pin numbers</b>, and the pin names are also shown on its legs on the board.</li>
 <li><b>Save · Load</b>: click [Save] (<kbd>Ctrl</kbd>+<kbd>S</kbd>) or [Open] on the toolbar to open a window. Give it a name and <b>save it on this device</b> to load it from the list later, or <b>download it as a file (.json)</b> to keep and load again. The circuit you are working on is remembered automatically, even without saving.</li>
 <li><b>Pause</b> (<kbd>P</kbd>): click [Pause] on the toolbar to stop time for clocks, function generators, capacitors and oscilloscopes; click it again to continue from where it stopped.</li>`,
- l:`<p class="legal"><b>Notice</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} This simulator is a virtual lab tool to help you learn. It does not fully replace the electrical characteristics, heating or manufacturer-specific details of real parts. Names such as 74LS00, 74HC00, NE555 and CD4511 are widely used generic part numbers; this is not an official product of any manufacturer, nor affiliated with or endorsed by one. Each company's trademarks belong to their respective owners. The pinouts and descriptions were drawn and written by us based on public standard specifications (pin numbers and truth tables). It uses the default fonts installed on your device and no external fonts, libraries or images. PCB export files are a design aid, so be sure to check them again in an external Gerber viewer before ordering.</p>`},
+ l:`<p class="legal"><b>Notice</b> · © 2026 캐시라우팅. All rights reserved.{LIC} This simulator is a virtual lab tool to help you learn. It does not fully replace the electrical characteristics, heating or manufacturer-specific details of real parts. Names such as 74LS00, 74HC00, NE555 and CD4511 are widely used generic part numbers; this is not an official product of any manufacturer, nor affiliated with or endorsed by one. Each company's trademarks belong to their respective owners. The pinouts and descriptions were drawn and written by us based on public standard specifications (pin numbers and truth tables). It uses the default fonts installed on your device and no external fonts, libraries or images. PCB export files are a design aid, so be sure to check them again in an external Gerber viewer before ordering.</p>`},
 ja:{b:`<li>ツールバーの<b>[部品を選ぶ]</b>で<b>IC</b>を選び、ボードのどこかをクリックすると、チップが中央の溝に挿さります。クリックした場所がほかの部品と重なるときは、いちばん近い空き場所に自動で置かれます。部品を選ぶウィンドウで部品をダブルクリックすると、ボードをクリックしなくても空き場所に置かれます。1番ピンは左下(溝側の点)です。</li>
 <li><b>配線</b>ツールで穴を2つ順番にクリックしてつなぎます。a〜e、f〜j は縦の5つの穴どうしが内部でつながっていて、いちばん上と下のレールは横につながっています。</li>
 <li>どのICも<b>VCCを+レール</b>、<b>GNDを−レール</b>につながないと動きません。</li>
@@ -12256,7 +12319,7 @@ ja:{b:`<li>ツールバーの<b>[部品を選ぶ]</b>で<b>IC</b>を選び、ボ
 <li>ICを選ぶと<b>標準のピン番号で独自に描いたピン配置図</b>が表示され、ボード上の足にもピン名が表示されます。</li>
 <li><b>保存・読み込み</b>:ツールバーの[保存](<kbd>Ctrl</kbd>+<kbd>S</kbd>)や[開く]を押すとウィンドウが開きます。名前をつけて<b>この端末に保存</b>しておき一覧から読み込むことも、<b>ファイル(.json)としてダウンロード</b>して保管し、あとで読み込むこともできます。作業中の回路は保存しなくても自動で記憶されます。</li>
 <li><b>一時停止</b>(<kbd>P</kbd>):ツールバーの[一時停止]を押すと、クロック・ファンクションジェネレータ・コンデンサ・オシロスコープの時間が止まり、もう一度押すと止まったところから続きます。</li>`,
- l:`<p class="legal"><b>ご案内</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} このシミュレーターは学習を助ける仮想実験ツールです。実際の部品の電気的特性・発熱・メーカーごとの細かな規格を完全に代わるものではありません。74LS00・74HC00・NE555・CD4511 などの名前は広く使われている汎用の部品番号で、特定メーカーの公式製品や、提携・保証を受けたソフトウェアではありません。各社の商標はそれぞれの権利者に帰属します。ピン配置図と説明は、公開されている標準規格(ピン番号・真理値表)をもとに独自に描き、書きました。フォントは端末に入っている標準フォントを使い、外部のフォント・ライブラリ・画像は使いません。PCBエクスポートファイルは設計補助用なので、発注の前に必ず外部のガーバービューアで確認し直してください。</p>`},
+ l:`<p class="legal"><b>ご案内</b> · © 2026 캐시라우팅. All rights reserved.{LIC} このシミュレーターは学習を助ける仮想実験ツールです。実際の部品の電気的特性・発熱・メーカーごとの細かな規格を完全に代わるものではありません。74LS00・74HC00・NE555・CD4511 などの名前は広く使われている汎用の部品番号で、特定メーカーの公式製品や、提携・保証を受けたソフトウェアではありません。各社の商標はそれぞれの権利者に帰属します。ピン配置図と説明は、公開されている標準規格(ピン番号・真理値表)をもとに独自に描き、書きました。フォントは端末に入っている標準フォントを使い、外部のフォント・ライブラリ・画像は使いません。PCBエクスポートファイルは設計補助用なので、発注の前に必ず外部のガーバービューアで確認し直してください。</p>`},
 zh:{b:`<li>在工具栏的<b>[选择元件]</b>中选择<b>IC</b>，然后点击面包板上任意位置，芯片就会插在中间的凹槽上。如果点击的位置与其他元件重叠，会自动放到最近的空位。在选择元件窗口中双击元件，不用点击面包板也会放到空位上。1 号引脚在左下角（靠凹槽一侧的圆点）。</li>
 <li>用<b>导线</b>工具依次点击两个孔即可连接。a~e、f~j 中每一竖列的五个孔在内部相连，最上方和最下方的电源轨是横向相连的。</li>
 <li>所有 IC 都要把 <b>VCC 接到 + 电源轨</b>、<b>GND 接到 − 电源轨</b>才能工作。</li>
@@ -12282,7 +12345,7 @@ zh:{b:`<li>在工具栏的<b>[选择元件]</b>中选择<b>IC</b>，然后点击
 <li>选中 IC 后会显示<b>按标准引脚编号自行绘制的引脚图</b>，面包板上的引脚旁也会标出引脚名称。</li>
 <li><b>保存 · 打开</b>：点击工具栏的[保存]（<kbd>Ctrl</kbd>+<kbd>S</kbd>）或[打开]会弹出窗口。可以起个名字<b>保存在本设备上</b>，之后从列表中打开；也可以<b>下载为文件（.json）</b>保存，之后再打开。正在编辑的电路即使不保存也会自动记住。</li>
 <li><b>暂停</b>（<kbd>P</kbd>）：点击工具栏的[暂停]，时钟、函数发生器、电容、示波器的时间都会停止，再点一次就从停下的地方继续。</li>`,
- l:`<p class="legal"><b>说明</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} 本模拟器是帮助学习的虚拟实验工具，不能完全代替真实元件的电气特性、发热以及各厂商的详细规格。74LS00、74HC00、NE555、CD4511 等名称是广泛使用的通用元件型号，本软件并非任何特定厂商的官方产品，也未与其合作或获得其认可。各公司的商标归其各自的权利人所有。引脚图和说明是根据公开的标准规格（引脚编号、真值表）自行绘制和编写的。字体使用设备上已安装的默认字体，不使用外部字体、库或图片。PCB 导出文件仅用于辅助设计，下单前请务必用外部 Gerber 查看器再次确认。</p>`},
+ l:`<p class="legal"><b>说明</b> · © 2026 캐시라우팅. All rights reserved.{LIC} 本模拟器是帮助学习的虚拟实验工具，不能完全代替真实元件的电气特性、发热以及各厂商的详细规格。74LS00、74HC00、NE555、CD4511 等名称是广泛使用的通用元件型号，本软件并非任何特定厂商的官方产品，也未与其合作或获得其认可。各公司的商标归其各自的权利人所有。引脚图和说明是根据公开的标准规格（引脚编号、真值表）自行绘制和编写的。字体使用设备上已安装的默认字体，不使用外部字体、库或图片。PCB 导出文件仅用于辅助设计，下单前请务必用外部 Gerber 查看器再次确认。</p>`},
 es:{b:`<li>Elige <b>IC</b> en <b>[Elegir piezas]</b> de la barra de herramientas y haz clic en cualquier parte de la placa: el chip se inserta en la ranura central. Si el lugar que pulsas se superpone con otra pieza, se coloca automáticamente en el hueco libre más cercano. Si haces doble clic en una pieza en la ventana de Elegir piezas, se coloca en un hueco libre sin tener que pulsar la placa. El pin 1 está abajo a la izquierda (el punto del lado de la ranura).</li>
 <li>Con la herramienta <b>Cable</b>, pulsa dos agujeros uno tras otro para conectarlos. En a–e y f–j, cada columna de cinco agujeros está unida por dentro, y los rieles de arriba y de abajo están unidos en horizontal.</li>
 <li>Todos los IC solo funcionan si conectas <b>VCC al riel +</b> y <b>GND al riel −</b>.</li>
@@ -12308,7 +12371,7 @@ es:{b:`<li>Elige <b>IC</b> en <b>[Elegir piezas]</b> de la barra de herramientas
 <li>Al seleccionar un IC aparece <b>un diagrama de pines dibujado por nosotros con la numeración estándar</b>, y los nombres de los pines también se muestran en sus patas sobre la placa.</li>
 <li><b>Guardar · Abrir</b>: pulsa [Guardar] (<kbd>Ctrl</kbd>+<kbd>S</kbd>) o [Abrir] en la barra de herramientas para abrir una ventana. Ponle un nombre y <b>guárdalo en este dispositivo</b> para abrirlo luego desde la lista, o <b>descárgalo como archivo (.json)</b> para conservarlo y volver a abrirlo. El circuito en el que trabajas se recuerda automáticamente, aunque no lo guardes.</li>
 <li><b>Pausa</b> (<kbd>P</kbd>): pulsa [Pausa] en la barra de herramientas para detener el tiempo de relojes, generadores de funciones, condensadores y osciloscopios; vuelve a pulsarlo para continuar desde donde se detuvo.</li>`,
- l:`<p class="legal"><b>Aviso</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} Este simulador es una herramienta de laboratorio virtual para ayudarte a aprender. No sustituye por completo las características eléctricas, el calentamiento ni las especificaciones detalladas de cada fabricante de las piezas reales. Nombres como 74LS00, 74HC00, NE555 y CD4511 son números de pieza genéricos de uso común; este software no es un producto oficial de ningún fabricante ni está asociado con ninguno ni avalado por él. Las marcas de cada empresa pertenecen a sus respectivos titulares. Los diagramas de pines y las explicaciones los hemos dibujado y escrito nosotros a partir de especificaciones estándar públicas (números de pin y tablas de verdad). Usa las fuentes predeterminadas instaladas en tu dispositivo y no usa fuentes, bibliotecas ni imágenes externas. Los archivos de exportación de PCB son una ayuda para el diseño, así que revísalos siempre de nuevo en un visor Gerber externo antes de hacer un pedido.</p>`},
+ l:`<p class="legal"><b>Aviso</b> · © 2026 캐시라우팅. All rights reserved.{LIC} Este simulador es una herramienta de laboratorio virtual para ayudarte a aprender. No sustituye por completo las características eléctricas, el calentamiento ni las especificaciones detalladas de cada fabricante de las piezas reales. Nombres como 74LS00, 74HC00, NE555 y CD4511 son números de pieza genéricos de uso común; este software no es un producto oficial de ningún fabricante ni está asociado con ninguno ni avalado por él. Las marcas de cada empresa pertenecen a sus respectivos titulares. Los diagramas de pines y las explicaciones los hemos dibujado y escrito nosotros a partir de especificaciones estándar públicas (números de pin y tablas de verdad). Usa las fuentes predeterminadas instaladas en tu dispositivo y no usa fuentes, bibliotecas ni imágenes externas. Los archivos de exportación de PCB son una ayuda para el diseño, así que revísalos siempre de nuevo en un visor Gerber externo antes de hacer un pedido.</p>`},
 ru:{b:`<li>Выберите <b>IC</b> в <b>[Выбрать детали]</b> на панели инструментов и нажмите в любом месте макетной платы — микросхема встанет в центральную канавку. Если место пересекается с другой деталью, она автоматически встанет на ближайшее свободное место. Двойное нажатие на деталь в окне «Выбрать детали» ставит её на свободное место без нажатия на плату. Вывод 1 — слева внизу (точка со стороны канавки).</li>
 <li>Инструментом <b>Провод</b> нажмите по очереди на два отверстия, чтобы соединить их. В зонах a–e и f–j по пять отверстий в столбике соединены между собой, а самые верхние и нижние шины соединены по горизонтали.</li>
 <li>Любая микросхема работает, только если <b>VCC подключён к шине +</b>, а <b>GND — к шине −</b>.</li>
@@ -12334,7 +12397,7 @@ ru:{b:`<li>Выберите <b>IC</b> в <b>[Выбрать детали]</b> н
 <li>При выборе микросхемы появляется <b>собственноручно нарисованная схема выводов со стандартными номерами</b>, а названия выводов видны и на ножках на плате.</li>
 <li><b>Сохранение · загрузка</b>: [Сохранить] (<kbd>Ctrl</kbd>+<kbd>S</kbd>) или [Открыть] на панели инструментов открывают окно. Можно дать имя и <b>сохранить на этом устройстве</b>, а потом загрузить из списка, или <b>скачать файл (.json)</b>, хранить его и загрузить снова. Текущая схема запоминается автоматически, даже без сохранения.</li>
 <li><b>Пауза</b> (<kbd>P</kbd>): [Пауза] на панели инструментов останавливает время тактового генератора, генератора сигналов, конденсаторов и осциллографа; повторное нажатие продолжает с того же места.</li>`,
- l:`<p class="legal"><b>Примечание</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} Этот симулятор — виртуальный инструмент для экспериментов, помогающий в учёбе. Он не может полностью заменить электрические характеристики, нагрев и подробные спецификации реальных деталей разных производителей. Названия вроде 74LS00·74HC00·NE555·CD4511 — это широко распространённые общие номера деталей; программа не является официальным продуктом какого-либо производителя, не связана с ним и не одобрена им. Товарные знаки компаний принадлежат их владельцам. Схемы выводов и описания нарисованы и написаны самостоятельно на основе открытых стандартных данных (номера выводов, таблицы истинности). Используются стандартные шрифты, установленные на устройстве; внешние шрифты, библиотеки и изображения не используются. Файлы экспорта печатной платы служат лишь вспомогательным средством проектирования — перед заказом обязательно проверьте их во внешнем просмотрщике Gerber.</p>`},
+ l:`<p class="legal"><b>Примечание</b> · © 2026 캐시라우팅. All rights reserved.{LIC} Этот симулятор — виртуальный инструмент для экспериментов, помогающий в учёбе. Он не может полностью заменить электрические характеристики, нагрев и подробные спецификации реальных деталей разных производителей. Названия вроде 74LS00·74HC00·NE555·CD4511 — это широко распространённые общие номера деталей; программа не является официальным продуктом какого-либо производителя, не связана с ним и не одобрена им. Товарные знаки компаний принадлежат их владельцам. Схемы выводов и описания нарисованы и написаны самостоятельно на основе открытых стандартных данных (номера выводов, таблицы истинности). Используются стандартные шрифты, установленные на устройстве; внешние шрифты, библиотеки и изображения не используются. Файлы экспорта печатной платы служат лишь вспомогательным средством проектирования — перед заказом обязательно проверьте их во внешнем просмотрщике Gerber.</p>`},
 uk:{b:`<li>Виберіть <b>IC</b> у <b>[Вибрати деталі]</b> на панелі інструментів і натисніть будь-де на макетній платі — мікросхема стане в центральну канавку. Якщо місце перетинається з іншою деталлю, вона автоматично стане на найближче вільне місце. Подвійне натискання на деталь у вікні «Вибрати деталі» ставить її на вільне місце без натискання на плату. Вивід 1 — зліва внизу (крапка з боку канавки).</li>
 <li>Інструментом <b>Провід</b> натисніть по черзі на два отвори, щоб з'єднати їх. У зонах a–e та f–j по п'ять отворів у стовпчику з'єднані між собою, а найвищі й найнижчі шини з'єднані по горизонталі.</li>
 <li>Будь-яка мікросхема працює, лише якщо <b>VCC під'єднано до шини +</b>, а <b>GND — до шини −</b>.</li>
@@ -12360,7 +12423,7 @@ uk:{b:`<li>Виберіть <b>IC</b> у <b>[Вибрати деталі]</b> н
 <li>Коли ви вибираєте мікросхему, з'являється <b>власноруч намальована схема виводів зі стандартними номерами</b>, а назви виводів видно й на ніжках на платі.</li>
 <li><b>Збереження · завантаження</b>: [Зберегти] (<kbd>Ctrl</kbd>+<kbd>S</kbd>) або [Відкрити] на панелі інструментів відкривають вікно. Можна дати назву і <b>зберегти на цьому пристрої</b>, а потім завантажити зі списку, або <b>завантажити файл (.json)</b>, зберігати його й відкрити знову. Поточна схема запам'ятовується автоматично, навіть без збереження.</li>
 <li><b>Пауза</b> (<kbd>P</kbd>): [Пауза] на панелі інструментів зупиняє час тактового генератора, генератора сигналів, конденсаторів і осцилографа; повторне натискання продовжує з того самого місця.</li>`,
- l:`<p class="legal"><b>Примітка</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} Цей симулятор — віртуальний інструмент для експериментів, що допомагає в навчанні. Він не може повністю замінити електричні характеристики, нагрівання та докладні специфікації реальних деталей різних виробників. Назви на кшталт 74LS00·74HC00·NE555·CD4511 — це широко поширені загальні номери деталей; програма не є офіційним продуктом жодного виробника, не пов'язана з ним і не схвалена ним. Торговельні марки компаній належать їхнім власникам. Схеми виводів і описи намальовано й написано самостійно на основі відкритих стандартних даних (номери виводів, таблиці істинності). Використовуються стандартні шрифти, встановлені на пристрої; зовнішні шрифти, бібліотеки й зображення не використовуються. Файли експорту друкованої плати є лише допоміжним засобом проєктування — перед замовленням обов'язково перевірте їх у зовнішньому переглядачі Gerber.</p>`},
+ l:`<p class="legal"><b>Примітка</b> · © 2026 캐시라우팅. All rights reserved.{LIC} Цей симулятор — віртуальний інструмент для експериментів, що допомагає в навчанні. Він не може повністю замінити електричні характеристики, нагрівання та докладні специфікації реальних деталей різних виробників. Назви на кшталт 74LS00·74HC00·NE555·CD4511 — це широко поширені загальні номери деталей; програма не є офіційним продуктом жодного виробника, не пов'язана з ним і не схвалена ним. Торговельні марки компаній належать їхнім власникам. Схеми виводів і описи намальовано й написано самостійно на основі відкритих стандартних даних (номери виводів, таблиці істинності). Використовуються стандартні шрифти, встановлені на пристрої; зовнішні шрифти, бібліотеки й зображення не використовуються. Файли експорту друкованої плати є лише допоміжним засобом проєктування — перед замовленням обов'язково перевірте їх у зовнішньому переглядачі Gerber.</p>`},
 de:{b:`<li>Wähle in der Werkzeugleiste unter <b>[Bauteile wählen]</b> einen <b>IC</b> und klicke irgendwo auf das Steckbrett – der Chip wird in die Mittelrinne gesteckt. Überschneidet sich die Stelle mit einem anderen Bauteil, wird er automatisch auf den nächsten freien Platz gesetzt. Ein Doppelklick auf ein Bauteil im Fenster „Bauteile wählen“ setzt es auf einen freien Platz, ohne dass du auf das Steckbrett klicken musst. Pin 1 ist unten links (Punkt auf der Rinnenseite).</li>
 <li>Mit dem Werkzeug <b>Draht</b> klickst du nacheinander auf zwei Löcher, um sie zu verbinden. In den Bereichen a–e und f–j sind jeweils fünf senkrechte Löcher miteinander verbunden, die Schienen ganz oben und unten sind waagerecht verbunden.</li>
 <li>Jeder IC funktioniert nur, wenn <b>VCC an der +-Schiene</b> und <b>GND an der −-Schiene</b> angeschlossen ist.</li>
@@ -12386,7 +12449,7 @@ de:{b:`<li>Wähle in der Werkzeugleiste unter <b>[Bauteile wählen]</b> einen <b
 <li>Wenn du einen IC auswählst, erscheint ein <b>selbst gezeichnetes Pinbelegungsdiagramm mit Standard-Pinnummern</b>, und auch an den Beinchen auf dem Steckbrett stehen die Pinnamen.</li>
 <li><b>Speichern · Laden</b>: [Speichern] (<kbd>Ctrl</kbd>+<kbd>S</kbd>) oder [Öffnen] in der Werkzeugleiste öffnet ein Fenster. Du kannst die Schaltung mit einem Namen <b>auf diesem Gerät speichern</b> und aus der Liste wieder laden oder sie <b>als Datei (.json) herunterladen</b>, aufbewahren und später wieder laden. Die aktuelle Schaltung wird auch ohne Speichern automatisch gemerkt.</li>
 <li><b>Pause</b> (<kbd>P</kbd>): [Pause] in der Werkzeugleiste hält die Zeit von Takt, Funktionsgenerator, Kondensatoren und Oszilloskop an; ein erneuter Klick setzt an derselben Stelle fort.</li>`,
- l:`<p class="legal"><b>Hinweis</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} Dieser Simulator ist ein virtuelles Experimentierwerkzeug zum Lernen. Er ersetzt nicht vollständig die elektrischen Eigenschaften, die Erwärmung und die herstellerspezifischen Details echter Bauteile. Bezeichnungen wie 74LS00·74HC00·NE555·CD4511 sind weit verbreitete allgemeine Bauteilnummern; dies ist weder ein offizielles Produkt eines bestimmten Herstellers noch eine mit ihm verbundene oder von ihm empfohlene Software. Die Marken der jeweiligen Unternehmen gehören ihren Inhabern. Pinbelegungen und Beschreibungen wurden auf Grundlage öffentlicher Standardangaben (Pinnummern, Wahrheitstabellen) selbst gezeichnet und geschrieben. Es werden die auf dem Gerät installierten Standardschriften verwendet, keine externen Schriften, Bibliotheken oder Bilder. PCB-Exportdateien dienen nur als Entwurfshilfe – prüfe sie vor einer Bestellung unbedingt noch einmal mit einem externen Gerber-Viewer.</p>`},
+ l:`<p class="legal"><b>Hinweis</b> · © 2026 캐시라우팅. All rights reserved.{LIC} Dieser Simulator ist ein virtuelles Experimentierwerkzeug zum Lernen. Er ersetzt nicht vollständig die elektrischen Eigenschaften, die Erwärmung und die herstellerspezifischen Details echter Bauteile. Bezeichnungen wie 74LS00·74HC00·NE555·CD4511 sind weit verbreitete allgemeine Bauteilnummern; dies ist weder ein offizielles Produkt eines bestimmten Herstellers noch eine mit ihm verbundene oder von ihm empfohlene Software. Die Marken der jeweiligen Unternehmen gehören ihren Inhabern. Pinbelegungen und Beschreibungen wurden auf Grundlage öffentlicher Standardangaben (Pinnummern, Wahrheitstabellen) selbst gezeichnet und geschrieben. Es werden die auf dem Gerät installierten Standardschriften verwendet, keine externen Schriften, Bibliotheken oder Bilder. PCB-Exportdateien dienen nur als Entwurfshilfe – prüfe sie vor einer Bestellung unbedingt noch einmal mit einem externen Gerber-Viewer.</p>`},
 fr:{b:`<li>Dans la barre d'outils, choisissez un <b>IC</b> dans <b>[Choisir des composants]</b>, puis cliquez n'importe où sur la plaque : la puce se place sur la rainure centrale. Si l'endroit chevauche un autre composant, elle va automatiquement à la place libre la plus proche. Un double-clic sur un composant dans la fenêtre Choisir des composants le pose sur une place libre sans cliquer sur la plaque. La broche 1 est en bas à gauche (point du côté de la rainure).</li>
 <li>Avec l'outil <b>Fil</b>, cliquez sur deux trous l'un après l'autre pour les relier. Dans les zones a–e et f–j, les cinq trous d'une même colonne sont reliés entre eux, et les rails tout en haut et tout en bas sont reliés à l'horizontale.</li>
 <li>Chaque IC ne fonctionne que si <b>VCC est relié au rail +</b> et <b>GND au rail −</b>.</li>
@@ -12412,7 +12475,7 @@ fr:{b:`<li>Dans la barre d'outils, choisissez un <b>IC</b> dans <b>[Choisir des 
 <li>Quand vous sélectionnez un IC, un <b>brochage dessiné à la main avec les numéros de broches standard</b> s'affiche, et le nom des broches apparaît aussi sur les pattes posées sur la plaque.</li>
 <li><b>Enregistrer · Ouvrir</b> : [Enregistrer] (<kbd>Ctrl</kbd>+<kbd>S</kbd>) ou [Ouvrir] dans la barre d'outils ouvre une fenêtre. Vous pouvez donner un nom et <b>enregistrer sur cet appareil</b> pour rouvrir depuis la liste, ou <b>télécharger un fichier (.json)</b> à conserver et rouvrir plus tard. Le circuit en cours est mémorisé automatiquement, même sans l'enregistrer.</li>
 <li><b>Pause</b> (<kbd>P</kbd>) : [Pause] dans la barre d'outils arrête le temps de l'horloge, du générateur de fonctions, des condensateurs et de l'oscilloscope ; un nouveau clic reprend là où tout s'était arrêté.</li>`,
- l:`<p class="legal"><b>Avis</b> · © 2026 co2maker-cyber. All rights reserved.{LIC} Ce simulateur est un outil d'expérimentation virtuel destiné à l'apprentissage. Il ne remplace pas entièrement les caractéristiques électriques, l'échauffement ni les spécifications détaillées propres à chaque fabricant des composants réels. Les noms comme 74LS00·74HC00·NE555·CD4511 sont des références génériques largement répandues ; ce logiciel n'est ni un produit officiel d'un fabricant, ni affilié à un fabricant, ni approuvé par lui. Les marques de chaque société appartiennent à leurs titulaires respectifs. Les brochages et les descriptions ont été dessinés et rédigés par nos soins à partir de spécifications standard publiques (numéros de broches, tables de vérité). Les polices utilisées sont celles installées par défaut sur l'appareil ; aucune police, bibliothèque ou image externe n'est utilisée. Les fichiers d'export PCB sont une aide à la conception : vérifiez-les toujours avec une visionneuse Gerber externe avant de commander.</p>`},
+ l:`<p class="legal"><b>Avis</b> · © 2026 캐시라우팅. All rights reserved.{LIC} Ce simulateur est un outil d'expérimentation virtuel destiné à l'apprentissage. Il ne remplace pas entièrement les caractéristiques électriques, l'échauffement ni les spécifications détaillées propres à chaque fabricant des composants réels. Les noms comme 74LS00·74HC00·NE555·CD4511 sont des références génériques largement répandues ; ce logiciel n'est ni un produit officiel d'un fabricant, ni affilié à un fabricant, ni approuvé par lui. Les marques de chaque société appartiennent à leurs titulaires respectifs. Les brochages et les descriptions ont été dessinés et rédigés par nos soins à partir de spécifications standard publiques (numéros de broches, tables de vérité). Les polices utilisées sont celles installées par défaut sur l'appareil ; aucune police, bibliothèque ou image externe n'est utilisée. Les fichiers d'export PCB sont une aide à la conception : vérifiez-les toujours avec une visionneuse Gerber externe avant de commander.</p>`},
 };
 const I18N=new Map();for(const l of I18N_SRC.split('\n')){if(!l)continue;const a=l.split('\t');I18N.set(a[0],a.slice(1));}
 const I18N_RX=[[/^주기 (.+)$/,['period $1','周期 $1','周期 $1','periodo $1','период $1','період $1','Periode $1','période $1']],
