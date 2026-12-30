@@ -10,3 +10,4 @@
 - `main`에 반영했으면 깃허브 페이지 주소 https://co2maker-cyber.github.io/3rd-/breadboard/ 도 함께 준다(main push 뒤 1분쯤 지나 자동 배포됨).
 - 진행 상황과 세부 결정은 `HANDOFF.md` 참고.
 - `breadboard/`에 부품·설명 문구·예제·외부 에셋을 추가할 때는 `breadboard/COPYRIGHT.md` 5절 점검표를 따른다(데이터시트·강좌 문장 복사 금지, 제조사 상표·타사 제품명을 제품명처럼 쓰지 않기, 외부 에셋은 라이선스 확인 후 7절 표에 기록).
+- **내 컴퓨터(VS Code)에서 할 때**: 사용법은 `VSCODE.md`. 작업 브랜치 없이 `main`에서 작업 → `npm test` → 커밋 → `git push`(fast-forward 안 되면 `git pull` 후 다시, 강제 push 금지). 아티팩트 도구(claude-artifacts)가 없으면 아티팩트 업데이트는 건너뛰고 깃허브 페이지 주소를 준다.

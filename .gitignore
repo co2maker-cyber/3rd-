@@ -4,3 +4,7 @@
 
 # SPICE 시험 결과(실행할 때마다 새로 생김)
 breadboard/spice/*.out
+
+# 내 컴퓨터에서 npm install 하면 생기는 폴더
+node_modules/
+package-lock.json

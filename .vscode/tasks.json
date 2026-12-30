@@ -1,0 +1,8 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label": "처음 한 번: 준비(npm install + 시험용 크로미움)", "type": "shell", "command": "npm run setup", "problemMatcher": []},
+    {"label": "브레드보드 열기(내 컴퓨터 서버)", "type": "shell", "command": "npm run serve", "isBackground": true, "problemMatcher": []},
+    {"label": "시험 전체", "type": "shell", "command": "npm test", "group": {"kind": "test", "isDefault": true}, "problemMatcher": []}
+  ]
+}
