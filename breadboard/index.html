@@ -7753,7 +7753,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-30 · PCB·회로 재검토';
+const APP_VER='2026-12-30 · 아두이노 코드 새 해석기';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9094,14 +9094,18 @@ function _schApply(){syncTerms();const notes=[],real=SCH.parts.filter(p=>!isSchS
   if(added.length)unOverlap();
   // 구멍 → 회로도 연결 이름(전원은 VCC/GND)
   const N=schNets(false),pw=new Map(),FNB=schFnNets(N);for(const p of SCH.parts)if(p.t==='vcc'||p.t==='gnd')pw.set(N.net(p.id,0),p.t==='vcc'?'VCC':'GND');
+  // 회로도에서 일부러 VCC에 이은 클럭: 그 레일을 '신호 줄'로 보면 5V 레일이 없다고 여겨 고칠 때마다 전선을 또 꽂게 된다
+  const tied=new Set(real.filter(p=>p.t==='clk'&&p.bid&&pw.has(N.net(p.id,0))).map(p=>p.bid));
   const lab=new Map(),pinsOfNet=new Map();
   for(const p of real){const c=compById(p.bid);if(!c)continue;const hs=pinHoles(c),d=c.t==='ic'?CHIPS[c.chip]:null;
     if(d){const hv=HOLES.get(hs[d.idx[d.vcc]]),hg=HOLES.get(hs[d.idx[d.gnd]]);if(hv)lab.set(hv.i,'VCC');if(hg)lab.set(hg.i,'GND');}
     for(const q of symOf(p).pins){const h=HOLES.get(hs[q.k]);if(!h)continue;const n=N.net(p.id,q.k),L_=pw.get(n)||'n'+n;lab.set(h.i,L_);if(!pinsOfNet.has(L_))pinsOfNet.set(L_,[]);pinsOfNet.get(L_).push(h);}}
   const stripLab=i=>{const set=new Set(),r=baseRep[i];for(const [hi,L_] of lab)if(baseRep[hi]===r)set.add(L_);const h=HL[i];if(h&&isRail(h.r)){const x=railLab(i);if(x)set.add(x);}return set;};
   // 레일의 이름: 5V·GND가 실제로 이어진 레일만 VCC·GND. 다른 전원(9V·12V)이나 신호가 흐르는 레일은 거기 이어진 다리들의 회로도 연결 이름(가장 많은 것)
-  const U0=(()=>{const u=makeUF(HL.length);for(let i=0;i<HL.length;i++)u.u(i,baseRep[i]);for(const c of S.comps)if(c.t==='wire'){const [x,y]=c.pins.map(id=>HOLES.get(id));if(x&&y)u.u(x.i,y.i);}return u;})(),BP=boardPower(i=>U0.f(i)),RLC=new Map();
+  const U0=(()=>{const u=makeUF(HL.length);for(let i=0;i<HL.length;i++)u.u(i,baseRep[i]);for(const c of S.comps)if(c.t==='wire'){const [x,y]=c.pins.map(id=>HOLES.get(id));if(x&&y)u.u(x.i,y.i);}return u;})(),BP=boardPower(i=>U0.f(i),tied),RLC=new Map();
   const railLab=i=>{const n=U0.f(i);if(RLC.has(n))return RLC.get(n);let x=BP.plus.has(n)?'VCC':BP.minus.has(n)?'GND':null;
+    // 전원 장치가 없을 때 VCC 다리가 물린 + 레일은 VCC(클럭이 함께 물려 있으면 그 전선이 잘못된 것 → ④에서 뺀다)
+    if(!x&&!BP.psus.length&&HL[i].r[1]==='p'&&[...lab].some(([hi,L_])=>L_==='VCC'&&U0.f(hi)===n))x='VCC';
     if(!x){const c=new Map();for(const [hi,L_] of lab)if(L_!=='VCC'&&L_!=='GND'&&U0.f(hi)===n)c.set(L_,(c.get(L_)||0)+1);x=c.size?[...c].sort((a,b)=>b[1]-a[1])[0][0]:BP.psus.length?'src':HL[i].r[1]==='p'?'VCC':'GND';}
     RLC.set(n,x);return x;};
   // 같은 줄에 서로 다른 연결의 다리가 꽂혀 있으면 전선으로는 못 고친다
@@ -9110,6 +9114,11 @@ function _schApply(){syncTerms();const notes=[],real=SCH.parts.filter(p=>!isSchS
   // ④ 끊은 연결
   for(const w of S.comps.filter(c=>c.t==='wire')){const [a,b]=w.pins.map(id=>HOLES.get(id));if(!a||!b||a.term||b.term)continue;
     const A=stripLab(a.i),B=stripLab(b.i);if(A.size&&B.size&&![...A].some(x=>B.has(x))){touch();S.comps=S.comps.filter(c=>c!==w);}}
+  //   부품이 없는 빈 줄을 거쳐 이어진 것도 끊는다(지운 부품 자리에 남은 전선): 이름이 다른 두 무리를 잇게 되는 전선을 뺀다
+  {const u=makeUF(HL.length),LS=new Map(),of=i=>{const r=u.f(i);if(!LS.has(r))LS.set(r,new Set(stripLab(i)));return LS.get(r);};
+    const WL=S.comps.filter(c=>c.t==='wire').map(w=>({w,e:w.pins.map(id=>HOLES.get(id))})).filter(({e})=>e[0]&&e[1]&&!e[0].term&&!e[1].term).map(q=>Object.assign(q,{a:baseRep[q.e[0].i],b:baseRep[q.e[1].i]}));
+    const both=q=>{const A=stripLab(q.a),B=stripLab(q.b);return[...A].some(x=>B.has(x))?0:1;};
+    for(const q of WL.map(q=>[both(q),q]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])){const A=of(q.a),B=of(q.b);if(A===B)continue;if(A.size&&B.size&&![...A].some(x=>B.has(x))){touch();S.comps=S.comps.filter(c=>c!==q.w);continue;}u.u(q.a,q.b);LS.set(u.f(q.a),new Set([...A,...B]));}}
   // ⑤ 이은 연결
   const SIGC=['#E8B820','#E57A1F','#2E9E5B','#2F6FDB','#8B5CD6'];let ci=0;
   const uf=()=>{const u=makeUF(HL.length);for(let i=0;i<HL.length;i++)u.u(i,baseRep[i]);for(const c of S.comps)if(c.t==='wire'){const [x,y]=c.pins.map(id=>HOLES.get(id));if(x&&y)u.u(x.i,y.i);}return u;};
@@ -9119,10 +9128,10 @@ function _schApply(){syncTerms();const notes=[],real=SCH.parts.filter(p=>!isSchS
   const addW=(h1,h2,color)=>{const a=freeIn(h1),b=freeIn(h2);if(!a||!b)return false;touch();const w={t:'wire',pins:[a.id,b.id],color,id:S.nextId++};S.comps.push(w);
     buildRoutes();const r=autoRoute(a,b,'180');if(r.length)w.pts=r;return true;};
   // 가까운 레일: 그 전원이 실제로 이어진 레일만(가까운 쪽 → 반대쪽). 전원 장치가 있는데 이어진 레일이 없으면 null
-  const railFor=(h,L_)=>{const B=boardById(h.b);if(!B||!BTYPES[B.type].rails)return null;const u=uf(),P=boardPower(i=>u.f(i)),ok=L_==='VCC'?P.plus:P.minus,s0=h.ri<=6?'t':'b';
-    for(const sd of [s0,s0==='t'?'b':'t'])for(let d=0;d<70;d++)for(const cc of [h.c-d,h.c+d]){const id=pref(h.b)+sd+(L_==='VCC'?'p':'n')+cc,q=HOLES.get(id);if(q&&(ok.has(u.f(q.i))||(!P.psus.length&&sd===s0)))return q;}
+  const railFor=(h,L_)=>{const B=boardById(h.b);if(!B||!BTYPES[B.type].rails)return null;const u=uf(),P=boardPower(i=>u.f(i),tied),ok=L_==='VCC'?P.plus:P.minus,s0=h.ri<=6?'t':'b';
+    for(const sd of [s0,s0==='t'?'b':'t'])for(let d=0;d<70;d++)for(const cc of [h.c-d,h.c+d]){const id=pref(h.b)+sd+(L_==='VCC'?'p':'n')+cc,q=HOLES.get(id);if(q&&ok.has(u.f(q.i)))return q;}   // 클럭이 물려 신호 줄로 쓰는 레일에는 5V를 꽂지 않고 반대쪽 레일로
     return P.psus.length?S.boards.length>1||ok.size?[...HOLES.values()].filter(q=>!q.term&&ok.has(u.f(q.i))).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y))[0]||null:null:null;};
-  const powered=(h,L_)=>{const u=uf(),P=boardPower(i=>u.f(i));return(L_==='VCC'?P.plus:P.minus).has(u.f(h.i));};
+  const powered=(h,L_)=>{const u=uf(),P=boardPower(i=>u.f(i),tied);return(L_==='VCC'?P.plus:P.minus).has(u.f(h.i));};
   // 새 IC의 전원 핀
   for(const c of added){if(c.t!=='ic')continue;const d=CHIPS[c.chip],hs=pinHoles(c);for(const [nm,L_] of [[d.vcc,'VCC'],[d.gnd,'GND']]){const h=HOLES.get(hs[d.idx[nm]]),rh=h&&railFor(h,L_);
     if(h&&rh&&!powered(h,L_))addW(h,rh,L_==='VCC'?'#D93A3A':'#24282D');}}
@@ -9193,8 +9202,8 @@ function placePw(s,P,pw){const up=pw==='vcc'?-30:30,tips=[];
   s.x=snapG(P.x+P.dx*30);s.y=snapG(P.y+(P.dy?P.dy*30:0)+up);if(P.dy)s.x=snapG(P.x+20);}
 /* 브레드보드에서 VCC(5V)·GND인 줄: f(구멍 번호) → 줄. 전원 장치가 없으면 레일이 저절로 5V·GND(클럭·함수 발생기가 물린 + 레일은 신호 줄이라 뺀다).
    전원 장치가 있으면 그 단자가 이어진 줄만. 5V가 아닌 전원(예: 12V)의 + 는 VCC로 보지 않는다: 회로도에서 VCC로 묶이면 5V 레일과 이어 버리게 되니까 */
-function boardPower(f){const plus=new Set(),minus=new Set(),ix=id=>{const h=HOLES.get(id);return h?h.i:-1;},psus=S.comps.filter(c=>c.t==='psu'||c.t==='bat').flatMap(c=>psuChs(c).filter(q=>q.on).map(q=>({c,q})));
-  if(!psus.length){const sig=new Set();for(const c of S.comps){const hs=c.t==='clk'||c.t==='fg'?pinHoles(c):null;if(hs)for(const o of c.t==='clk'?[0]:fgOn(c).map(x=>x.o)){const i=ix(hs[o]);if(i>=0)sig.add(f(i));}}
+function boardPower(f,tied){const plus=new Set(),minus=new Set(),ix=id=>{const h=HOLES.get(id);return h?h.i:-1;},psus=S.comps.filter(c=>c.t==='psu'||c.t==='bat').flatMap(c=>psuChs(c).filter(q=>q.on).map(q=>({c,q})));
+  if(!psus.length){const sig=new Set();for(const c of S.comps){const hs=(c.t==='clk'||c.t==='fg')&&!(tied&&tied.has(c.id))?pinHoles(c):null;if(hs)for(const o of c.t==='clk'?[0]:fgOn(c).map(x=>x.o)){const i=ix(hs[o]);if(i>=0)sig.add(f(i));}}
     for(const R_ of RAILS){const n=f(R_.i);if(R_.lv){if(!sig.has(n))plus.add(n);}else minus.add(n);}}
   for(const {c,q} of psus){const hs=pinHoles(c),m=ix(hs[q.m]),p=ix(hs[q.p]);if(m>=0)minus.add(f(m));if(p>=0&&(psus.length===1||Math.abs((q.v||5)-5)<.6))plus.add(f(p));}
   return{plus,minus,psus};}
@@ -10061,21 +10070,21 @@ function routeOnce(order,deadline){const C=pcalc(),G=PG,W=Math.round(PCB.w/G)+1,
   const GMAX=Math.max(400000,N*nL*10);   // 살펴볼 칸 한계: 보드 크기에 맞춘다(예전엔 40만으로 고정이라 큰 보드의 먼 연결을 길이 있어도 포기)
   for(const r of list){const n=r.net,s=padCell(r.a),t=padCell(r.b);if(s<0||t<0||(deadline&&performance.now()>deadline)){fail.push(r);continue;}
     const tx=t%W,ty=(t-tx)/W;let path=null,pts=null;const EB=new Set(),ek=(L,a,b)=>L+'|'+Math.min(a,b)+'|'+Math.max(a,b);   // EB: 정확한 거리로 재 보니 너무 가까운 칸 사이(이 연결에서만 막음)
-   for(let tries=0;tries<12;tries++){path=pts=null;const NS=N*nL*8;if(!RBUF||RBUF.g.length<NS)RBUF={g:new Float32Array(NS),from:new Int32Array(NS),gen:new Int32Array(NS),k:0};const RB=RBUF;RB.k++;const gk=RB.k,gg=RB.g,gen=RB.gen,from=RB.from;
-    const g={get:i=>gen[i]===gk?gg[i]:1e30,set:(i,v,f)=>{gg[i]=v;gen[i]=gk;from[i]=f;}};
-    const heap=[];const push=(st,f)=>{heap.push([f,st]);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
-    const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,rr=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(rr<heap.length&&heap[rr][0]<heap[m][0])m=rr;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
+   for(let tries=0;tries<12;tries++){path=pts=null;const NS=N*nL*8;if(!RBUF||RBUF.g.length<NS)RBUF={g:new Float32Array(NS),from:new Int32Array(NS),gen:new Int32Array(NS),k:0,hf:new Float64Array(1<<16),hs:new Int32Array(1<<16)};const RB=RBUF;RB.k++;const gk=RB.k,gg=RB.g,gen=RB.gen,from=RB.from;
+    // 순서 줄(힙): 숫자 배열 두 개로(배열 속 배열보다 몇 배 빠르다). 값이 같으면 먼저 넣은 순서는 따지지 않는다
+    let hf=RB.hf,hs=RB.hs,hn=0;const push=(st,f)=>{if(hn>=hf.length){const a=new Float64Array(hn*2),c=new Int32Array(hn*2);a.set(hf);c.set(hs);hf=RB.hf=a;hs=RB.hs=c;}let i=hn++;while(i>0){const p=(i-1)>>1;if(hf[p]<=f)break;hf[i]=hf[p];hs[i]=hs[p];i=p;}hf[i]=f;hs[i]=st;};
+    const drop=()=>{const f=hf[--hn],st=hs[hn];let i=0;for(;;){let c=2*i+1;if(c>=hn)break;if(c+1<hn&&hf[c+1]<hf[c])c++;if(hf[c]>=f)break;hf[i]=hf[c];hs[i]=hs[c];i=c;}hf[i]=f;hs[i]=st;};
     const h=i=>{const x=i%W,y=(i-x)/W,dx=Math.abs(x-tx),dy=Math.abs(y-ty);return(Math.max(dx,dy)+.414*Math.min(dx,dy))*G/1.27;};
-    for(const L of ALL)for(let d=0;d<8;d++){const st=((L*N)+s)*8+d;g.set(st,L?.3:0,-1);push(st,g.get(st)+h(s));}
+    for(const L of ALL)for(let d=0;d<8;d++){const st=((L*N)+s)*8+d;gg[st]=L?.3:0;gen[st]=gk;from[st]=-1;push(st,gg[st]+h(s));}
     let end=-1,guard=0;
-    while(heap.length&&guard++<GMAX){const [fv,st]=pop();const d=st%8,ci=(st-d)/8,L=Math.floor(ci/N),i=ci-L*N;const gst=g.get(st);if(fv-h(i)>gst+1e-6)continue;
+    while(hn&&guard++<GMAX){const fv=hf[0],st=hs[0];drop();const d=st&7,ci=st>>3,L=(ci/N)|0,i=ci-L*N,gst=gg[st],oL=own[L],n1=n+1;if(fv-h(i)>gst+1e-6)continue;
       if(i===t){end=st;break;}const x=i%W,y=(i-x)/W;
-      for(let nd=0;nd<8;nd++){const xx=x+DX[nd],yy=y+DY[nd];if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(!free(L,j,n)||EB.size&&EB.has(ek(L,i,j)))continue;
-        if(nd%2){const c1=y*W+xx,c2=yy*W+x;if(!free(L,c1,n)||!free(L,c2,n))continue;}
+      for(let nd=0;nd<8;nd++){const xx=x+DX[nd],yy=y+DY[nd];if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx,oj=oL[j];if((oj!==0&&oj!==n1)||EB.size&&EB.has(ek(L,i,j)))continue;
+        if(nd&1){const c1=oL[y*W+xx],c2=oL[yy*W+x];if((c1!==0&&c1!==n1)||(c2!==0&&c2!==n1))continue;}
         const turn=nd===d?0:((nd-d+8)%8===4)?99:Math.min((nd-d+8)%8,(d-nd+8)%8)===1?.4:1.2;if(turn>=99)continue;
         const dirP=nL<2||nd%2?0:((L%2===0)===(DY[nd]===0)?0:.45);   // 층의 주 방향을 거스르면 조금 더 비싸게
-        const cost=gst+(nd%2?1.414:1)*G/1.27+turn+dirP+(L?.05+(L<nL-1?.12:0):0),ns=(((L*N)+j)*8)+nd;if(cost<g.get(ns)){g.set(ns,cost,st);push(ns,cost+h(j));}}
-      if(viaOk(i,n))for(const L2 of ALL){if(L2===L)continue;const ns=(((L2*N)+i)*8)+d,cost=gst+8;if(cost<g.get(ns)){g.set(ns,cost,st);push(ns,cost+h(i));}}}
+        const cost=gst+(nd%2?1.414:1)*G/1.27+turn+dirP+(L?.05+(L<nL-1?.12:0):0),ns=(((L*N)+j)*8)+nd;if(gen[ns]!==gk||cost<gg[ns]){gg[ns]=cost;gen[ns]=gk;from[ns]=st;push(ns,cost+h(j));}}
+      if(viaOk(i,n))for(const L2 of ALL){if(L2===L)continue;const ns=(((L2*N)+i)*8)+d,cost=gst+8;if(gen[ns]!==gk||cost<gg[ns]){gg[ns]=cost;gen[ns]=gk;from[ns]=st;push(ns,cost+h(i));}}}
     if(end<0)break;
     // 길 되짚기 → 같은 방향 칸을 묶어 선분으로, 층이 바뀌면 비아
     path=[];for(let st=end;st>=0;st=gen[st]===gk?from[st]:-1){const d=st%8,ci=(st-d)/8,L=Math.floor(ci/N),i=ci-L*N;path.push({L,i});}path.reverse();
@@ -10085,7 +10094,7 @@ function routeOnce(order,deadline){const C=pcalc(),G=PG,W=Math.round(PCB.w/G)+1,
     {const A0=pts[0],Z0=pts[pts.length-1],off=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)>.02;if(pts.length>1&&off(A0,r.a))pts.unshift({...A0,x:r.a.x,y:r.a.y});else{A0.x=r.a.x;A0.y=r.a.y;}if(pts.length>1&&off(Z0,r.b))pts.push({...Z0,x:r.b.x,y:r.b.y});else{Z0.x=r.b.x;Z0.y=r.b.y;}}
     // 격자점만 보고 고른 길이라, 격자에서 벗어난 패드·선 옆은 실제 거리로 다시 잰다. 걸리면 그 칸 사이를 막고 다시 찾는다
     let hit=0;for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k];if(a.L!==b.L||(a.x===b.x&&a.y===b.y))continue;
-      if(C.pads.some(q=>(q.net!==n||q.np)&&Math.abs(q.x-a.x)<q.r+4&&Math.abs(q.y-a.y)<q.r+4&&dSegPad(a,b,q)-hw<clr-.004)||PCB.tr.some((t2,j2)=>t2.l===SL[a.L]&&(t2._n!==undefined?t2._n!==n:C.trNet[j2]!==n)&&dSegSeg(a,b,t2.a,t2.b)-hw-t2.w/2<clr-.004)){hit++;if(a.i!==b.i)EB.add(ek(a.L,a.i,b.i));else hit=99;}}
+      if(C.pads.some(q=>(q.net!==n||q.np)&&Math.abs(q.x-a.x)<q.r+4&&Math.abs(q.y-a.y)<q.r+4&&dSegPad(a,b,q)-hw<clr-.004)||PCB.tr.some((t2,j2)=>t2.l===SL[a.L]&&!(Math.min(t2.a.x,t2.b.x)-4>Math.max(a.x,b.x)||Math.max(t2.a.x,t2.b.x)+4<Math.min(a.x,b.x)||Math.min(t2.a.y,t2.b.y)-4>Math.max(a.y,b.y)||Math.max(t2.a.y,t2.b.y)+4<Math.min(a.y,b.y))&&(t2._n!==undefined?t2._n!==n:C.trNet[j2]!==n)&&dSegSeg(a,b,t2.a,t2.b)-hw-t2.w/2<clr-.004)){hit++;if(a.i!==b.i)EB.add(ek(a.L,a.i,b.i));else hit=99;}}
     if(!hit)break;pts=null;if(hit>=99)break;}
     if(!pts){fail.push(r);continue;}
     let run=[pts[0]];const segs=[];
@@ -13441,144 +13450,446 @@ $('p3Png').onclick=()=>{if(!PB3.R)return;PB3.R.render(PB3.scene,PB3.cam);const a
 </script>
 <script>
 /* ═════════════ 아두이노 코드(스케치) → 시뮬레이션에서 돌아가는 자바스크립트 ═════════════
-   C/C++ 전체가 아니라 아두이노 입문 스케치에 흔한 부분만 옮긴다(타입은 지우고, 정수 나눗셈·자르기·char 출력은 흉내).
+   낱말 나누기(ardTok) → 전처리(ardPre) → 나무(ardParse) → 자료형을 따져 자바스크립트로(ardGen).
+   정수 크기·넘침, 부호 없는 계산, char, 참조·포인터, struct·class·enum·static, 겹친 함수까지 실제 보드처럼. template·operator·레지스터·asm은 못 옮기고 줄 번호와 함께 알려 준다.
    delay()·사용자 함수·Wi-Fi 연결처럼 기다리는 호출 앞에는 await를, 반복문 안에는 화면이 멈추지 않게 __y()를 넣는다.
-   바꾸는 동안 줄 수는 그대로 둬서, 실행 중 오류가 몇 번째 줄인지 알려 줄 수 있게 한다. */
-const ARD_INT='(?:unsigned\\s+long\\s+long|long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+short|unsigned\\s+char|long\\s+int|short\\s+int|int|long|short|byte|word|size_t|u?int(?:8|16|32|64)_t|unsigned)';
-const ARD_TY='(?:'+ARD_INT+'|float|double|bool|boolean|char|String|void)';
+   만든 줄마다 스케치 몇 번째 줄인지(map) 적어 둬서, 실행 중 오류의 줄 번호를 알려 준다. */
 const ARD_CLS=['Servo','LiquidCrystal','LiquidCrystal_I2C','WiFiClient','WiFiSSLClient','WiFiServer','IPAddress'];
-const ARD_ASYNC=['delay','delayMicroseconds','pulseIn','pulseInLong'];
-const ARD_AMETH=['connect','readString','readStringUntil','parseInt','parseFloat','readBytes','readBytesUntil','find','findUntil','begin'];
-function ardCompile(src){
-  const strs=[],libs=[],fmac=[],hoist=[];
-  let s=String(src||'').replace(/\r\n?/g,'\n').replace(/\t/g,'  ');
-  // ① 주석 빼기, 문자열·문자 상수는 자리표로(안의 괄호·세미콜론이 바꾸기를 흐트리지 않게)
-  {let o='';for(let i=0;i<s.length;){const ch=s[i];
-    if(ch==='/'&&s[i+1]==='/'){while(i<s.length&&s[i]!=='\n')i++;continue;}
-    if(ch==='/'&&s[i+1]==='*'){i+=2;while(i<s.length&&!(s[i]==='*'&&s[i+1]==='/')){if(s[i]==='\n')o+='\n';i++;}i+=2;continue;}
-    if(ch==='"'||ch==="'"){let j=i+1,t='';while(j<s.length&&s[j]!==ch&&s[j]!=='\n'){if(s[j]==='\\'){t+=s[j]+(s[j+1]||'');j+=2;}else t+=s[j++];}
-      if(ch==='"'){strs.push(t);o+='\u0001'+(strs.length-1)+'\u0002';}
-      else{let v=0;try{v=JSON.parse('"'+t.replace(/\\'/g,"'").replace(/"/g,'\\"')+'"').charCodeAt(0)||0;}catch(_){v=t.charCodeAt(0)||0;}o+='\u0003'+v+'\u0004';}
-      i=j+1;continue;}
-    o+=ch;i++;}s=o;}
-  s=s.replace(/\u0002\s*\u0001(\d+)\u0002/g,(m,n)=>'\u0002+\u0001'+n+'\u0002').replace(/\bF\(\s*(\u0001\d+\u0002)\s*\)/g,'$1');
-  // ② 전처리: #include(라이브러리 이름만 적어 둠), #define(글자 그대로 바꾸기 / 함수 모양은 화살표 함수로)
-  const macros=[];
-  s=s.split('\n').map(L=>{const m=/^\s*#\s*(\w+)\s*(.*)$/.exec(L);if(!m)return L;
-    if(m[1]==='include'){const q=/^<\s*([^>]+?)\s*>/.exec(m[2])||/^\u0001(\d+)\u0002/.exec(m[2]);if(q)libs.push(/^\d+$/.test(q[1])?strs[+q[1]]:q[1]);}
-    else if(m[1]==='define'){const d=/^(\w+)(\(([^)]*)\))?\s*(.*)$/.exec(m[2]);if(d){if(d[2])fmac.push(`const ${d[1]}=(${d[3]})=>(${d[4]});`);else macros.push([d[1],d[4].trim()||'1']);}}
-    return'';}).join('\n');
-  for(let r=0;r<3;r++)for(const [n,v] of macros)s=s.replace(new RegExp('\\b'+n+'\\b','g'),/^[\w.\u0001\u0002\u0003\u0004]+$/.test(v)?v:'('+v+')');
-  // ③ 숫자 꼬리표(100UL·1.5f), B0101, 형 변환
-  s=s.replace(/\b(0[xX][0-9a-fA-F]+)(?:[uU][lL]{0,2}|[lL]{1,2}[uU]?)\b/g,'$1')
-     .replace(/(^|[^\w.])(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)(?:[uU][lL]{0,2}|[lL]{1,2}[uU]?|[fF])\b/g,'$1$2')
-     .replace(/\bB([01]{1,8})\b/g,'0b$1')
-     .replace(/\(\s*(?:float|double)\s*\)/g,'+')
-     .replace(/\(\s*(?:bool|boolean)\s*\)/g,'!!')
-     .replace(/\(\s*(?:unsigned\s+)?(?:long|long\s+long|uint32_t|int32_t|size_t|uint64_t|int64_t)\s*\)/g,'+')
-     .replace(/\(\s*(?:unsigned\s+)?(?:int|byte|char|short|word|u?int(?:8|16)_t)\s*\)/g,'~~')
-     .replace(/(^|[^\w.])(?:int|long|byte|word)\s*\(/g,'$1__i(').replace(/(^|[^\w.])(?:float|double)\s*\(/g,'$1Number(').replace(/(^|[^\w.])char\s*\(/g,'$1__C(')
-     .replace(/->/g,'.').replace(/\b(?:NULL|nullptr)\b/g,'null').replace(/\bconstexpr\b/g,'const').replace(/\bPROGMEM\b/g,'')
-     .replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g,'$1.length').replace(/\bsizeof\s*\(/g,'__sz(');
-  // 괄호 깊이 표(중괄호)
-  const depthAt=str=>{const d=new Int32Array(str.length+1);let k=0;for(let i=0;i<str.length;i++){d[i]=k;if(str[i]==='{')k++;else if(str[i]==='}')k--;}d[str.length]=k;return d;};
-  const match=(str,i,o,c)=>{let k=0;for(let j=i;j<str.length;j++){if(str[j]===o)k++;else if(str[j]===c){k--;if(!k)return j;}}return -1;};
-  // 식의 끝(깊이 0의 ; , 또는 짝 없는 닫는 괄호)
-  const exprEnd=(str,i)=>{let k=0;for(let j=i;j<str.length;j++){const ch=str[j];if('([{'.includes(ch))k++;else if(')]}'.includes(ch)){if(!k)return j;k--;}else if(!k&&(ch===';'||ch===','))return j;}return str.length;};
-  // ④ 함수 머리(맨 바깥): 타입 이름(인자) { → async function 이름(인자) {, 원형 선언은 지운다
-  const funcs=new Map();
-  {const d=depthAt(s),rx=new RegExp('(^|\\n|;|\\})([ \\t]*)(?:(?:static|inline|const|unsigned|signed|virtual)\\s+)*('+ARD_TY+'|\\w+)\\s*[*&]?\\s+([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)\\s*(\\{|;)','g');let m,out='',last=0;
-    while((m=rx.exec(s))){const at=m.index+m[1].length;if(d[at]!==0||/^(return|else|new|delete|case)$/.test(m[3])||/^(if|for|while|switch|return)$/.test(m[4])){rx.lastIndex=m.index+1;continue;}
-      if(m[6]===';'&&!new RegExp('^'+ARD_TY+'$').test(m[3])){rx.lastIndex=m.index+1;continue;}
-      out+=s.slice(last,at);
-      if(m[6]===';')out+=m[0].slice(m[1].length).replace(/[^\n]/g,'');
-      else{const ps=m[5].trim()==='void'?'':m[5].split(',').map(p=>{const q=/([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*(=.*)?$/.exec(p.replace(/[&*]/g,' ').trim());return q?q[1]+(q[2]||''):'';}).filter(Boolean).join(', ');
-        funcs.set(m[4],m[3]);out+=m[2]+`async function ${m[4]}(${ps}){`;}
-      last=m.index+m[0].length;rx.lastIndex=last;}
-    s=out+s.slice(last);}
-  // ⑤ 변수 선언: 타입을 지우고 let으로(정수는 __i로 자르고, 배열·클래스 객체도)
-  const V={int:new Set(),flt:new Set(),chr:new Set(),str:new Set(),bool:new Set()};
-  const kindOf=t=>{t=t.replace(/\b(?:const|static|volatile|signed)\s+/g,'').trim();return/^(float|double)$/.test(t)?'flt':t==='char'||t==='unsigned char'?'chr':t==='String'?'str':/^(bool|boolean)$/.test(t)?'bool':t==='void'?null:'int';};
-  {const rx=new RegExp('(^|[;{}(\\n])([ \\t]*)((?:(?:const|static|volatile|signed)\\s+)*)('+ARD_TY.replace('|void','')+'|'+ARD_CLS.join('|')+')\\s*[*&]?\\s+(?=[A-Za-z_])','g');
-    let m,out='',last=0,guard=0;const d0=depthAt(s);
-    while((m=rx.exec(s))&&guard++<5000){const ty=m[4],isCls=ARD_CLS.includes(ty),st=/static/.test(m[3]),at=m.index+m[1].length;
-      // 함수 안의 static 변수는 맨 바깥으로 옮겨 값이 남게
-      let j=m.index+m[0].length;const decls=[];
-      for(;;){const nm=/^([A-Za-z_]\w*)\s*/.exec(s.slice(j));if(!nm)break;j+=nm[0].length;const name=nm[1];let dims=[];
-        while(s[j]==='['){const e=match(s,j,'[',']');dims.push(s.slice(j+1,e).trim());j=e+1;while(s[j]===' ')j++;}
-        let init=null,args=null;
-        if(s[j]==='='){const e=exprEnd(s,j+1);init=s.slice(j+1,e).trim();j=e;}
-        else if(s[j]==='('&&isCls){const e=match(s,j,'(',')');args=s.slice(j+1,e);j=e+1;}
-        decls.push({name,dims,init,args});while(s[j]===' ')j++;
-        if(s[j]===','){j++;while(s[j]===' ')j++;continue;}break;}
-      if(!decls.length){rx.lastIndex=m.index+1;continue;}
-      const k=isCls?null:kindOf(ty);
-      const js=decls.map(({name,dims,init,args})=>{if(k)V[k].add(name);
-        if(dims.length){const z=k==='str'?'""':k==='bool'?'false':'0';
-          if(init!=null){if(/^\u0001\d+\u0002$/.test(init)&&k==='chr')return`${name}=${init}`;return`${name}=${init.replace(/\{/g,'[').replace(/\}/g,']')}`;}
-          return`${name}=__arr([${dims.map(x=>x||'0').join(',')}],${z})`;}
-        if(isCls)return`${name}=${init!=null?init:`new ${ty}(${args||''})`}`;
-        if(init==null)return`${name}=${k==='str'?'""':k==='bool'?'false':'0'}`;
-        return`${name}=${k==='int'?`__i(${init})`:k==='chr'&&/^\u0001\d+\u0002$/.test(init)?init:init}`;}).join(', ');
-      out+=s.slice(last,at);
-      if(st&&d0[at]>0){hoist.push('let '+js+';');let e=j;if(s[e]===';')e++;out+=s.slice(at,e).replace(/[^\n]/g,'');last=e;}
-      else{out+=m[2]+'let '+js;last=j;}
-      rx.lastIndex=last;}
-    s=out+s.slice(last);}
-  // ⑥ 정수 변수에 넣는 값은 잘라서(7/2 → 3)
-  {const names=[...V.int];if(names.length){const rx=new RegExp('(^|[^\\w.=!<>+\\-*/%&|^\\]])((?:'+names.join('|')+')(?:\\[[^\\]=]*\\])*)\\s*([+\\-*/%]?)=(?!=)','g');let m,out='',last=0;
-    while((m=rx.exec(s))){if(/\blet\s*$/.test(s.slice(Math.max(0,m.index-6),m.index+m[1].length))){continue;}
-      const st=m.index+m[0].length,e=exprEnd(s,st),rhs=s.slice(st,e);if(/^\s*__i\(/.test(rhs)&&!m[3]){continue;}
-      out+=s.slice(last,m.index)+m[1]+m[2]+' = __i('+(m[3]?m[2]+m[3]+'('+rhs+')':rhs)+')';last=e;rx.lastIndex=e;}
-    s=out+s.slice(last);}}
-  // ⑦ 정수를 돌려주는 함수의 return도 자르기
-  for(const [fn,ty] of funcs){if(kindOf(ty)!=='int')continue;const h=s.indexOf(`async function ${fn}(`);if(h<0)continue;const b=s.indexOf('{',h),e=match(s,b,'{','}');if(e<0)continue;
-    s=s.slice(0,b)+s.slice(b,e).replace(/\breturn\s+([^;]+);/g,'return __i($1);')+s.slice(e);}
-  // ⑧ 기다리는 호출 앞에 await
-  {const names=[...funcs.keys(),...ARD_ASYNC];if(names.length)s=s.replace(new RegExp('(?<![\\w.])(?<!function\\s)(?<!await\\s)('+names.join('|')+')\\s*\\(','g'),'await $1(');
-    s=s.replace(new RegExp('(?<![\\w.])(?<!await\\s)([A-Za-z_]\\w*(?:\\[[^\\]]*\\])?\\.(?:'+ARD_AMETH.join('|')+')\\s*\\()','g'),'await $1');}
-  // ⑨ 반복문 안에서 숨 쉬기(__y): for·while·do
-  {const ins=[];let m;const rx=/\b(for|while)\s*\(/g;
-    while((m=rx.exec(s))){const p=s.indexOf('(',m.index),q=match(s,p,'(',')');if(q<0)break;
-      if(m[1]==='while'){let b=m.index-1;while(b>=0&&/\s/.test(s[b]))b--;if(s[b]==='}'){let k=0,a=b;for(;a>=0;a--){if(s[a]==='}')k++;else if(s[a]==='{'){k--;if(!k)break;}}let c=a-1;while(c>=0&&/\s/.test(s[c]))c--;if(/\bdo$/.test(s.slice(Math.max(0,c-2),c+1)))continue;}}
-      let j=q+1;while(/\s/.test(s[j]||''))j++;
-      if(s[j]==='{')ins.push([j+1,' await __y();']);else if(s[j]===';')ins.push([j,'{await __y();}',1]);
-      else{const e=exprEnd(s,j);ins.push([j,'{await __y();'],[e+1,'}']);}}
-    const rd=/\bdo\s*\{/g;while((m=rd.exec(s)))ins.push([m.index+m[0].length,' await __y();']);
-    ins.sort((a,b)=>b[0]-a[0]);for(const [at,t,del] of ins)s=s.slice(0,at)+t+s.slice(at+(del||0));}
-  // ⑩ 문자열(String) 다루기
-  s=s.replace(/\.length\s*\(\s*\)/g,'.length')
-     .replace(/(^|[;{}\n])(\s*)([A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\s*\)\s*;/g,'$1$2$3=$3.$4();')
-     .replace(/(^|[;{}\n])(\s*)([A-Za-z_]\w*)\.replace\(/g,'$1$2$3=$3.replaceAll(')
-     .replace(/(^|[;{}\n])(\s*)([A-Za-z_]\w*)\.remove\(/g,'$1$2$3=$3.__remove(')
-     .replace(/(^|[^\w.])String\s*\(/g,'$1__S(')
-     .replace(/\b(bitSet|bitClear|bitWrite)\(\s*([\w.\[\]]+)\s*,/g,'$2=__$1($2,');
-  if(V.chr.size){const cn=[...V.chr].join('|');
-    s=s.replace(new RegExp('\\.(print|println|write)\\(\\s*('+cn+')\\s*([,)])','g'),'.$1(__C($2)$3')
-     .replace(new RegExp('\\+=\\s*('+cn+')\\s*;','g'),'+= __C($1);');}
-  if(V.flt.size){const fn=[...V.flt].join('|');s=s.replace(new RegExp('\\.(print|println)\\(\\s*('+fn+')\\s*([,)])','g'),'.$1(__Fl($2)$3');}
-  // 문자 상수: print·write의 첫 인자이거나 문자열에 이어 붙일 때는 글자, 그 밖에는 숫자(비교·switch에 쓰이게)
-  s=s.replace(/(\.(?:print|println|write)\(\s*|\+=\s*|\u0002\s*\+\s*)\u0003(\d+)\u0004/g,(m,a,n)=>a+JSON.stringify(String.fromCharCode(+n)))
-     .replace(/\u0003(\d+)\u0004/g,'$1')
-     .replace(/\u0001(\d+)\u0002/g,(m,n)=>'"'+strs[+n].replace(/\\(?![nrt0"\\'xu])/g,'\\\\')+'"');
-  return{js:s,libs,fmac,hoist,funcs:[...funcs.keys()],vars:V};}
+const ARD_ASYNC=new Set(['delay','delayMicroseconds','pulseIn','pulseInLong','yield']);
+const ARD_AMETH=new Set(['connect','readString','readStringUntil','parseInt','parseFloat','readBytes','readBytesUntil','find','findUntil','begin','hostByName']);
+/* 자료형: k = i 정수(sz 바이트·u 부호 없음·ch 글자) · b bool · f 실수 · s String · p 포인터(el) · a 배열(el,n) · o 준비된 클래스 · st 구조체·클래스 · fn 함수 · v void */
+const CT={i:(sz,u)=>({k:'i',sz,u:u?1:0}),ch:{k:'i',sz:1,u:0,ch:1},b:{k:'b'},s:{k:'s'},v:{k:'v'},p:el=>({k:'p',el})};
+const ARD_RT={millis:[4,1],micros:[4,1],pulseIn:[4,1],pulseInLong:[4,1],map:[4],round:[4],random:[4],lowByte:[1,1],highByte:[1,1],shiftIn:[1,1],bit:[4,1],strlen:[2,1],atol:[4]};
+const ARD_RF=new Set(['sqrt','pow','sin','cos','tan','atan','atan2','asin','acos','exp','log','log10','floor','ceil','fabs','fmod','atof','fmin','fmax']),ARD_RC=new Set(['PI','TWO_PI','HALF_PI','DEG_TO_RAD','RAD_TO_DEG','EULER']);
+const ARD_MS=new Set(['readString','readStringUntil','SSID','macAddress','toString','firmwareVersion']),ARD_MO=new Set(['localIP','gatewayIP','subnetMask','available_','accept']);
+const JSRES=new Set('var let const function new delete typeof with await yield arguments eval in of class extends super this null undefined NaN Infinity Math Number String Object Array Promise async export import instanceof void debugger try catch finally throw interface package implements performance window document self'.split(' '));
+function ardTok(src,err){const T=[];let line=1,i=0,bol=true;const s=src;
+  const esc_=()=>{i++;const c=s[i++];if(c==='x'){const m=/^[0-9a-fA-F]{1,2}/.exec(s.slice(i,i+2));if(m){i+=m[0].length;return String.fromCharCode(parseInt(m[0],16));}return'x';}
+    if(/[0-7]/.test(c)){const m=/^[0-7]{0,2}/.exec(s.slice(i,i+2))[0];i+=m.length;return String.fromCharCode(parseInt(c+m,8)&255);}
+    if(c==='\n'){line++;return'';}return{n:'\n',t:'\t',r:'\r',a:'\x07',b:'\b',f:'\f',v:'\v',e:'\x1b'}[c]||c;};
+  while(i<s.length){const c=s[i];
+    if(c==='\n'){T.push({k:'nl',line});line++;i++;bol=true;continue;}
+    if(c==='\\'&&s[i+1]==='\n'){line++;i+=2;continue;}
+    if(/\s/.test(c)){i++;continue;}
+    if(c==='/'&&s[i+1]==='/'){while(i<s.length&&s[i]!=='\n')i++;continue;}
+    if(c==='/'&&s[i+1]==='*'){i+=2;while(i<s.length&&!(s[i]==='*'&&s[i+1]==='/')){if(s[i]==='\n')line++;i++;}i+=2;continue;}
+    if(c==='#'&&bol){T.push({k:'#',line});i++;bol=false;continue;}bol=false;
+    if(c==='"'||c==="'"){const l0=line;let v='';i++;while(i<s.length&&s[i]!==c){if(s[i]==='\n')err(`${c==='"'?'큰':'작은'}따옴표가 닫히지 않았어요`,l0);if(s[i]==='\\')v+=esc_();else v+=s[i++];}i++;
+      T.push(c==='"'?{k:'str',v,line:l0}:{k:'chr',v:v.charCodeAt(0)||0,line:l0});continue;}
+    let m;const r=s.slice(i,i+80);
+    if(m=/^(?:0[xX][0-9a-fA-F]+|0[bB][01]+)([uUlL]*)/.exec(r)||/^\d+(?![\d.eE])([uUlL]*)/.exec(r)){i+=m[0].length;const d=m[0].slice(0,m[0].length-m[1].length),oct=/^0\d+$/.test(d);T.push({k:'num',v:oct?parseInt(d,8):Number(d),u:/u/i.test(m[1]),l:/l/i.test(m[1]),hex:/^0./.test(d),line});if(/\w/.test(s[i]||''))err(`숫자를 잘못 썼어요: ${m[0]+s[i]}`,line);continue;}
+    if(m=/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?([fFlL]?)/.exec(r)){i+=m[0].length;T.push({k:'num',v:parseFloat(m[0]),f:/f$/i.test(m[0])?4:8,line});continue;}
+    if(m=/^[A-Za-z_\u0080-\uffff][\w\u0080-\uffff]*/.exec(r)){i+=m[0].length;if(/[^\w]/.test(m[0]))err(`이름에 한글은 쓸 수 없어요: ${m[0]}`,line);T.push({k:'id',v:m[0],line});continue;}
+    if(m=/^(?:<<=|>>=|\.\.\.|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||[+\-*\/%&|^]=|::|[-+*\/%=<>!&|^~?:;,.(){}\[\]#])/.exec(r)){i+=m[0].length;T.push({k:'op',v:m[0],line});continue;}
+    err(`알 수 없는 글자예요: ${c}`,line);}
+  return T;}
+// #define·#include·#if 처리(낱말 단위로 바꿔서 매크로 값의 자료형이 그대로 산다)
+function ardPre(T,err,libs,avr){const M=new Map(),out=[],st=[];M.set('ARDUINO',{b:[{k:'num',v:10819}]});if(avr){M.set('__AVR__',{b:[{k:'num',v:1}]});M.set('ARDUINO_ARCH_AVR',{b:[{k:'num',v:1}]});}
+  const expand=(L,hide)=>{const o=[];for(let i=0;i<L.length;i++){const t=L[i],m=t.k==='id'&&!hide.has(t.v)&&M.get(t.v);if(!m){o.push(t);continue;}
+      const h2=new Set(hide).add(t.v),at=x=>Object.assign({},x,{line:t.line});
+      if(!m.ps){o.push(...expand(m.b.map(at),h2));continue;}
+      let j=i+1;while(L[j]&&L[j].k==='nl')j++;if(!(L[j]&&L[j].v==='('&&L[j].k==='op')){o.push(t);continue;}
+      const as=[[]];let d=0;for(;j<L.length;j++){const x=L[j];if(x.k==='nl')continue;if(x.k==='op'&&'([{'.includes(x.v)){if(d++)as[as.length-1].push(x);}else if(x.k==='op'&&')]}'.includes(x.v)){if(!--d)break;as[as.length-1].push(x);}else if(x.k==='op'&&x.v===','&&d===1)as.push([]);else as[as.length-1].push(x);}
+      if(d)err(`${t.v}( 괄호가 닫히지 않았어요`,t.line);const av=as.map(a=>expand(a,hide)),b=[];
+      for(const x of m.b){const k=x.k==='id'?m.ps.indexOf(x.v):-1;if(k>=0)b.push(...(av[k]||[]));else b.push(at(x));}
+      o.push(...expand(b,h2));i=j;}
+    return o;};
+  const cond=(L,line)=>{const a=[];for(let i=0;i<L.length;i++){if(L[i].v==='defined'){const p=L[i+1]&&L[i+1].v==='(',n=L[i+(p?2:1)];a.push({k:'num',v:n&&M.has(n.v)?1:0});i+=p?3:1;}else a.push(L[i]);}
+    const e=expand(a,new Set()).map(t=>t.k==='id'?'0':t.k==='chr'||t.k==='num'?String(t.v):t.v).join(' ');if(!/^[\d\s.+\-*\/%<>=!&|^~?:()]*$/.test(e))return false;try{return!!new Function('return ('+(e||'0')+')')();}catch(_){err('#if 조건을 읽지 못했어요',line);}};
+  let buf=[];const flush=()=>{if(buf.length){out.push(...expand(buf,new Set()));buf=[];}};const on=()=>st.every(x=>x.on);
+  for(let i=0;i<T.length;i++){if(T[i].k!=='#'){if(on())buf.push(T[i]);continue;}
+    flush();const line=T[i].line,L=[];for(i++;i<T.length&&T[i].k!=='nl';i++)L.push(T[i]);const d=L.shift(),dv=d&&d.v;
+    if(dv==='ifdef'||dv==='ifndef'){const v=!!(L[0]&&M.has(L[0].v))===(dv==='ifdef');st.push({on:v,hit:v});}
+    else if(dv==='if'){const v=on()&&cond(L,line);st.push({on:v,hit:v});}
+    else if(dv==='elif'||dv==='else'){const q=st[st.length-1];if(!q)err('#'+dv+'의 짝 #if가 없어요',line);const v=!q.hit&&(dv==='else'||cond(L,line));q.on=v;q.hit=q.hit||v;}
+    else if(dv==='endif'){if(!st.pop())err('#endif의 짝 #if가 없어요',line);}
+    else if(!on())continue;
+    else if(dv==='include'){const n=L[0]&&L[0].k==='str'?L[0].v:L.filter(x=>x.v!=='<'&&x.v!=='>').map(x=>x.v).join('');libs.push(n);}
+    else if(dv==='define'){const n=L.shift();if(!n||n.k!=='id')err('#define 뒤에 이름이 없어요',line);let ps=null;
+      // 함수 모양 매크로는 이름 바로 뒤에 괄호가 붙는다. 낱말로 나눈 뒤라 '(이름들)' 꼴이고 뒤에 내용이 더 있으면 함수 모양으로 본다
+      if(L[0]&&L[0].v==='('&&n.adj!==false){const e=L.findIndex(x=>x.v===')'),in_=L.slice(1,e);if(e>0&&L.length>e+1&&in_.every((x,q)=>q%2?x.v===',':x.k==='id')){ps=in_.filter((_,q)=>!(q%2)).map(x=>x.v);L.splice(0,e+1);}}
+      if(L.length&&L[L.length-1].v===';')err(`#define ${n.v} 줄 끝에는 ;를 쓰지 않아요`,line);M.set(n.v,{ps,b:L});}
+    else if(dv==='undef'){if(L[0])M.delete(L[0].v);}
+    else if(dv==='error')err('#error: '+L.map(x=>x.v).join(' '),line);}
+  flush();if(st.length)err('#if가 #endif로 닫히지 않았어요',T.length?T[T.length-1].line:1);
+  return out.filter(t=>t.k!=='nl');}
+const ARD_QUAL=new Set(['const','static','volatile','signed_','inline','register','extern','PROGMEM','constexpr','mutable','virtual','explicit','friend','IRAM_ATTR','ICACHE_RAM_ATTR','typename']);
+const ARD_TW=new Set(['unsigned','signed','int','long','short','char','byte','word','boolean','bool','float','double','void','String','size_t','uint8_t','int8_t','uint16_t','int16_t','uint32_t','int32_t','uint64_t','int64_t','auto','uint_fast8_t','time_t','__FlashStringHelper']);
+/* 낱말 → 나무(AST) */
+function ardParse(T,err,int4){let p=0;const types=new Map(ARD_CLS.map(n=>[n,{k:'o',n}])),EOF={k:'eof',v:'',line:T.length?T[T.length-1].line:1};
+  const pk=(o=0)=>T[p+o]||EOF,is=(v,o=0)=>{const t=pk(o);return(t.k==='op'||t.k==='id')&&t.v===v;},eat=v=>is(v)?(p++,true):false,ln=()=>pk().line,prev=()=>p?T[p-1].line:1;
+  const show=t=>t.k==='eof'?'코드 끝':t.k==='str'?'"'+t.v+'"':t.k==='chr'?'글자 상수':String(t.v);
+  const need=v=>{if(!eat(v)){if(v===';')err(`줄 끝에 ;가 빠졌어요`,prev());err(`'${v}'가 있어야 하는데 '${show(pk())}'가 있어요`,ln());}};
+  const ident=w=>{const t=pk();if(t.k!=='id')err(`${w||'이름'}이(가) 있어야 하는데 '${show(t)}'가 있어요`,t.line);p++;return t.v;};
+  const isTy=(o=0)=>{let j=p+o;while(T[j]&&T[j].k==='id'&&ARD_QUAL.has(T[j].v))j++;const t=T[j]||EOF;return t.k==='id'&&(ARD_TW.has(t.v)||types.has(t.v)||((t.v==='struct'||t.v==='enum'||t.v==='class')&&T[j+1]&&types.has(T[j+1].v)));};
+  // 바탕 자료형(별표·배열은 이름 쪽에서)
+  const base=()=>{const q={};const quals=()=>{while(pk().k==='id'&&ARD_QUAL.has(pk().v))q[T[p++].v]=1;};quals();
+    if((is('struct')||is('enum')||is('class'))&&types.has(pk(1).v))p++;
+    const t=pk();if(types.has(t.v)&&!ARD_TW.has(t.v)){p++;let r=types.get(t.v);while(is('::')&&r.inner&&r.inner.has(pk(1).v)){p++;r=r.inner.get(T[p++].v);}quals();return{t:r,q};}
+    if(!ARD_TW.has(t.v))err(`자료형이 있어야 하는데 '${show(t)}'가 있어요`,t.line);
+    let u=0,sg=0,L=0,sh=0,b='';for(;;){const w=pk().v;if(pk().k!=='id')break;if(ARD_QUAL.has(w)){q[w]=1;p++;continue;}if(!ARD_TW.has(w))break;if(w==='unsigned')u=1;else if(w==='signed')sg=1;else if(w==='long')L++;else if(w==='short')sh=1;else if(b)break;else b=w;p++;}
+    const I=int4?4:2;let r;if(b==='float')r={k:'f',sz:4};else if(b==='double')r={k:'f',sz:int4?8:4};else if(b==='String')r=CT.s;else if(b==='void')r=CT.v;else if(b==='bool'||b==='boolean')r=CT.b;else if(b==='char')r=u||sg?CT.i(1,u):CT.ch;else if(b==='byte')r=CT.i(1,1);else if(b==='word')r=CT.i(I,1);else if(b==='size_t')r=CT.i(I,1);else if(b==='auto')r={k:'auto'};else if(b==='time_t')r=CT.i(4,1);else if(b==='__FlashStringHelper')r=CT.ch;
+    else if(b&&b!=='int'){const m=/^(u?)int(?:_fast)?(\d+)_t$/.exec(b);r=CT.i(+m[2]/8,m[1]);}else r=CT.i(L>1?8:L?4:sh?2:I,u);
+    return{t:r,q};};
+  // 이름 쪽: *이름[3], &이름, (*이름)(인자)
+  const declr=(t,anon)=>{let ref=0;while(is('*')||is('&')||is('const')||is('&&')){if(is('*'))t=CT.p(t);else if(!is('const'))ref=1;p++;}
+    if(is('(')&&is('*',1)){p+=2;const n=pk().k==='id'?ident():'',dm=[];while(eat('[')){dm.push(is(']')?null:expr());need(']');}need(')');need('(');const ps=params();let r={k:'fn',ret:t,ps};for(const d of dm.reverse())r={k:'a',el:r,d};return{n,t:r};}
+    const line=ln();let n='';if(!(anon&&pk().k!=='id'))n=ident();const dm=[];while(eat('[')){dm.push(is(']')?null:expr());need(']');}for(const d of dm.reverse())t={k:'a',el:t,d};return{n,t,ref,line};};
+  const params=()=>{const L=[];if(is('void')&&is(')',1))p++;while(!is(')')){if(is('...')){p++;break;}const b=base(),d=declr(b.t,1);let def=null;if(eat('='))def=asg();const t=d.t.k==='a'?CT.p(d.t.el):d.t;L.push({n:d.n,t,ref:d.ref,cst:b.q.const,def});if(!eat(','))break;}need(')');return L;};
+  const init=()=>is('{')?brace():asg();
+  const brace=()=>{const line=ln();need('{');const L=[];while(!is('}')){if(is('.')&&pk(1).k==='id'){p+=1;const f=ident();need('=');L.push({f,e:init()});}else L.push({e:init()});if(!eat(','))break;}need('}');return{o:'{}',L,line};};
+  const decls=(b)=>{const D=[];for(;;){const d=declr(b.t);if(eat('='))d.init=init();else if(is('{'))d.init=brace();else if(eat('(')){d.args=[];while(!is(')')){d.args.push(asg());if(!eat(','))break;}need(')');}D.push(d);if(!eat(','))break;}return D;};
+  /* 식 */
+  const BP={'||':1,'&&':2,'|':3,'^':4,'&':5,'==':6,'!=':6,'<':7,'>':7,'<=':7,'>=':7,'<<':8,'>>':8,'+':9,'-':9,'*':10,'/':10,'%':10};
+  const expr=()=>{let e=asg();while(is(',')){const line=ln();p++;e={o:',',a:e,b:asg(),line};}return e;};
+  const asg=()=>{const l=tern(),t=pk();if(t.k==='op'&&/^(?:=|[+\-*\/%&|^]=|<<=|>>=)$/.test(t.v)){p++;return{o:'=',op:t.v.slice(0,-1),l,r:is('{')?brace():asg(),line:t.line};}return l;};
+  const tern=()=>{const c=bin(1);if(is('?')){const line=ln();p++;const a=expr();need(':');return{o:'?',c,a,b:asg(),line};}return c;};
+  const bin=m=>{let l=un();for(;;){const t=pk(),b=t.k==='op'&&BP[t.v];if(!b||b<m)return l;p++;l={o:'bin',op:t.v,a:l,b:bin(b+1),line:t.line};}};
+  const absTy=()=>{const b=base();let t=b.t;while(is('*')||is('&')||is('const')){if(is('*'))t=CT.p(t);p++;}return t;};
+  const un=()=>{const t=pk();if(t.k==='op'){if('+-!~*&'.includes(t.v)&&t.v.length===1){p++;return{o:'un',op:t.v,a:un(),line:t.line};}if(t.v==='++'||t.v==='--'){p++;return{o:'inc',op:t.v[0],pre:1,a:un(),line:t.line};}
+      if(t.v==='('&&isTy(1)){const p0=p;p++;const ty=absTy();if(eat(')')&&!(pk().k==='op'&&/^[;,)\]?:=.]$/.test(pk().v)))return{o:'cast',t:ty,a:un(),line:t.line};p=p0;}}
+    if(is('sizeof')){p++;const par=is('(');if(par&&isTy(1)){p++;const ty=absTy();need(')');return{o:'szt',t:ty,line:t.line};}return{o:'sze',a:un(),line:t.line};}
+    if(is('new')){p++;const b=base();let t2=b.t;if(eat('[')){const d=expr();need(']');return{o:'newa',t:t2,d,line:t.line};}const a=[];if(eat('(')){while(!is(')')){a.push(asg());if(!eat(','))break;}need(')');}return{o:'new',t:t2,args:a,line:t.line};}
+    if(is('delete')){p++;if(eat('['))need(']');return{o:'del',a:un(),line:t.line};}
+    return post(prim());};
+  const args=()=>{const a=[];while(!is(')')){a.push(is('{')?brace():asg());if(!eat(','))break;}if(!is(')'))err(`괄호 안에 ')'나 ','가 빠졌어요 ('${show(pk())}' 앞)`,ln());p++;return a;};
+  const post=e=>{for(;;){const line=ln();if(eat('('))e={o:'call',f:e,args:args(),line};else if(eat('[')){const i=expr();need(']');e={o:'idx',a:e,i,line};}else if(eat('.'))e={o:'mem',a:e,n:ident(),line};else if(eat('->'))e={o:'mem',a:{o:'un',op:'*',a:e,line},n:ident(),line};
+      else if(is('++')||is('--')){e={o:'inc',op:T[p++].v[0],a:e,line};}else return e;}};
+  const prim=()=>{const t=pk();
+    if(t.k==='num'){p++;return{o:'num',v:t.v,u:t.u,l:t.l,f:t.f,hex:t.hex,line:t.line};}
+    if(t.k==='chr'){p++;return{o:'chr',v:t.v,line:t.line};}
+    if(t.k==='str'){let v='';while(pk().k==='str')v+=T[p++].v;return{o:'str',v,line:t.line};}
+    if(eat('(')){const e=expr();need(')');return{o:'par',a:e,line:t.line};}
+    if(is('[')){p++;while(!is(']')){if(pk().k==='eof')err("'['가 닫히지 않았어요",t.line);p++;}p++;let ps=[];if(eat('('))ps=params();let ret=null;if(eat('->'))ret=absTy();return{o:'lam',ps,ret,body:block(),line:t.line};}
+    if(t.k==='id'){if(/^(?:static|reinterpret|const|dynamic)_cast$/.test(t.v)){p++;need('<');const ty=absTy();need('>');need('(');const a=expr();need(')');return{o:'cast',t:ty,a,line:t.line};}
+      if(ARD_TW.has(t.v)){const ty=base().t;if(eat('('))return{o:'ctor',t:ty,args:args(),line:t.line};if(is('{'))return{o:'ctor',t:ty,args:brace().L.map(x=>x.e),line:t.line};err(`'${t.v}' 뒤에 이름이나 괄호가 빠졌어요`,t.line);}
+      if(types.has(t.v)){p++;if(eat('::')){const n=ident();return{o:'sc',c:t.v,n,line:t.line};}if(eat('('))return{o:'ctor',t:types.get(t.v),args:args(),line:t.line};if(is('{'))return{o:'ctor',t:types.get(t.v),args:[brace()],br:1,line:t.line};err(`'${t.v}' 뒤에 이름이나 괄호가 빠졌어요`,t.line);}
+      if(/^(?:else|case|default|return|break|continue|if|for|while|do|switch)$/.test(t.v))err(t.v==='else'?"else 앞에 짝이 되는 if가 없어요":`여기에 '${t.v}'가 올 수 없어요`,t.line);
+      p++;return{o:'id',n:t.v,line:t.line};}
+    err(t.k==='eof'?'코드가 중간에 끝났어요':`식이 있어야 하는데 '${show(t)}'가 있어요`,t.k==='op'&&(t.v==='}'||t.v===';')?prev():t.line);};
+  /* 문장 */
+  const block=()=>{const line=ln();need('{');const L=[];while(!is('}')){if(pk().k==='eof')err("'{'가 닫히지 않았어요",line);L.push(stmt());}p++;return{o:'block',L,line};};
+  const stmt=()=>{const line=ln();if(is('{'))return block();if(eat(';'))return{o:'nop',line};
+    if(eat('if')){need('(');const c=expr();need(')');const a=stmt();let b=null;if(eat('else'))b=stmt();return{o:'if',c,a,b,line};}
+    if(eat('while')){need('(');const c=expr();need(')');return{o:'while',c,b:stmt(),line};}
+    if(eat('do')){const b=stmt();if(!eat('while'))err('do 뒤에 while이 없어요',ln());need('(');const c=expr();need(')');need(';');return{o:'do',c,b,line};}
+    if(eat('for')){need('(');let i=null;if(isTy()){const b=base(),p1=p;if(pk().k==='id'||is('&')){const d=declr(b.t);if(eat(':')){const r=expr();need(')');return{o:'fore',d,r,b:stmt(),line};}}p=p1;i={o:'decl',D:decls(b),q:b.q,line};}else if(!is(';'))i={o:'ex',e:expr(),line};need(';');const c=is(';')?null:expr();need(';');const u=is(')')?null:expr();need(')');return{o:'for',i,c,u,b:stmt(),line};}
+    if(eat('switch')){need('(');const c=expr();need(')');need('{');const L=[];while(!is('}')){if(pk().k==='eof')err("switch의 '{'가 닫히지 않았어요",line);const l2=ln();if(eat('case')){const e=tern();if(is('...')){p++;const e2=tern();need(':');L.push({o:'case',e,e2,line:l2});}else{need(':');L.push({o:'case',e,line:l2});}}else if(is('default')){p++;need(':');L.push({o:'case',line:l2});}else L.push(stmt());}p++;return{o:'switch',c,L,line};}
+    if(eat('return')){const e=is(';')?null:is('{')?brace():expr();need(';');return{o:'ret',e,line};}
+    if(eat('break')){need(';');return{o:'brk',line};}if(eat('continue')){need(';');return{o:'cont',line};}
+    if(is('goto'))err('goto는 아직 옮기지 못해요. while·for로 바꿔 주세요',line);if(is('asm')||is('__asm__'))err('어셈블리(asm)는 돌릴 수 없어요',line);
+    if(is('enum')||((is('struct')||is('class'))&&!types.has(pk(1).v))||is('typedef')||is('using'))return typeDef();
+    if(isTy()&&!(types.has(pk().v)&&(is('::',1)&&!types.get(pk().v).inner?.has(pk(2).v)||is('(',1)))&&!(ARD_TW.has(pk().v)&&is('(',1)&&!is('*',2))){const b=base(),D=decls(b);need(';');return{o:'decl',D,q:b.q,line};}
+    if(pk().k==='id'&&pk(1).k==='id'&&!/^(?:else)$/.test(pk().v))err(`'${pk().v}' 종류를 몰라요. 철자를 확인하거나, 이 앱이 아직 모르는 라이브러리일 수 있어요`,line);
+    const e=expr();need(';');return{o:'ex',e,line};};
+  const typeDef=()=>{const line=ln();
+    if(eat('using')){if(eat('namespace')){ident();need(';');return{o:'nop',line};}const n=ident();need('=');types.set(n,absTy());need(';');return{o:'nop',line};}
+    if(eat('typedef')){let t;if(is('struct')||is('enum')||is('class')){const r=typeDefBody(line);t=r.t;const d=declr(t);types.set(d.n,d.t);if(t.k==='st'&&!t.n)t.n=d.n;need(';');return r.s||{o:'nop',line};}const b=base(),d=declr(b.t);types.set(d.n,d.t);need(';');return{o:'nop',line};}
+    const r=typeDefBody(line);const L=[r.s];if(!is(';'))L.push({o:'decl',D:decls({t:r.t}),q:{},line});need(';');return L.length>1?{o:'many',L,line}:r.s;};
+  let anon=0;
+  const typeDefBody=line=>{if(eat('enum')){const cls=eat('class')||eat('struct');let n=pk().k==='id'?ident():'';let t=CT.i(int4?4:2);if(eat(':'))t=base().t;if(n)types.set(n,t);if(cls)types.set(n,t=Object.assign({},t,{en:n}));if(is(';'))return{t,s:{o:'nop',line}};need('{');const L=[];while(!is('}')){const nm=ident();let e=null;if(eat('='))e=tern();L.push([nm,e]);if(!eat(','))break;}need('}');return{t,s:{o:'enum',L,cls:cls?n:'',t,line}};}
+    if(!is('struct')&&!is('class')){const b=base();return{t:b.t,s:null};}
+    p++;const n=pk().k==='id'&&!is('{')?ident():'';if(n&&types.has(n)&&!is('{')&&!is(':')){return{t:types.get(n),s:null};}
+    const t={k:'st',n:n||'__anon'+(++anon),F:[],M:[],C:[],S:[],inner:new Map(),sup:null};if(n)types.set(n,t);
+    if(is(';'))return{t,s:{o:'nop',line}};
+    if(eat(':')){eat('public');eat('private');eat('protected');const sn=ident(),st=types.get(sn);if(!st||st.k!=='st')err(`부모 클래스 '${sn}'을(를) 모르겠어요`,line);t.sup=st;}
+    need('{');while(!is('}')){if(pk().k==='eof')err(`${n||'struct'}의 '{'가 닫히지 않았어요`,line);const l2=ln();
+      if((is('public')||is('private')||is('protected'))&&is(':',1)){p+=2;continue;}if(eat(';'))continue;
+      if(is('enum')||((is('struct')||is('class'))&&!types.has(pk(1).v))){const before=new Map(types),r=typeDef();for(const [k,v] of types)if(!before.has(k))t.inner.set(k,v);t.S.push(r);continue;}
+      while(is('explicit')||is('virtual')||is('inline'))p++;
+      if(is('~')){p++;ident();need('(');need(')');if(is('{'))block();else need(';');continue;}
+      if(is(n)&&is('(',1)){p+=2;const ps=params(),I=[];if(eat(':')){do{const f=ident();const a=[];const c=is('{')?'}':')';p++;while(!is(c)){a.push(asg());if(!eat(','))break;}need(c);I.push([f,a,l2]);}while(eat(','));}const m={ps,I,line:l2};if(is('{'))m.body=block();else need(';');t.C.push(m);continue;}
+      const b=base();if(is('operator'))err('operator 만들기는 아직 옮기지 못해요. 보통 함수로 바꿔 주세요',l2);const p1=p,d=declr(b.t);
+      if(is('(')&&d.t.k!=='a'){p++;const ps=params();eat('const');eat('override');const m={n:d.n,ret:d.t,rref:d.ref,ps,st:b.q.static,line:l2};if(eat('=')){p++;need(';');}else if(is('{'))m.body=block();else need(';');const o=t.M.find(x=>x.n===m.n&&!x.body&&x.ps.length===ps.length);if(o&&m.body)o.body=m.body;else t.M.push(m);continue;}
+      p=p1;for(const f of decls(b))t.F.push(Object.assign(f,{st:b.q.static,line:l2}));need(';');}
+    p++;return{t,s:{o:'class',t,line}};};
+  const top=[];
+  while(pk().k!=='eof'){const line=ln();if(eat(';'))continue;
+    if(is('template'))err('template은 아직 옮기지 못해요. 자료형을 정한 보통 함수로 바꿔 주세요',line);
+    if(is('extern')&&pk(1).k==='str'){p+=2;continue;}
+    if(is('enum')||((is('struct')||is('class'))&&!types.has(pk(1).v))||is('typedef')||is('using')){top.push(typeDef());continue;}
+    // 클래스 밖에 쓴 생성자·멤버 함수
+    if(types.has(pk().v)&&is('::',1)&&is(pk().v,2)){const t=types.get(pk().v);p+=3;need('(');const ps=params(),I=[];if(eat(':')){do{const f=ident();need('(');I.push([f,args(),line]);}while(eat(','));}const m=t.C.find(x=>!x.body&&x.ps.length===ps.length)||{};if(!t.C.includes(m))t.C.push(m);Object.assign(m,{ps:ps.map((q,i)=>Object.assign(q,{def:q.def||m.ps&&m.ps[i]&&m.ps[i].def})),I,body:block(),line});continue;}
+    if(!isTy()){if(pk().k==='id'&&pk(1).k==='id')err(`'${pk().v}' 종류를 몰라요. 철자를 확인하거나, 이 앱이 아직 모르는 라이브러리일 수 있어요`,line);
+      err(pk().k==='op'&&pk().v==='}'?"'}'가 하나 더 있어요":`'${show(pk())}' — 함수 밖에는 변수나 함수만 쓸 수 있어요`,line);}
+    const b=base();if(eat(';'))continue;const p1=p;let t=b.t,ref=0;while(is('*')||is('&')){if(is('*'))t=CT.p(t);else ref=1;p++;}
+    if(types.has(pk().v)&&is('::',1)){const c=types.get(pk().v);p+=2;const n=ident();if(eat('(')){const ps=params();eat('const');const m=c.M.find(x=>x.n===n&&x.ps.length===ps.length);if(!m)err(`${c.n} 안에 ${n}() 선언이 없어요`,line);m.ps=ps.map((q,i)=>Object.assign(q,{def:q.def||m.ps[i].def}));m.body=block();m.line=line;continue;}
+      const f=c.F.find(x=>x.n===n);if(eat('='))f.init=init();need(';');continue;}
+    if(pk().k==='id'&&is('(',1)){const n=pk().v,save=p;p+=2;let ps=null;
+      if(is(')')||isTy()||is('void')){ps=params();if(is('{')){top.push({o:'func',n,ret:t,rref:ref,ps,body:block(),line});continue;}if(eat(';')){top.push({o:'proto',n,ret:t,rref:ref,ps,line});continue;}if(!(t.k==='o'||t.k==='st'))err(`함수 ${n}()의 '{'가 빠졌어요`,prev());}
+      p=save;}
+    p=p1;const D=decls(b);need(';');top.push({o:'decl',D,q:b.q,line,g:1});}
+  return{top,types};}
+/* 나무 → 자바스크립트. 문장마다 JS 한 줄로 내보내고, 그 줄이 스케치 몇 번째 줄인지 map에 적는다 */
+function ardGen({top},err,int4,apiSet){const out=[],map=[],IS=int4?4:2,INT=CT.i(IS),FL={k:'f',sz:int4?8:4};let line=0,scope=new Map(),cls=null,tmps=null,tn=0,un_=0,fret=null;const hoist=[];
+  const push=(s,l)=>{out.push(s);map.push(l||line);};const enter=()=>{const o=scope;scope=Object.create(null);scope.__p=o;return()=>{scope=o;};};
+  scope=Object.create(null);const look=n=>{for(let s=scope;s;s=s.__p)if(Object.prototype.hasOwnProperty.call(s,n))return s[n];return null;};
+  const jn=n=>JSRES.has(n)||n.startsWith('__')||n==='setup'&&cls?n+'_$':n,def=(n,t,x)=>{if(Object.prototype.hasOwnProperty.call(scope,n)&&n!=='__p'&&!(x&&x.fn))err(`'${n}'을(를) 두 번 만들었어요`,line);return scope[n]=Object.assign({js:jn(n),t},x);};
+  const tmp=()=>{const t='__t'+(++tn);tmps.push(t);return t;};
+  const isC=t=>(t.k==='p'||t.k==='a')&&t.el.k==='i'&&t.el.ch,num=t=>t.k==='i'||t.k==='b'||t.k==='f';
+  const wrap=(s,t)=>t.sz===1?(t.u?`(${s}&255)`:`(${s}<<24>>24)`):t.sz===2?(t.u?`(${s}&65535)`:`(${s}<<16>>16)`):t.sz===4?(t.u?`(${s}>>>0)`:`(${s}|0)`):`Math.trunc(${s})`;
+  const lim=t=>{const b=t.sz*8;return t.u?[0,2**b-1]:[-(2**(b-1)),2**(b-1)-1];};
+  const tnm=t=>t.k==='i'?(t.ch?'char':(t.u?'unsigned ':'')+({1:'byte',2:'int(16비트)',4:'long(32비트)',8:'long long'}[t.sz])):t.k==='b'?'bool':t.k==='f'?'float':t.k==='s'?'String':t.k==='p'?tnm(t.el)+' 포인터':t.k==='a'?tnm(t.el)+' 배열':t.k==='st'||t.k==='o'?t.n:t.k==='v'?'void(값 없음)':'함수';
+  const raw=e=>e.t.k==='b'?`(+(${e.s}))`:e.s;
+  const conv=(e,t)=>{const f=e.t;if(t.k==='auto')return e.s;if(f.k==='v'&&t.k!=='v')err('값을 돌려주지 않는 함수(void)를 값처럼 썼어요',line);
+    if(t.k==='i'){if(f.k==='i'){if(e.v!=null){const [a,b]=lim(t);if(e.v>=a&&e.v<=b)return e.s;}const [a,b]=lim(f),[c,d]=lim(t);return a>=c&&b<=d?e.s:wrap(e.s,t);}if(f.k==='b')return raw(e);if(f.k==='f')return wrap(e.s,t);if(f.k==='s'||isC(f))err(`글자열을 ${tnm(t)} 변수에 넣을 수 없어요. 숫자로 바꾸려면 .toInt()나 atoi()를 써요`,line);if(f.k==='o')return`+(${e.s})`;return e.s;}
+    if(t.k==='b')return f.k==='b'?e.s:`!!(${e.s})`;
+    if(t.k==='f'){if(f.k==='s'||isC(f))err('글자열을 실수 변수에 넣을 수 없어요. .toFloat()나 atof()를 써요',line);const x=raw(e);return t.sz===4&&!(e.v!=null&&Number.isInteger(e.v))?`Math.fround(${x})`:x;}
+    if(t.k==='s')return str(e);
+    if(t.k==='p'){if(f.k==='a')return f.el.k==='i'&&f.el.ch?e.s:`{a:${e.s},i:0}`;if(e.v===0)return'null';if(f.k==='s')err('String을 char*에 넣으려면 .c_str()를 붙여요',line);if(f.k==='i'||f.k==='f')err(`숫자를 포인터(${tnm(t)})에 넣을 수 없어요. 주소를 넣으려면 앞에 &를 붙여요`,line);return e.s;}
+    if(t.k==='st'){if(f.k!=='st')err(`${tnm(f)}을(를) ${t.n}에 넣을 수 없어요`,line);return e.lv?`__cl(${e.s})`:e.s;}
+    return e.s;};
+  const str=e=>{const t=e.t;return t.k==='s'?e.s:t.k==='i'?(t.ch?`String.fromCharCode(${e.s}&255)`:`String(${e.s})`):t.k==='b'?`String(+(${e.s}))`:t.k==='f'?`__S(__Fl(${e.s}))`:isC(t)?(e.lit?e.s:`__cs(${e.s})`):t.k==='v'?err('값을 돌려주지 않는 함수(void)를 글자열에 이을 수 없어요',line):`String(${e.s})`;};
+  // print·라이브러리 함수에 넘길 값: 글자·실수는 표시해서
+  const pr=e=>{const t=e.t;if(t.k==='v')err('값을 돌려주지 않는 함수(void)는 출력할 수 없어요',line);return t.k==='i'&&t.ch?`__C(${e.s})`:t.k==='f'?`__Fl(${e.s})`:isC(t)?(e.lit?e.s:`__cs(${e.s})`):t.k==='b'?raw(e):e.s;};
+  const api=e=>isC(e.t)?(e.lit?e.s:`__cs(${e.s})`):e.t.k==='b'?raw(e):e.s;
+  const prom=t=>t.k==='b'||(t.k==='i'&&(t.sz<IS))?INT:t,arith=(a,b)=>{if(a.k==='f'||b.k==='f')return a.k==='f'&&b.k==='f'?(a.sz>b.sz?a:b):a.k==='f'?a:b;a=prom(a);b=prom(b);const sz=Math.max(a.sz,b.sz);return CT.i(sz,(a.u&&a.sz===sz)||(b.u&&b.sz===sz));};
+  const big=(op,a,b,t)=>`Number(BigInt.as${t.u?'Uint':'Int'}N(64,BigInt(Math.trunc(${a}))${op}BigInt(Math.trunc(${b}))))`;
+  const fold=(op,a,b)=>{switch(op){case'+':return a+b;case'-':return a-b;case'*':return a*b;case'/':return b?Math.trunc(a/b):null;case'%':return b?a%b:null;case'<<':return b<31?a*2**b:null;default:return null;}};
+  const uq=(e,s,t)=>t.k==='i'&&t.u&&e.t.k==='i'&&!e.t.u&&!(e.v>=0)?wrap(s,t):s;   // 부호 없는 계산에 끼는 음수는 먼저 부호 없는 수로
+  const opx=(op,A,B)=>{const a=A.t,b=B.t;
+    if(op==='&&'||op==='||'){return{s:`(!!(${A.s})${op}!!(${B.s}))`,t:CT.b};}
+    if(a.k==='s'||b.k==='s'){if(op==='+')return{s:`(${str(A)}+${str(B)})`,t:CT.s};if(/^[=!<>]/.test(op)&&op.length<3&&op!=='<<'&&op!=='>>')return{s:`(${str(A)}${op==='=='?'===':op==='!='?'!==':op}${str(B)})`,t:CT.b};err(`String에는 '${op}'를 쓸 수 없어요`,line);}
+    const pa=a.k==='p'||a.k==='a',pb=b.k==='p'||b.k==='a';
+    if(pa||pb||a.k==='fn'||b.k==='fn'||a.k==='o'||b.k==='o'){if(op==='=='||op==='!=')return{s:`(${op==='!='?'!':''}__pe(${A.v===0?'null':pa?conv(A,CT.p(a.el)):A.s},${B.v===0?'null':pb?conv(B,CT.p(b.el)):B.s}))`,t:CT.b};
+      if(op==='-'&&pa&&pb)return{s:`__pd(${conv(A,CT.p(a.el))},${conv(B,CT.p(b.el))})`,t:INT};if((op==='<'||op==='>'||op==='<='||op==='>=')&&pa&&pb)return{s:`(__pd(${conv(A,CT.p(a.el))},${conv(B,CT.p(b.el))})${op}0)`,t:CT.b};
+      if((op==='+'||op==='-')&&(pa!==pb)){const P=pa?A:B,N=pa?B:A;if(num(N.t)){return{s:`__pp(${conv(P,CT.p(P.t.el))},${op==='-'?'-':''}(${raw(N)}))`,t:CT.p(P.t.el)};}}
+      if(op==='+'&&isC(a)&&isC(b))err('큰따옴표 글자끼리는 +로 이을 수 없어요. 앞쪽을 String("...")으로 감싸요',line);
+      err(`${tnm(a)}와(과) ${tnm(b)} 사이에는 '${op}'를 쓸 수 없어요`,line);}
+    if(!num(a)||!num(b)){if(a.k==='v'||b.k==='v')err('값을 돌려주지 않는 함수(void)를 계산에 썼어요',line);err(`${tnm(a)}와(과) ${tnm(b)} 사이에는 '${op}'를 쓸 수 없어요`,line);}
+    const x=raw(A),y=raw(B);
+    if(op==='<<'||op==='>>'){if(a.k==='f'||b.k==='f')err(`실수에는 '${op}'를 쓸 수 없어요`,line);const t=prom(a);if(A.v!=null&&B.v!=null){const v=op==='<<'?fold(op,A.v,B.v):null,[c,d]=lim(t);if(v!=null&&v>=c&&v<=d)return{s:String(v),t,v};}
+      if(t.sz===8)return{s:`Math.floor(${x}${op==='<<'?'*':'/'}2**${y})`,t};return{s:op==='<<'?wrap(`(${x}<<${y})`,t):t.u?`(${x}>>>${y})`:`(${x}>>${y})`,t};}
+    const t=arith(a,b);
+    if(/^(?:==|!=|<|>|<=|>=)$/.test(op)){return{s:`(${uq(A,x,t)}${op}${uq(B,y,t)})`,t:CT.b};}
+    if(t.k==='f'){if('%&|^'.includes(op))err(`실수에는 '${op}'를 쓸 수 없어요${op==='%'?' (fmod를 써요)':''}`,line);return{s:t.sz===4?`Math.fround(${x}${op}${y})`:`(${x}${op}${y})`,t};}
+    if(A.v!=null&&B.v!=null){const v=fold(op,A.v,B.v),[c,d]=lim(t);if(v!=null&&v>=c&&v<=d)return{s:v<0?`(${v})`:String(v),t,v};}
+    if((op==='/'||op==='%')&&B.v===0)err('0으로 나눴어요',line);
+    if('&|^'.includes(op))return{s:t.sz===8?big(op,x,y,t):t.u?wrap(`(${x}${op}${y})`,t):`(${x}${op}${y})`,t};
+    if(op==='*'&&t.sz===4)return{s:t.u?`(Math.imul(${x},${y})>>>0)`:`Math.imul(${x},${y})`,t};
+    if(op==='/'||op==='%')return{s:wrap(`(${uq(A,x,t)}${op}${uq(B,y,t)})`,t),t};return{s:wrap(`(${x}${op}${y})`,t),t};};
+  // 왼쪽 값(넣을 수 있는 자리). 두 번 쓰는 곳에서 색인이 한 번만 계산되게 pre에 담는다
+  const pure=s=>/^[\w$.]+$/.test(s)||/^\(?-?\d+\)?$/.test(s);
+  const lv=(e,dup)=>{while(e.o==='par')e=e.a;
+    if(e.o==='id'){const r=ident(e);if(r.fn)err(`함수 '${e.n}'에는 값을 넣을 수 없어요`,e.line);if(r.cst&&!dup?.init)err(`'${e.n}'은(는) const(상수)라 바꿀 수 없어요`,e.line);return{s:r.s,t:r.t};}
+    if(e.o==='mem'){const r=gen(e);if(r.t.k==='fn')err('함수에는 값을 넣을 수 없어요',e.line);return{s:r.s,t:r.t};}
+    if(e.o==='sc'){const r=gen(e);return{s:r.s,t:r.t};}
+    if(e.o==='idx'){const A=gen(e.a),I=gen(e.i);let i=api(I),pre='';if(dup&&!pure(i)){const t=tmp();pre=`${t}=${i},`;i=t;}
+      if(A.t.k==='s'){const L=lv(e.a,dup);return{pre:(L.pre||'')+pre,s:`(${L.s}.charCodeAt(${i})||0)`,t:CT.ch,set:v=>`${L.s}=__sc(${L.s},${i},${v})`};}
+      if(A.t.k==='a')return{pre,s:`${A.s}[${i}]`,t:A.t.el};
+      if(A.t.k==='p'){if(isC(A.t))return{pre,s:`__ci(${A.s},${i})`,t:A.t.el,set:v=>`__cw(${A.s},${i},${v})`};if(pure(A.s))return{pre,s:`${A.s}.a[${A.s}.i+(${i})]`,t:A.t.el};const t=tmp();return{pre:pre+`${t}=${A.s},`,s:`${t}.a[${t}.i+(${i})]`,t:A.t.el};}
+      if(A.t.k==='o')return{pre,s:`${A.s}[${i}]`,t:INT};err(`${tnm(A.t)}에는 [ ]를 쓸 수 없어요`,e.line);}
+    if(e.o==='un'&&e.op==='*'){const A=gen(e.a);if(A.t.k==='a')return{s:`${A.s}[0]`,t:A.t.el};if(A.t.k!=='p')err('포인터가 아닌 것에 *를 붙였어요',e.line);if(A.self)return{s:'this',t:A.t.el};if(isC(A.t)){let s=A.s,pre='';if(!pure(s)){const t=tmp();pre=`${t}=${s},`;s=t;}return{pre,s:`__ci(${s},0)`,t:A.t.el,set:v=>`__cw(${s},0,${v})`};}
+      if(pure(A.s))return{s:`${A.s}.a[${A.s}.i]`,t:A.t.el};const t=tmp();return{pre:`${t}=${A.s},`,s:`${t}.a[${t}.i]`,t:A.t.el};}
+    err('= 왼쪽에는 변수만 올 수 있어요',e.line);};
+  const store=(L,v)=>`(${L.pre||''}${L.set?L.set(v):`${L.s}=${v}`})`;
+  const refOf=(e,want)=>{while(e.o==='par')e=e.a;   // 참조·포인터로 넘길 값
+    if(e.o==='id'){const r=ident(e);if(r.t.k==='st'||r.t.k==='o')return r.s;if(r.t.k==='a')return r.t.el.k==='i'&&r.t.el.ch?r.s:`{a:${r.s},i:0}`;if(r.ref)return r.rs;return`__rf(()=>${r.s},__v=>${r.s}=__v)`;}
+    if(e.o==='mem'){const r=gen(e);if(r.t.k==='st'||r.t.k==='o')return r.s;return`__rf(()=>${r.s},__v=>${r.s}=__v)`;}
+    if(e.o==='idx'){const A=gen(e.a),I=api(gen(e.i));if(A.t.k==='a'){if(A.t.el.k==='st'||A.t.el.k==='o')return want==='p'?`{a:${A.s},i:${I}}`:`${A.s}[${I}]`;return isC(A.t)?`__pp(${A.s},${I})`:`{a:${A.s},i:${I}}`;}if(A.t.k==='p')return A.t.el.k==='st'&&want!=='p'?gen(e).s:`__pp(${A.s},${I})`;}
+    if(e.o==='un'&&e.op==='*'){const A=gen(e.a);return A.t.k==='p'&&(A.t.el.k==='st'||A.t.el.k==='o')&&want!=='p'?gen(e).s:conv(A,CT.p(A.t.el));}return null;};
+  const fits=(ps,a)=>a.length<=ps.length&&ps.slice(a.length).every(q=>q.def);
+  const pick=(L,a,n)=>{let c=L.filter(f=>fits(f.ps,a));if(!c.length){const q=L.map(f=>f.ps.length).join(' 또는 ');err(`${n}()에는 값을 ${q}개 넣어야 하는데 ${a.length}개를 넣었어요`,line);}if(c.length<2)return c[0];
+    const g=a.map(x=>x.o==='{}'?null:gen(x).t),sc=f=>g.reduce((s,t,i)=>{const w=f.ps[i].t;return s+(!t?0:t.k===w.k?(t.k==='i'?(t.sz===w.sz&&!t.u===!w.u&&!t.ch===!w.ch?4:3):4):isC(t)&&w.k==='s'?2:t.k==='a'&&w.k==='p'?4:num(t)&&num(w)?(t.k==='f'||w.k==='f'?1:2):-9);},0);return c.sort((x,y)=>sc(y)-sc(x))[0];};
+  const callArgs=(ps,a)=>ps.map((q,i)=>{if(i>=a.length)return null;return arg(q,a[i]);}).filter(x=>x!=null).join(', ');
+  const arg=(q,e)=>{if(e.o==='{}')return ini(e,q.t);if(q.ref){const g=gen(e);if(q.t.k==='st'||q.t.k==='o')return g.s;if(q.t.k==='a'||q.t.k==='p'&&g.t.k==='a')return g.s;const same=g.t.k===q.t.k&&(g.t.k!=='i'||(g.t.sz===q.t.sz&&g.t.u===q.t.u)),r=same?refOf(e):null;if(r)return r;if(!q.cst)err(`참조(&)로 받는 자리에는 같은 종류(${tnm(q.t)})의 변수를 넣어야 해요`,line);return`{a:[${conv(g,q.t)}],i:0}`;}return conv(gen(e),q.t);};
+  const mk=(t,a)=>{if(t.k==='st'){if(!t.C.length){if(a.length)err(`${t.n}에는 값을 받는 생성자가 없어요`,line);return`(await __mk(${t.n},-1,[]))`;}const c=pick(t.C,a,t.n);return`(await __mk(${t.n},${t.C.indexOf(c)},[${callArgs(c.ps,a)}]))`;}return`new ${t.n}(${a.map(x=>api(gen(x))).join(', ')})`;};
+  const zero=t=>t.k==='s'?"''":t.k==='b'?'false':t.k==='p'||t.k==='fn'?'null':t.k==='st'?(t.C.length?mk(t,[]):`(await __mk(${t.n},-1,[]))`):t.k==='o'?(t.n==='IPAddress'?'new IPAddress(0,0,0,0)':`new ${t.n}()`):t.k==='a'?`(await __ar([${dims(t).join(',')}],async()=>${zero(leaf(t))}))`:'0';
+  const dims=t=>t.k==='a'?[t.n!=null?t.n:t.d?(t.n=(()=>{const g=gen(t.d);if(!num(g.t))err('배열 크기는 정수여야 해요',line);return g.s;})()):err('배열 크기를 [ ] 안에 적어요',line),...dims(t.el)]:[],leaf=t=>t.k==='a'?leaf(t.el):t;
+  const ini=(e,t)=>{   // { … } 또는 식으로 처음 값
+    if(t.k==='a'){if(e.o==='str'&&t.el.k==='i'){const n=t.n!=null?t.n:t.d?dims(t)[0]:(t.n=String(e.v.length+1));return`__ca(${JSON.stringify(e.v)},${n})`;}
+      if(e.o!=='{}')err('배열의 처음 값은 { } 안에 적어요',line);if(!t.d&&t.n==null)t.n=String(e.L.length);const n=dims(t)[0];if(/^\d+$/.test(n)&&e.L.length>+n)err(`배열 칸은 ${n}개인데 값이 ${e.L.length}개예요`,line);return`(await __af([${e.L.map(x=>ini(x.e,t.el)).join(',')}],${n},async()=>${zero(t.el)}))`;}
+    if(e.o==='{}'){if(t.k==='st'){if(t.C.length&&!e.L.some(x=>x.f))return mk(t,e.L.map(x=>x.e));const F=[...(t.sup?t.sup.F:[]),...t.F].filter(f=>!f.st);if(e.L.length>F.length)err(`${t.n}의 칸은 ${F.length}개인데 값이 ${e.L.length}개예요`,line);return`Object.assign(await __mk(${t.n},-1,[]),{${e.L.map((x,i)=>{const f=x.f?F.find(q=>q.n===x.f)||err(`${t.n}에 '${x.f}' 칸이 없어요`,line):F[i];return`${jn(f.n)}:${ini(x.e,f.t)}`;}).join(',')}})`;}
+      if(t.k==='o')return mk(t,e.L.map(x=>x.e));if(!e.L.length)return zero(t);if(e.L.length>1)err('값 하나만 넣을 수 있는 변수예요',line);return ini(e.L[0].e,t);}
+    return conv(gen(e),t);};
+  const member=(t,n)=>{for(let c=t;c;c=c.sup){const f=c.F.find(x=>x.n===n);if(f)return{f,c};const m=c.M.filter(x=>x.n===n);if(m.length)return{m,c};if(c.E&&c.E[n])return{e:c.E[n]};}return null;};
+  const mjs=(c,m)=>{const L=c.M.filter(x=>x.n===m.n);return jn(m.n)+(L.length>1?'$'+m.ps.length+(L.filter(x=>x.ps.length===m.ps.length).length>1?'_'+L.indexOf(m):''):'');};
+  const ident=e=>{const n=e.n;const v=look(n);if(v&&!(v.g&&cls&&member(cls,n))){if(v.fn)return{s:v.L.length>1?`${v.js}$0`:v.js,t:{k:'fn',ret:v.L[0].ret,ps:v.L[0].ps},fn:v};if(v.ref&&v.t.k!=='st'&&v.t.k!=='o')return{s:`${v.js}.a[${v.js}.i]`,rs:v.js,ref:1,t:v.t,lv:1,cst:v.cst};return{s:v.js,t:v.t,v:v.v,lv:1,cst:v.cst};}
+    if(cls){const m=member(cls,n);if(m){if(m.e)return m.e;if(m.f)return{s:m.f.st?`${m.c.n}.${jn(n)}`:`this.${jn(n)}`,t:m.f.t,lv:1};return{s:`this.${mjs(m.c,m.m[0])}`,t:{k:'fn',ret:m.m[0].ret,ps:m.m[0].ps},meth:m};}}
+    if(n==='this')return{s:'{a:[this],i:0}',t:CT.p(cls||err('this는 클래스 안에서만 써요',e.line)),self:1};if(n==='true'||n==='false')return{s:n,t:CT.b,v:n==='true'?1:0,b1:1};if(n==='NULL'||n==='nullptr')return{s:'0',t:INT,v:0};
+    {const m=/^B([01]{1,8})$/.exec(n);if(m)return{s:String(parseInt(m[1],2)),t:INT,v:parseInt(m[1],2)};}
+    if(apiSet.has(n)&&!n.startsWith('__')){if(ARD_RC.has(n))return{s:n,t:FL};if(/^[A-Z]/.test(n)&&/^(?:[A-Z][A-Z_0-9]+|A\d+|LED_BUILTIN)$/.test(n)&&n!=='EEPROM')return{s:n,t:/^A\d/.test(n)?CT.i(1,1):INT};if(/^[a-z]/.test(n))return{s:n,t:{k:'fn',api:n,ret:INT}};return{s:n,t:{k:'o',n}};}
+    if(/^(?:PORT|DDR|PIN)[A-L]$|^(?:TCCR|OCR|TIMSK|TCNT|ICR|ADMUX|ADCSR|EIMSK|PCMSK|PCICR|SREG|WDTCSR)/.test(n))err(`칩 레지스터 ${n}은(는) 시뮬레이션에서 다루지 못해요. digitalWrite·analogWrite를 써요`,e.line);
+    const near=n.toLowerCase(),c=[...apiSet].find(x=>x.toLowerCase()===near&&!x.startsWith('__'));err(c?`'${n}'은(는) 없어요. 대문자·소문자를 맞춰 '${c}'로 써요`:`'${n}'을(를) 만들지(선언하지) 않고 썼어요`,e.line);};
+  const inc=(e,used)=>{const L=lv(e.a,1),t=L.t;if(t.k==='p'){const v=`__pp(${L.s},${e.op}1)`;if(!used||e.pre)return{s:store(L,v),t};const q=tmp();return{s:`(${L.pre||''}${q}=${L.s},${L.s}=__pp(${q},${e.op}1),${q})`,t};}
+    if(!num(t))err(`${tnm(t)}에는 ${e.op}${e.op}를 쓸 수 없어요`,e.line);const up=x=>t.k==='b'?'true':t.k==='f'?`Math.fround(${x}${e.op}1)`:wrap(`(${x}${e.op}1)`,t);
+    if(!used||e.pre){if(L.set&&used){const q=tmp();return{s:`(${L.pre||''}${q}=${up(L.s)},${L.set(q)},${q})`,t};}return{s:store(L,up(L.s)),t};}
+    const q=tmp();return{s:`(${L.pre||''}${q}=${L.s},${L.set?L.set(up(q)):`${L.s}=${up(q)}`},${q})`,t};};
+  const SM={length:INT,charAt:CT.ch,indexOf:INT,lastIndexOf:INT,substring:CT.s,toInt:CT.i(4),toFloat:{k:'f',sz:4},toDouble:FL,startsWith:CT.b,endsWith:CT.b,equals:CT.b,equalsIgnoreCase:CT.b,compareTo:INT,isEmpty:CT.b,c_str:CT.p(CT.ch),reserve:CT.b};
+  const strM=(e,n,a)=>{const S_=gen(e),s=S_.s,g=a.map(x=>gen(x)),line_=line;
+    if(['trim','toUpperCase','toLowerCase','replace','remove','concat','setCharAt'].includes(n)){const L=lv(e,1),x=g.map(str);const v=n==='trim'||n==='toUpperCase'||n==='toLowerCase'?`${L.s}.${n}()`:n==='replace'?`${L.s}.replaceAll(${x[0]},()=>${x[1]})`:n==='remove'?`${L.s}.__remove(${g.map(api).join(',')})`:n==='concat'?`${L.s}+${x[0]}`:`__sc(${L.s},${api(g[0])},${g[1].s})`;return{s:store(L,v),t:n==='concat'?CT.b:CT.v};}
+    if(n==='toCharArray'||n==='getBytes')return{s:`__sn(${conv(g[0],CT.p(g[0].t.el||CT.ch))},${api(g[1])},${s})`,t:CT.v};
+    if(!SM[n])err(`String에는 ${n}()이 없어요`,line_);if(n==='length')return{s:`${s}.length`,t:INT};if(n==='charAt')return{s:`(${s}.charCodeAt(${api(g[0])})||0)`,t:CT.ch};if(n==='c_str')return{s,t:SM.c_str};
+    const txt=/^(?:indexOf|lastIndexOf|startsWith|endsWith|equals|equalsIgnoreCase|compareTo)$/.test(n);return{s:`${s}.${n}(${g.map((x,i)=>txt&&!i?str(x):api(x)).join(',')})`,t:SM[n]};};
+  const call=e=>{const f=e.f.o==='par'?e.f.a:e.f,a=e.args;
+    if(f.o==='mem'){const o=f.a;const O=gen(o);if(O.t.k==='s')return strM(o,f.n,a);
+      if(O.t.k==='st'){const m=member(O.t,f.n);if(!m)err(`${O.t.n}에 ${f.n}()이 없어요`,f.line);if(m.f){if(m.f.t.k==='fn')return{s:`(await ${O.s}.${jn(f.n)}(${callArgs(m.f.t.ps,a)}))`,t:m.f.t.ret};err(`${f.n}은(는) 함수가 아니에요`,f.line);}const q=pick(m.m,a,f.n);return{s:`(await ${O.s}.${mjs(m.c,q)}(${callArgs(q.ps,a)}))`,t:q.ret};}
+      if(O.t.k==='p')err(`포인터의 함수는 .이 아니라 ->로 불러요 (->${f.n})`,f.line);if(O.t.k!=='o')err(`${tnm(O.t)}에는 ${f.n}()이 없어요`,f.line);
+      if(O.t.n==='EEPROM'&&f.n==='get'){const L=lv(a[1],1);return L.t.k==='st'?{s:`__cp(${L.s},EEPROM.get(${api(gen(a[0]))},${L.s}))`,t:CT.v}:{s:store(L,`EEPROM.get(${api(gen(a[0]))},${L.s})`),t:CT.v};}
+      if(O.t.n==='EEPROM'&&f.n==='put')return{s:`EEPROM.put(${api(gen(a[0]))},${conv(gen(a[1]),gen(a[1]).t)})`,t:CT.v};
+      const g=a.map(x=>gen(x)),P=/^(?:print|println)$/.test(f.n);let as;if(f.n==='printf')as=[api(g[0]),...g.slice(1).map(api)];else if(f.n==='write'&&g.length===2&&(g[0].t.k==='a'||g[0].t.k==='p'))return{s:`${O.s}.write(__bs(${conv(g[0],CT.p(g[0].t.el))},${api(g[1])}))`,t:INT};
+      else if(/^(?:readBytes|readBytesUntil)$/.test(f.n)){const k=g.length-2;return{s:`(await __rb(${O.s},${k?api(g[0]):'null'},${conv(g[k],CT.p(g[k].t.el||CT.ch))},${api(g[k+1])}))`,t:INT};}
+      else as=g.map((x,i)=>P&&!i?pr(x):api(x));
+      const s=`${O.s}.${f.n}(${as.join(', ')})`,t=ARD_MS.has(f.n)?CT.s:f.n==='parseFloat'?{k:'f',sz:4}:f.n==='parseInt'||f.n==='RSSI'?CT.i(4):ARD_MO.has(f.n)?{k:'o',n:'IPAddress'}:f.n==='available'&&O.t.n==='WiFiServer'?{k:'o',n:'WiFiClient'}:/^(?:write|available|read|peek|print|println|begin|connect|status|attach|length|find|connected|attached|readMicroseconds)$/.test(f.n)?(/^(?:find|connected|attached)$/.test(f.n)?CT.b:O.t.n==='EEPROM'&&f.n==='read'?CT.i(1,1):INT):INT;
+      if(f.n==='available'&&O.t.n==='WiFiServer'||f.n==='accept')t.n='WiFiClient';
+      return{s:ARD_AMETH.has(f.n)?`(await ${s})`:s,t,chk:f.n};}
+    if(f.o==='sc'){const c=typesOf(f.c);const m=c&&c.k==='st'&&member(c,f.n);if(m&&m.m){const q=pick(m.m,a,f.n);return{s:`(await ${q.st?m.c.n:`${m.c.n}.prototype`}.${mjs(m.c,q)}${q.st?'(':'.call(this'+(a.length?', ':'')}${callArgs(q.ps,a)}))`,t:q.ret};}err(`${f.c}::${f.n}을(를) 모르겠어요`,f.line);}
+    if(f.o==='id'){const n=f.n,v=look(n),cm=cls&&member(cls,n);
+      if(!v&&!cm){
+        if(n==='F'||n==='PSTR')return gen(a[0]);
+        if(/^pgm_read_\w+$/.test(n)){const g=gen(a[0]),t=g.t.el||CT.i(1,1);const s=conv(g,CT.p(t));return isC(g.t)?{s:`__ci(${s},0)`,t}:pure(s)?{s:`${s}.a[${s}.i]`,t}:{s:`__dr(${s})`,t};}
+        if(/^bit(?:Set|Clear|Write|Toggle)$/.test(n)){const L=lv(a[0],1),g=a.slice(1).map(x=>gen(x));return{s:store(L,wrap(`__${n}(${L.s},${g.map(api).join(',')})`,L.t.k==='i'?L.t:INT)),t:CT.v};}
+        if(['min','max','abs','constrain','sq'].includes(n)){const g=a.map(x=>gen(x)),need_={min:2,max:2,abs:1,constrain:3,sq:1}[n];if(g.length!==need_)err(`${n}()에는 값을 ${need_}개 넣어야 하는데 ${g.length}개를 넣었어요`,line);for(const x of g)if(!num(x.t))err(`${n}()에는 숫자를 넣어요`,line);const t=g.slice(1).reduce((q,x)=>arith(q,x.t),prom(g[0].t));const s=`${n}(${g.map(x=>raw(x)).join(',')})`;return{s:n==='sq'&&t.k==='i'||n==='abs'&&t.k==='i'?wrap(s,t):s,t};}
+        if(n==='sprintf'||n==='snprintf'){const g=a.map(x=>gen(x)),k=n==='snprintf'?1:0;return{s:`__sn(${conv(g[0],CT.p(CT.ch))},${k?api(g[1]):'1e9'},__fm(${[api(g[1+k]),...g.slice(2+k).map(api)].join(',')}))`,t:INT};}
+        if(/^(?:strcpy|strcat|strncpy|strncat|strlcpy)$/.test(n)){const g=a.map(x=>gen(x)),d=conv(g[0],CT.p(CT.ch)),s=str(g[1]),lim_=g[2]?api(g[2]):null;return{s:n==='strcat'||n==='strncat'?`__sn(${d},1e9,__cs(${d})+${lim_?`${s}.slice(0,${lim_})`:s})`:n==='strncpy'?`__sn(${d},${lim_}+1,${s},${lim_})`:`__sn(${d},${lim_||'1e9'},${s})`,t:CT.v};}
+        if(/^(?:strcmp|strncmp|strcasecmp|atoi|atol|atof|strlen|strtol)$/.test(n)){const g=a.map(x=>gen(x));return{s:`__${n==='atol'||n==='strtol'?'atoi':n}(${g.map((x,i)=>x.t.k==='i'||x.t.k==='b'?raw(x):str(x)).join(',')})`,t:n==='atof'?FL:n==='atol'||n==='strtol'?CT.i(4):n==='strlen'?CT.i(IS,1):INT};}
+        if(/^(?:itoa|ltoa|utoa|ultoa)$/.test(n)){const g=a.map(x=>gen(x));return{s:`__sn(${conv(g[1],CT.p(CT.ch))},1e9,(${raw(g[0])}).toString(${api(g[2])}))`,t:CT.v};}
+        if(n==='dtostrf'&&a.length===4){const g=a.map(x=>gen(x));return{s:`__sn(${conv(g[3],CT.p(CT.ch))},1e9,dtostrf(${g.slice(0,3).map(api).join(',')}))`,t:CT.v};}
+        if(n==='strchr'||n==='strstr'){const g=a.map(x=>gen(x));return{s:`__sf(${conv(g[0],CT.p(CT.ch))},${n==='strchr'?`String.fromCharCode(${g[1].s})`:str(g[1])})`,t:CT.p(CT.ch)};}
+        if(n==='memset'){const g=a.map(x=>gen(x));return{s:`__ms(${conv(g[0],CT.p(g[0].t.el))},${api(g[1])},${api(g[2])},${szOf(g[0].t.el)})`,t:CT.v};}
+        if(n==='memcpy'){const g=a.map(x=>gen(x));return{s:`__mc(${conv(g[0],CT.p(g[0].t.el))},${conv(g[1],CT.p(g[1].t.el))},${api(g[2])},${szOf(g[0].t.el)})`,t:CT.v};}
+        if(n==='isnan'||n==='isinf')return{s:n==='isnan'?`Number.isNaN(${gen(a[0]).s})`:`(Math.abs(${gen(a[0]).s})===Infinity)`,t:CT.b};
+        if(n==='free'||n==='srand'||n==='sei'||n==='cli')return{s:'0',t:CT.v};}
+      else if(v&&v.fn&&!cm||v&&v.fn&&!member(cls,n)){const q=pick(v.L,a,n);return{s:`(await ${v.js}${v.L.length>1?'$'+v.L.indexOf(q):''}(${callArgs(q.ps,a)}))`,t:q.ret,ref:q.rref};}
+      else if(cm&&cm.m&&!(v&&!v.g)){const q=pick(cm.m,a,n);return{s:`(await ${q.st?cm.c.n:'this'}.${mjs(cm.c,q)}(${callArgs(q.ps,a)}))`,t:q.ret};}}
+    const F=gen(f);if(F.t.k!=='fn')err(`${f.n?`'${f.n}'은(는)`:'이것은'} 함수가 아니에요`,f.line||line);
+    if(F.t.api){const n=F.t.api,g=a.map(x=>x.o==='lam'||x.o==='id'&&look(x.n)&&look(x.n).fn?gen(x):gen(x)),NA={digitalWrite:[2,2],digitalRead:[1,1],pinMode:[2,2],analogWrite:[2,2],analogRead:[1,1],delay:[1,1],map:[5,5],millis:[0,0],tone:[2,3],noTone:[1,1],random:[1,2],attachInterrupt:[3,3],delayMicroseconds:[1,1]}[n];
+      if(NA&&(g.length<NA[0]||g.length>NA[1]))err(`${n}()에는 값을 ${NA[0]===NA[1]?NA[0]:NA.join('~')}개 넣어야 하는데 ${g.length}개를 넣었어요`,line);
+      const r=ARD_RT[n],t=ARD_RF.has(n)?FL:n==='dtostrf'?CT.p(CT.ch):/^is[A-Z]/.test(n)?CT.b:n==='toupper'||n==='tolower'?CT.ch:r?CT.i(r[0],r[1]):/^(?:pinMode|digitalWrite|analogWrite|delay|delayMicroseconds|tone|noTone|shiftOut|attachInterrupt|detachInterrupt|interrupts|noInterrupts|randomSeed|yield|analogReference|analogReadResolution|analogWriteResolution)$/.test(n)?CT.v:INT;
+      const as=g.map((x,i)=>n==='map'||n==='random'||n==='delay'?conv(x,CT.i(4,n==='delay')):api(x)).join(', ');return{s:ARD_ASYNC.has(n)?`(await ${n}(${as}))`:`${n}(${as})`,t};}
+    return{s:`(await ${F.s}(${callArgs(F.t.ps,a)}))`,t:F.t.ret};};
+  let typesOf=()=>null;
+  const szOf=t=>t.k==='i'?t.sz:t.k==='b'?1:t.k==='f'?t.sz:t.k==='p'||t.k==='fn'?(int4?4:2):t.k==='s'?(int4?12:6):t.k==='a'?`(${dims(t)[0]}*${szOf(t.el)})`:t.k==='st'?`(${[...(t.sup?t.sup.F:[]),...t.F].filter(f=>!f.st).map(f=>szOf(f.t)).join('+')||'1'})`:4;
+  const szv=t=>{const s=String(szOf(t)),v=/^[\d*+()\s]+$/.test(s)?new Function('return '+s)():null;return{s:v!=null?String(v):s,t:CT.i(IS,1),v:v!=null?v:undefined};};
+  const gen=(e,used=true)=>{const l0=line;if(e.line)line=e.line;try{return gen_(e,used);}finally{line=l0;}};
+  const gen_=(e,used)=>{switch(e.o){
+    case'num':{if(e.f){const t=e.f===4||!int4?{k:'f',sz:4}:FL;return{s:String(t.sz===4?Math.fround(e.v):e.v),t};}let sz=e.l?4:IS,u=e.u;for(;;){const [,m]=lim(CT.i(sz,u));if(e.v<=m)break;if(!u&&e.hex){const [,m2]=lim(CT.i(sz,1));if(e.v<=m2){u=1;break;}}if(sz===8)break;sz=sz===2?4:8;}return{s:String(e.v),t:CT.i(sz,u),v:e.v};}
+    case'chr':return{s:String(e.v),t:CT.ch,v:e.v};case'str':return{s:JSON.stringify(e.v),t:CT.p(CT.ch),lit:1};
+    case'par':{const r=gen(e.a,used);return r;}
+    case'id':return ident(e);
+    case'sc':{const c=typesOf(e.c);const v=look(e.c+'::'+e.n);if(v)return{s:v.js,t:v.t};if(c&&c.k==='st'){const m=member(c,e.n);if(m&&m.e)return m.e;if(m&&m.f)return{s:`${m.c.n}.${jn(e.n)}`,t:m.f.t,lv:1};}err(`${e.c}::${e.n}을(를) 모르겠어요`,e.line);}
+    case',':{const a=gen(e.a,false),b=gen(e.b,used);return{s:`(${a.s},${b.s})`,t:b.t};}
+    case'=':{const L=lv(e.l,1);
+      if(!e.op){if(L.t.k==='a')err('배열은 통째로 넣을 수 없어요. 칸마다 넣거나 strcpy·memcpy를 써요',e.line);if(e.r.o==='{}'){const v=ini(e.r,L.t);return L.t.k==='st'?{s:`__cp(${L.s},${v})`,t:L.t,lv:1}:{s:store(L,v),t:L.t};}const R=gen(e.r);if(L.t.k==='st'){if(R.t.k!=='st')err(`${tnm(R.t)}을(를) ${L.t.n}에 넣을 수 없어요`,e.line);return{s:`${L.pre?'('+L.pre:''}__cp(${L.s},${R.s})${L.pre?')':''}`,t:L.t,lv:1};}
+        if(L.set&&used){const q=tmp();return{s:`(${L.pre||''}${q}=${conv(R,L.t)},${L.set(q)},${q})`,t:L.t};}return{s:store(L,conv(R,L.t)),t:L.t};}
+      const R=gen(e.r);const v=L.t.k==='s'?{s:`${L.s}+${str(R)}`,t:CT.s}:opx(e.op,{s:L.s,t:L.t},R);if(L.t.k==='s'&&e.op!=='+')err(`String에는 '${e.op}='를 쓸 수 없어요`,e.line);
+      if(/await /.test(R.s)&&!L.set){const q=tmp();const v2=L.t.k==='s'?{s:`${L.s}+${q}`,t:CT.s}:opx(e.op,{s:L.s,t:L.t},{s:q,t:R.t});return{s:`(${L.pre||''}${q}=${L.t.k==='s'?str(R):R.s},${L.s}=${conv(v2,L.t)})`,t:L.t};}
+      return{s:store(L,conv(v,L.t)),t:L.t};}
+    case'?':{const c=gen(e.c),a=gen(e.a),b=gen(e.b);let t,x=a.s,y=b.s;if(a.t.k==='s'||b.t.k==='s'){t=CT.s;x=str(a);y=str(b);}else if(num(a.t)&&num(b.t)){t=a.t.k===b.t.k&&a.t.ch&&b.t.ch?CT.ch:a.t.k==='b'&&b.t.k==='b'?CT.b:arith(a.t,b.t);x=t.k==='b'?a.s:conv(a,t);y=t.k==='b'?b.s:conv(b,t);}else{t=a.t.k==='a'?CT.p(a.t.el):a.v===0?b.t:a.t;if(t.k==='p'){x=conv(a,t);y=conv(b,t);}}return{s:`((${c.s})?${x}:${y})`,t};}
+    case'bin':return opx(e.op,gen(e.a),gen(e.b));
+    case'un':{if(e.op==='&'){let q=e.a;while(q.o==='par')q=q.a;if(q.o==='id'){const r=ident(q);if(r.t.k==='fn')return r;if(r.t.k==='a')return{s:r.t.el.ch?r.s:`{a:${r.s},i:0}`,t:CT.p(r.t.el)};if(r.t.k==='st'||r.t.k==='o')return{s:`{a:[${r.s}],i:0}`,t:CT.p(r.t)};}const r=refOf(e.a,'p'),t=gen(e.a).t;if(r==null)err('&는 변수 앞에만 붙여요',e.line);return{s:(t.k==='st'||t.k==='o')&&q.o!=='idx'?`{a:[${r}],i:0}`:r,t:CT.p(t)};}
+      if(e.op==='*'){const L=lv(e);return{s:L.pre?`(${L.pre}${L.s})`:L.s,t:L.t,lv:1};}
+      const A=gen(e.a);if(e.op==='!')return{s:`(!(${A.s}))`,t:CT.b};if(!num(A.t))err(`${tnm(A.t)} 앞에는 '${e.op}'를 쓸 수 없어요`,e.line);if(A.t.k==='f'){if(e.op==='~')err("실수에는 '~'를 쓸 수 없어요",e.line);return{s:e.op==='-'?`(-${A.s})`:A.s,t:A.t};}
+      const t=prom(A.t),x=raw(A);if(e.op==='+')return{s:x,t,v:A.v};if(e.op==='-'){if(A.v>0&&!t.u)return{s:`(-${A.v})`,t,v:-A.v};return{s:wrap(`(-${x})`,t),t};}return{s:t.sz===8?`(-1-${x})`:t.u?wrap(`(~${x})`,t):`(~${x})`,t};}
+    case'inc':return inc(e,used);
+    case'cast':{const A=gen(e.a);if(e.t.k==='v')return{s:A.s,t:CT.v};if(e.t.k==='p'&&A.t.k==='p'||e.t.k==='p'&&A.t.k==='a')return{s:conv(A,CT.p(A.t.el)),t:CT.p(isC(A.t)?A.t.el:e.t.el.k==='i'&&A.t.el.k==='i'?A.t.el:e.t.el)};return{s:conv(A,e.t),t:e.t,v:A.v!=null&&e.t.k==='i'&&A.v>=lim(e.t)[0]&&A.v<=lim(e.t)[1]?A.v:undefined};}
+    case'ctor':{if(e.t.k==='s'){if(!e.args.length)return{s:"''",t:CT.s};const g=e.args.map(x=>gen(x));if(g.length===1)return{s:str(g[0]),t:CT.s};return{s:`__S(${pr(g[0])},${api(g[1])})`,t:CT.s};}
+      if(e.t.k==='st')return{s:e.br?ini(e.args[0],e.t):mk(e.t,e.args),t:e.t};if(e.t.k==='o')return{s:mk(e.t,e.br?e.args[0].L.map(x=>x.e):e.args),t:e.t};if(!e.args.length)return{s:zero(e.t),t:e.t,v:0};if(e.args[0].o==='{}')return{s:ini(e.args[0],e.t),t:e.t};return{s:conv(gen(e.args[0]),e.t),t:e.t};}
+    case'szt':return szv(e.t);case'sze':{if((e.a.o==='str')||(e.a.o==='par'&&e.a.a.o==='str')){const v=(e.a.a||e.a).v.length+1;return{s:String(v),t:CT.i(IS,1),v};}return szv(gen(e.a).t);}
+    case'idx':{const A=gen(e.a);if(A.t.k==='s')return{s:`(${A.s}.charCodeAt(${api(gen(e.i))})||0)`,t:CT.ch};if(A.lit)return{s:`__ci(${A.s},${api(gen(e.i))})`,t:CT.ch};const L=lv(e);return{s:L.pre?`(${L.pre}${L.s})`:L.s,t:L.t,lv:1};}
+    case'mem':{const A=gen(e.a);if(A.t.k==='p')err(`포인터의 칸은 .이 아니라 ->로 써요 (->${e.n})`,e.line);if(A.t.k==='o')return{s:`${A.s}.${e.n}`,t:INT};if(A.t.k!=='st')err(`${tnm(A.t)}에는 '.${e.n}'이(가) 없어요`,e.line);const m=member(A.t,e.n);if(!m)err(`${A.t.n}에 '${e.n}'이(가) 없어요`,e.line);if(m.e)return m.e;if(m.m)return{s:`${A.s}.${mjs(m.c,m.m[0])}.bind(${A.s})`,t:{k:'fn',ret:m.m[0].ret,ps:m.m[0].ps}};return{s:m.f.st?`${m.c.n}.${jn(e.n)}`:`${A.s}.${jn(e.n)}`,t:m.f.t,lv:1};}
+    case'call':return call(e);
+    case'new':return{s:`{a:[${e.t.k==='st'||e.t.k==='o'?mk(e.t,e.args):e.args.length?conv(gen(e.args[0]),e.t):zero(e.t)}],i:0}`,t:CT.p(e.t)};
+    case'newa':{const t={k:'a',el:e.t,d:e.d};return{s:conv({s:zero(t),t},CT.p(e.t)),t:CT.p(e.t)};}
+    case'del':gen(e.a);return{s:'0',t:CT.v};
+    case'lam':{const o=out.splice(0),m=map.splice(0),r0=fret,tp=tmps;tmps=[];const lv0=enter();const ret=e.ret||{k:'auto'};fret=ret;const ps=sig(e.ps);body(e.body);lv0();const s=`(async(${ps})=>{${tmps.length?'let '+tmps.join(',')+';':''}${out.join(' ')}})`;out.length=0;map.length=0;out.push(...o);map.push(...m);fret=r0;tmps=tp;return{s,t:{k:'fn',ret:e.ret||ret.r||CT.v,ps:e.ps}};}
+    case'{}':err('여기에는 { }를 쓸 수 없어요',e.line);}
+    err('아직 옮기지 못하는 식이에요',e.line);};
+  const sig=ps=>ps.map((q,i)=>{const n=q.n||'__a'+i;const v=def(n,q.t,{ref:q.ref,cst:q.cst&&q.t.k!=='p'});return v.js+(q.def?`=${q.ref&&q.t.k!=='st'?`{a:[${conv(gen(q.def),q.t)}],i:0}`:conv(gen(q.def),q.t)}`:'');}).join(', ');
+  const body=b=>{for(const s of b.L)stmt(s);};
+  const cond=e=>{const g=gen(e);if(g.t.k==='s')err('String은 참·거짓으로 쓸 수 없어요. s.length() > 0 처럼 써요',e.line||line);if(g.t.k==='v')err('값을 돌려주지 않는 함수(void)를 조건으로 썼어요',e.line||line);return g.s;};
+  const decl=(s,g)=>{for(const d of s.D){if(d.line)line=d.line;let t=d.t,v;if(t.k==='v')err(`변수 '${d.n}'의 종류가 void예요`,line);const cst=(s.q.const||s.q.constexpr)&&t.k!=='p'&&!(t.k==='a'&&t.el.k==='p')&&t.k!=='o';
+      if(d.ref){const q=d.init?gen(d.init):err(`참조 '${d.n}'에는 처음 값(변수)이 있어야 해요`,line);if(t.k==='auto')t=q.t;v=arg({t,ref:1,cst:s.q.const},d.init);const x=def(d.n,t,{ref:1});push(`let ${x.js}=${v};`,line);continue;}
+      if(t.k==='auto'){if(!d.init)err('auto에는 처음 값이 있어야 해요',line);const q=gen(d.init);t=q.t.k==='a'?CT.p(q.t.el):q.t;v=conv(q,t);}
+      else if(d.init)v=ini(d.init,t);else if(d.args)v=t.k==='st'||t.k==='o'?mk(t,d.args):d.args.length===1?conv(gen(d.args[0]),t):err(`변수 '${d.n}'의 처음 값이 이상해요`,line);else{if(cst&&t.k!=='st')err(`상수(const) '${d.n}'에 값이 없어요`,line);v=s.q.extern?null:zero(t);}
+      if(s.q.extern&&!d.init)continue;
+      if(s.q.static&&!g){const js=`__s${++un_}$${d.n}`,o=scope[d.n]={js,t,cst};hoist.push(`let ${js};`);push(`if(${js}===undefined)${js}=${v};`,line);continue;}
+      const c0=d.init&&cst&&t.k==='i'&&d.init.o!=='{}'?gen(d.init):null,x=def(d.n,t,{cst,g});if(c0&&c0.v!=null&&c0.v>=lim(t)[0]&&c0.v<=lim(t)[1])x.v=c0.v;
+      push(`let ${x.js}=${v};`,line);}};
+  const stmt=s=>{line=s.line||line;switch(s.o){
+    case'nop':return;case'cinit':cinit(s);return;case'block':{push('{');const x=enter();body(s);x();push('}');return;}
+    case'many':s.L.forEach(stmt);return;
+    case'ex':{const g=gen(s.e,false);let q=s.e;while(q.o==='par')q=q.a;push(g.s.startsWith('{')||/^function/.test(g.s)?`(${g.s});`:g.s+';');return;}
+    case'decl':decl(s);return;case'enum':enumS(s);return;case'class':classS(s);return;
+    case'if':push(`if(${cond(s.c)}){`);sub(s.a);if(s.b){push('}else{');sub(s.b);}push('}');return;
+    case'while':push(`while(${cond(s.c)}){await __y();`);sub(s.b);push('}');return;
+    case'do':push('do{await __y();');sub(s.b);push(`}while(${cond(s.c)});`,s.c.line);return;
+    case'for':{push('{');const x=enter();if(s.i){if(s.i.o==='decl')decl(s.i);else push(gen(s.i.e,false).s+';');}push(`for(;${s.c?cond(s.c):''};${s.u?gen(s.u,false).s:''}){await __y();`,s.line);sub(s.b);push('}');x();push('}');return;}
+    case'fore':{const r=gen(s.r),el=r.t.k==='a'?r.t.el:r.t.k==='s'?CT.ch:err('이 for(값 : 묶음)은 배열에만 써요',s.line);const x=enter();const t=s.d.t.k==='auto'?el:s.d.t,rf=s.d.ref&&el.k!=='st'&&el.k!=='o',i='__i'+(++un_),v=def(s.d.n,t,{ref:s.d.ref});push(`for(let ${i}=0;${i}<${r.s}.length;${i}++){await __y();let ${v.js}=${rf?`{a:${r.s},i:${i}}`:r.t.k==='s'?`${r.s}.charCodeAt(${i})`:conv({s:`${r.s}[${i}]`,t:el,lv:!s.d.ref},s.d.ref?{k:'auto'}:t)};`);sub(s.b);push('}');x();return;}
+    case'switch':{const c=gen(s.c);if(c.t.k==='s'||isC(c.t)||c.t.k==='f')err('switch에는 정수나 글자 하나만 쓸 수 있어요. 글자열은 if로 비교해요',s.line);push(`switch(${raw(c)}){`);const x=enter();for(const q of s.L){if(q.o==='case'){line=q.line;if(!q.e)push('default:');else if(q.e2){const a=gen(q.e).v,b=gen(q.e2).v;if(a==null||b==null||b-a>300)err('case 범위는 상수로 적어요',q.line);let k='';for(let v=a;v<=b;v++)k+=`case ${v}:`;push(k);}else push(`case ${raw(gen(q.e))}:`);}else stmt(q);}x();push('}');return;}
+    case'ret':if(!s.e){push('return;');return;}{if(fret&&fret.k==='v'){if(s.e.o!=='{}'&&gen(s.e).t.k==='v'){push(`${gen(s.e).s};return;`);return;}err('void 함수는 값을 돌려줄 수 없어요',s.line);}if(fret&&fret.k==='auto'&&!fret.r)fret.r=gen(s.e).t;push(`return ${s.e.o==='{}'?ini(s.e,fret):conv(gen(s.e),fret)};`);}return;
+    case'brk':push('break;');return;case'cont':push('continue;');return;}
+    err('아직 옮기지 못하는 문장이에요',s.line);};
+  const sub=s=>{const x=enter();if(s.o==='block')body(s);else stmt(s);x();};
+  const enumS=(s,into)=>{let prev=null,k=-1;for(const [n,e] of s.L){let v;if(e){const g=gen(e);if(g.v==null)err(`enum ${n}의 값은 상수여야 해요`,s.line);k=g.v;}else k++;const o={js:String(k),t:s.t,v:k,cst:1};if(into)into[n]={s:String(k),t:s.t,v:k};else if(s.cls)scope[s.cls+'::'+n]=o;else{if(Object.prototype.hasOwnProperty.call(scope,n))err(`'${n}'을(를) 두 번 만들었어요`,s.line);scope[n]=o;}}};
+  const fnBody=(f,head)=>{line=f.line;const o=out.length,x=enter(),t0=tmps,r0=fret;tmps=[];fret=f.ret;const ps=sig(f.ps),h=out.length;const b0=out.length;body(f.body);x();const L=out.splice(b0),M=map.splice(b0);push(`${head(ps)}{${tmps.length?'let '+tmps.join(',')+';':''}`,f.line);L.forEach((q,i)=>push(q,M[i]));push('}');tmps=t0;fret=r0;};
+  const classS=s=>{const t=s.t,c0=cls;t.E={};for(const q of t.S)for(const r of q.o==='many'?q.L:[q])if(r.o==='enum')enumS(r,t.E);else if(r.o==='class')classS(r);line=s.line;push(`class ${t.n}${t.sup?' extends '+t.sup.n:''}{`);cls=t;
+    {const t0=tmps;tmps=[];const F=[];for(const f of t.F){if(f.st)continue;line=f.line;F.push(`this.${jn(f.n)}=${f.init?ini(f.init,f.t):f.args?mk(f.t,f.args):zero(f.t)};`);}push(`async $i(){${tmps.length?'let '+tmps.join(',')+';':''}${t.sup?'await super.$i();':''}${F.join('')}}`,s.line);tmps=t0;}
+    t.C.forEach((c,i)=>{if(!c.body)err(`${t.n}의 생성자 내용이 없어요`,c.line);fnBody({ps:c.ps,ret:CT.v,body:{L:[{o:'cinit',I:c.I,line:c.line},...c.body.L]},line:c.line},ps=>`async $c${i}(${ps})`);});
+    for(const m of t.M){if(!m.body)continue;fnBody(m,ps=>`${m.st?'static ':''}async ${mjs(t,m)}(${ps})`);}
+    push('}');for(const f of t.F)if(f.st){line=f.line;push(`${t.n}.${jn(f.n)}=${f.init?ini(f.init,f.t):zero(f.t)};`);}cls=c0;};
+  const cinit=s=>{const t=cls;let supDone=false;const L=[];for(const [f,a,l] of s.I){line=l;const m=t.F.find(x=>x.n===f);if(m)L.push(`this.${jn(f)}=${m.t.k==='st'||m.t.k==='o'?mk(m.t,a):a.length?conv(gen(a[0]),m.t):zero(m.t)};`);else if(t.sup&&t.sup.n===f){const c=t.sup.C.length?pick(t.sup.C,a,f):null;if(c)L.unshift(`await super.$c${t.sup.C.indexOf(c)}(${callArgs(c.ps,a)});`);supDone=true;}else err(`${t.n}에 '${f}'이(가) 없어요`,l);}
+      if(t.sup&&t.sup.C.length&&!supDone){const c=pick(t.sup.C,[],t.sup.n);L.unshift(`await super.$c${t.sup.C.indexOf(c)}();`);}if(L.length)push(L.join(''),s.line);};
+  // 함수 이름표 먼저(아두이노는 선언 순서를 따지지 않는다)
+  const fns=[];for(const s of top){if(s.o!=='func'&&s.o!=='proto')continue;line=s.line;let v=Object.prototype.hasOwnProperty.call(scope,s.n)?scope[s.n]:null;if(!v)v=scope[s.n]={js:jn(s.n),t:{k:'fn'},fn:1,L:[],g:1};const same=v.L.find(f=>f.ps.length===s.ps.length&&f.ps.every((q,i)=>JSON.stringify([q.t.k,q.t.sz,q.t.u,q.t.ch,q.t.n])===JSON.stringify([s.ps[i].t.k,s.ps[i].t.sz,s.ps[i].t.u,s.ps[i].t.ch,s.ps[i].t.n])));
+    if(same){if(s.o==='func'){if(same.body)err(`함수 ${s.n}()을 두 번 만들었어요`,s.line);same.ps.forEach((q,i)=>{if(q.def&&!s.ps[i].def)s.ps[i].def=q.def;});Object.assign(same,{body:s.body,ps:s.ps,line:s.line});}}else v.L.push(s.o==='func'?s:Object.assign({},s));}
+  return{setTypes:f=>{typesOf=f;},run(){tmps=[];
+    for(const s of top){if(s.o==='func'||s.o==='proto')continue;if(s.o==='decl')decl(s,1);else stmt(s);}
+    for(const n of Object.keys(scope)){const v=scope[n];if(!v||!v.fn)continue;v.L.forEach((f,i)=>{if(!f.body)err(`함수 ${n}()의 내용이 없어요(선언만 있음)`,f.line);fnBody(f,ps=>`async function ${v.js}${v.L.length>1?'$'+i:''}(${ps})`);});}
+    const pre=(tmps.length?'let '+tmps.join(',')+';':'')+hoist.join('');return{js:out.join('\n'),map,pre,funcs:Object.keys(scope).filter(n=>scope[n]&&scope[n].fn)};}};}
+function ardCompile(src,o){const int4=!!(o&&o.int4),libs=[],err=(m,l)=>{throw{ard:m,line:l};};
+  const T=ardPre(ardTok(String(src||'').replace(/\r\n?/g,'\n'),err),err,libs,!int4),A=ardParse(T,err,int4),G=ardGen(A,err,int4,new Set(ARD_API));G.setTypes(n=>A.types.get(n));return Object.assign(G.run(),{libs});}
 // 짝 맞지 않는 괄호 찾기(문법 오류를 몇 번째 줄인지 알려 주려고)
 function ardBraces(src){const s=String(src||'').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,m=>m.replace(/[^\n]/g,' '));const st=[];let line=1;
   for(const ch of s){if(ch==='\n')line++;else if('({['.includes(ch))st.push([ch,line]);else if(')}]'.includes(ch)){const o=st.pop();if(!o||'({['.indexOf(o[0])!==')}]'.indexOf(ch))return{line,msg:`'${ch}' 괄호의 짝이 맞지 않아요`};}}
   if(st.length){const o=st[st.length-1];return{line:o[1],msg:`'${o[0]}' 괄호가 닫히지 않았어요`};}return null;}
 const ARD_HEAD=2;   // new Function이 붙이는 머리 줄 + 우리가 붙이는 줄
-function ardBuild(src,apiNames){const b=ardBraces(src);if(b)return{err:b.msg,line:b.line};
-  const r=ardCompile(src);
-  const body=`const {${apiNames.join(',')}}=__api;return (async function(){${r.fmac.join(' ')} ${r.hoist.join(' ')}\n${r.js}\nreturn {setup:typeof setup==='function'?setup:null,loop:typeof loop==='function'?loop:null};})();`;
-  try{return{fn:new Function('__api',body),libs:r.libs,info:r};}catch(e){return{err:'문법 오류: '+e.message,js:r.js};}}
+const ardInt4=c=>!/8비트/.test(ardSpec(c).chip);   // 32비트 보드는 int가 4바이트, 8비트 보드(R3형·MEGA·Nano형)는 2바이트
+function ardBuild(src,apiNames,int4){const b=ardBraces(src);if(b)return{err:b.msg,line:b.line};
+  let r;try{r=ardCompile(src,{int4});}catch(e){if(e&&e.ard)return{err:e.ard,line:e.line};return{err:'코드를 옮기지 못했어요: '+(e&&e.message||e)};}
+  const body=`const {${apiNames.join(',')}}=__api;return (async function(){${r.pre}\n${r.js}\nreturn {setup:typeof setup==='function'?setup:null,loop:typeof loop==='function'?loop:null};})();`;
+  try{return{fn:new Function('__api',body),libs:r.libs,map:r.map,info:r};}catch(e){return{err:'코드를 옮기지 못했어요: '+e.message,js:r.js};}}
 /* ═════════════ 아두이노 실행기: 보드마다 옮긴 코드를 돌리고, 핀 출력은 회로 계산(settle)에 넣는다 ═════════════
    시간은 시뮬레이션 시계(simNow)를 따른다 → 슬로우 모션이면 delay()도 느려지고, 일시 정지하면 멈춘다. */
 const ARD_STOP={stop:1};
-const ARD_API=['pinMode','digitalWrite','digitalRead','analogWrite','analogRead','analogReadResolution','analogWriteResolution','analogReference','millis','micros','delay','delayMicroseconds',
-  'tone','noTone','pulseIn','pulseInLong','shiftOut','shiftIn','map','constrain','min','max','abs','sq','sqrt','pow','sin','cos','tan','atan','atan2','exp','log','floor','ceil','round','fabs','random','randomSeed',
+/* 옮긴 코드가 쓰는 도우미. 포인터 = {a:배열(또는 변수를 읽고 쓰는 것), i:자리}, char*는 글자열·글자 배열·포인터 모두 */
+const ardN=c=>c>255?c:c<<24>>24;
+const ARDH={
+  __cs(x){if(x==null)return'';if(typeof x==='string')return x;if(!Array.isArray(x)&&x.a!==undefined){if(typeof x.a==='string')return x.a.slice(x.i);let s='';for(let i=x.i;x.a[i];i++)s+=String.fromCharCode(ardB(x.a[i]));return s;}let s='';for(let i=0;x[i];i++)s+=String.fromCharCode(ardB(x[i]));return s;},
+  __ci(p,i){if(p==null)throw new Error('빈 포인터(NULL)를 읽었어요');if(typeof p==='string')return p.charCodeAt(i)||0;if(Array.isArray(p))return p[i]||0;return typeof p.a==='string'?p.a.charCodeAt(p.i+i)||0:p.a[p.i+i]||0;},
+  __cw(p,i,v){if(p==null)throw new Error('빈 포인터(NULL)에 썼어요');if(typeof p==='string'||typeof p.a==='string')throw new Error('큰따옴표로 쓴 글자는 바꿀 수 없어요. char 배열을 써요');if(Array.isArray(p))p[i]=v;else p.a[p.i+i]=v;return v;},
+  __pp(p,n){if(p==null)throw new Error('빈 포인터(NULL)를 옮길 수 없어요');return typeof p==='string'||Array.isArray(p)?{a:p,i:n}:{a:p.a,i:p.i+n};},
+  __pd(x,y){const i=q=>typeof q==='string'||Array.isArray(q)?0:q.i;return i(x)-i(y);},
+  __pe(x,y){if(x===y)return true;if(x==null||y==null)return(x==null)&&(y==null);const a=q=>typeof q==='string'||Array.isArray(q)?[q,0]:[q.a,q.i],[m,i]=a(x),[n,j]=a(y);return i===j&&(m===n||Array.isArray(m)&&Array.isArray(n)&&typeof m[i]==='object'&&m[i]===n[j]);},
+  __dr:p=>p.a[p.i],
+  __rf(g,s){return{a:{get 0(){return g();},set 0(v){s(v);}},i:0};},
+  __cl(o){if(o==null||typeof o!=='object')return o;if(Array.isArray(o))return o.map(ARDH.__cl);if(!o.$i)return o;const r=Object.create(Object.getPrototypeOf(o));for(const k of Object.keys(o))r[k]=ARDH.__cl(o[k]);return r;},
+  __cp(d,s){const c=ARDH.__cl(s);for(const k of Object.keys(c))d[k]=c[k];return d;},
+  async __mk(C,i,a){const o=new C();await o.$i();if(i>=0)await o['$c'+i](...a);return o;},
+  async __ar(d,z){const n=+d[0]||0,r=[];if(n>2e5)throw new Error('배열이 너무 커요');for(let i=0;i<n;i++)r.push(d.length>1?await ARDH.__ar(d.slice(1),z):await z());return r;},
+  async __af(a,n,z){while(a.length<n)a.push(await z());return a;},
+  __ca(s,n){const r=[];for(let i=0;i<n;i++)r.push(i<s.length?ardN(s.charCodeAt(i)):0);return r;},
+  __sc:(s,i,v)=>i>=0&&i<s.length?s.slice(0,i)+String.fromCharCode(v&255)+s.slice(i+1):s,
+  // 글자 배열에 쓰기: n칸까지(끝 0 포함), 배열보다 길면 실제 보드에서는 옆 메모리를 덮어쓰므로 알려 준다
+  __sn(p,n,s,pad){if(p==null)throw new Error('빈 포인터(NULL)에 글자를 썼어요');s=String(s);const A=Array.isArray(p)?p:p.a,o=Array.isArray(p)?0:p.i;if(!Array.isArray(A))throw new Error('글자를 담을 char 배열이 필요해요');const t=s.slice(0,Math.max(0,n-1));if(t.length+(pad!=null?0:1)>A.length-o)throw new Error(`글자 배열이 모자라요: ${A.length-o}칸인데 "${t}"와 끝 표시까지 ${t.length+1}칸이 필요해요`);
+    for(let i=0;i<t.length;i++)A[o+i]=ardN(t.charCodeAt(i));if(pad==null){if(n>0)A[o+t.length]=0;}else for(let i=t.length;i<pad;i++)A[o+i]=0;return s.length;},
+  __sf(p,s){const t=ARDH.__cs(p),i=t.indexOf(s);return i<0?null:ARDH.__pp(p,i);},
+  __bs(p,n){let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(ardB(ARDH.__ci(p,i)));return s;},
+  async __rb(S,ch,p,n){const s=ch==null?null:await S.readStringUntil(ch);let k=0;if(s!=null)for(;k<n&&k<s.length;k++)ARDH.__cw(p,k,s.charCodeAt(k));else{const t=await S.readString();for(;k<n&&k<t.length;k++)ARDH.__cw(p,k,t.charCodeAt(k));}return k;},
+  __ms(p,v,n,z){const A=Array.isArray(p)?p:p.a,o=Array.isArray(p)?0:p.i;for(let i=0;i<n/z&&o+i<A.length;i++)A[o+i]=v&&z>1?v*(z===2?257:16843009)|0:v;},
+  __mc(p,q,n,z){for(let i=0;i<n/z;i++)(Array.isArray(p)?p:p.a)[(Array.isArray(p)?0:p.i)+i]=ARDH.__cl(typeof q==='string'?q.charCodeAt(i)||0:Array.isArray(q)?q[i]:q.a[q.i+i]);},
+  __strlen:s=>s.length,__strcmp:(a,b)=>a<b?-1:a>b?1:0,__strncmp:(a,b,n)=>ARDH.__strcmp(a.slice(0,n),b.slice(0,n)),__strcasecmp:(a,b)=>ARDH.__strcmp(a.toLowerCase(),b.toLowerCase()),__atoi:(s,_,b)=>parseInt(s,b||10)||0,__atof:s=>parseFloat(s)||0,
+  __fm:(...a)=>ardPf(a,false)};
+// printf 모양 글자 만들기. 8비트 보드의 sprintf는 %f를 못 찍어 '?'가 나온다(avr=true)
+function ardPf(a,avr){let k=1;return String(a[0]).replace(/%([-+ 0#]*)(\*|\d+)?(?:\.(\*|\d+))?(?:hh|h|ll|l|z)?([diuxXocsfFeEgGpb%])/g,(m,fl,w,p,c)=>{if(c==='%')return'%';if(w==='*')w=a[k++];if(p==='*')p=a[k++];const v=a[k++],n=+(v&&v.__fl!=null?v.__fl:v);let s;
+  if(c==='d'||c==='i')s=String(Math.trunc(n)||0);else if(c==='u')s=String(n<0?n>>>0:Math.trunc(n)||0);else if(c==='x'||c==='X'){s=(n>>>0).toString(16);if(c==='X')s=s.toUpperCase();}else if(c==='o')s=(n>>>0).toString(8);else if(c==='b')s=(n>>>0).toString(2);else if(c==='c')s=typeof v==='string'?v[0]||'':String.fromCharCode(n&255);else if(c==='s'){s=ARDH.__cs(v);if(p!=null)s=s.slice(0,p);}else if(c==='p')s='0x'+(n>>>0).toString(16);
+  else s=avr?'?':/e/i.test(c)?n.toExponential(p==null?6:+p):n.toFixed(p==null?6:+p);
+  if(p!=null&&/[diuxX]/.test(c))s=s[0]==='-'?'-'+s.slice(1).padStart(+p,'0'):s.padStart(+p,'0');if(fl.includes('+')&&/[dif]/.test(c)&&n>=0)s='+'+s;w=+w||0;return s.length>=w?s:fl.includes('-')?s.padEnd(w):fl.includes('0')&&c!=='s'?(/^[-+]/.test(s)?s[0]+s.slice(1).padStart(w-1,'0'):s.padStart(w,'0')):s.padStart(w);});}
+const ARD_API=['asin','acos','log10','fmod','fmin','fmax','abs','pinMode','digitalWrite','digitalRead','analogWrite','analogRead','analogReadResolution','analogWriteResolution','analogReference','millis','micros','delay','delayMicroseconds',
+  'tone','noTone','pulseIn','pulseInLong','shiftOut','shiftIn','map','constrain','min','max','sq','sqrt','pow','sin','cos','tan','atan','atan2','exp','log','floor','ceil','round','fabs','random','randomSeed',
   'bit','bitRead','lowByte','highByte','isDigit','isAlpha','isAlphaNumeric','isSpace','isUpperCase','isLowerCase','isPunct','isHexadecimalDigit','toupper','tolower','attachInterrupt','detachInterrupt','digitalPinToInterrupt','interrupts','noInterrupts','yield',
   'Serial','Serial1','WiFi','WiFiClient','WiFiSSLClient','WiFiServer','IPAddress','Servo','LiquidCrystal','LiquidCrystal_I2C','Wire','EEPROM','dtostrf',
-  '__i','__S','__C','__Fl','__sz','__arr','__y','__bitSet','__bitClear','__bitWrite',
+  '__S','__C','__Fl','__y','__bitSet','__bitClear','__bitWrite','__bitToggle',...Object.keys(ARDH),
   'HIGH','LOW','INPUT','OUTPUT','INPUT_PULLUP','INPUT_PULLDOWN','LED_BUILTIN','HEX','DEC','BIN','OCT','PI','TWO_PI','HALF_PI','DEG_TO_RAD','RAD_TO_DEG','EULER','CHANGE','RISING','FALLING','LSBFIRST','MSBFIRST','DEFAULT','EXTERNAL','INTERNAL',
   'WL_CONNECTED','WL_IDLE_STATUS','WL_CONNECT_FAILED','WL_NO_SHIELD','WL_NO_MODULE','WL_DISCONNECTED','WL_CONNECTION_LOST','WL_NO_SSID_AVAIL',
   ...Array.from({length:16},(_,i)=>'A'+i)];
@@ -13590,16 +13901,16 @@ for(const [k,f] of Object.entries({toInt(){const m=/^\s*[+-]?\d+/.exec(this);ret
 const ardCh=v=>({__ch:typeof v==='number'?v:String(v).charCodeAt(0)||0});
 const ardFl=v=>({__fl:+v});
 // print(x, 형식): 글자·실수(소수 2자리)·HEX·BIN …
-function ardFmt(x,f){if(x&&x.__ch!=null)return String.fromCharCode(x.__ch);
+const ardB=v=>v>255?v:v&255;   // char 값 → 글자 번호(한글처럼 큰 번호는 그대로)
+function ardFmt(x,f){if(x&&x.__ch!=null)return String.fromCharCode(ardB(x.__ch));
   const fl=x&&x.__fl!=null;if(fl)x=x.__fl;
   if(typeof x==='boolean')x=x?1:0;
   if(typeof x==='number'){if(!Number.isFinite(x))return Number.isNaN(x)?'nan':'inf';
     if(!fl&&Number.isInteger(x)){if(f===16)return(x>>>0).toString(16).toUpperCase();if(f===2)return(x>>>0).toString(2);if(f===8)return(x>>>0).toString(8);return String(x);}
     return x.toFixed(f==null||f>7||f===16?2:f);}
   if(x==null)return'';return String(x);}
-function ardS(x,f){if(x&&x.__ch!=null)return String.fromCharCode(x.__ch);if(x&&x.__fl!=null)return ardFmt(x,f);
+function ardS(x,f){if(x&&x.__ch!=null)return String.fromCharCode(ardB(x.__ch));if(x&&x.__fl!=null)return ardFmt(x,f);
   if(typeof x==='number'&&f!=null&&!Number.isInteger(x))return x.toFixed(f);if(typeof x==='number'&&!Number.isInteger(x))return x.toFixed(2);return ardFmt(x,f);}
-const ardArr=(dims,z)=>{const mk=k=>Array.from({length:+dims[k]||0},()=>k+1<dims.length?mk(k+1):z);return mk(0);};
 const ardI=x=>{if(x&&x.__ch!=null)return x.__ch;if(x&&x.__fl!=null)x=x.__fl;if(typeof x==='string')x=x.length===1?x.charCodeAt(0):parseFloat(x);const v=Math.trunc(+x);return Number.isFinite(v)?v:0;};
 /* ── 가상 Wi-Fi와 가상 서버(이 화면 안에서만 도는 HTTP 서버) */
 const VS={ssid:'CAD-WiFi',pass:'12345678',ip:'192.168.0.10',host:'cad-server.local',vars:Object.assign({temp:'23.5',led:'off',msg:'hello'},store.get('vsVars',{})),log:[],ui:null};
@@ -13651,7 +13962,7 @@ function ardRuntime(c){const D=ardSpec(c),names=ardNames(c),mega=D.form==='mega'
   const serOut=x=>{R.ser+=x;if(R.ser.length>30000)R.ser=R.ser.slice(-20000);if(typeof ardMonUI==='function')ardMonUI(R);};
   const waitIn=async(cond)=>{const end=t()+R.sto;while(!cond()&&t()<end){chk();await sleep(15);}};
   const Ser={begin(){R.serOn=true;},end(){},print(x,f){serOut(ardFmt(x,f));return 1;},println(x,f){serOut((x===undefined?'':ardFmt(x,f))+'\r\n');return 1;},
-    write(x){serOut(typeof x==='string'?x:x&&x.__ch!=null?String.fromCharCode(x.__ch):String.fromCharCode(+x&255));return 1;},printf(fm,...a){serOut(String(fm).replace(/%[-0-9.]*[dfsxXuclic]/g,m=>{const v=a.shift();return/x/i.test(m)?(v>>>0).toString(16):/f/.test(m)?(+v).toFixed(+(m.match(/\.(\d)/)||[0,2])[1]):ardFmt(v);}));},
+    write(x){serOut(typeof x==='string'?x:x&&x.__ch!=null?String.fromCharCode(x.__ch):String.fromCharCode(+x&255));return 1;},printf(...a){const o=ardPf(a,false);serOut(o);return o.length;},
     available(){return R.inb.length;},availableForWrite(){return 63;},read(){if(!R.inb.length)return -1;const v=R.inb.charCodeAt(0);R.inb=R.inb.slice(1);return v;},peek(){return R.inb.length?R.inb.charCodeAt(0):-1;},flush(){},setTimeout(ms){R.sto=+ms;},
     async readString(){await waitIn(()=>R.inb.length);let last=-1;while(R.inb.length!==last){last=R.inb.length;await sleep(30);}const s=R.inb;R.inb='';return s;},
     async readStringUntil(ch){const c_=typeof ch==='string'?ch:String.fromCharCode(ardI(ch));await waitIn(()=>R.inb.includes(c_));const i=R.inb.indexOf(c_);let s;if(i<0){s=R.inb;R.inb='';}else{s=R.inb.slice(0,i);R.inb=R.inb.slice(i+1);}return s;},
@@ -13686,7 +13997,7 @@ function ardRuntime(c){const D=ardSpec(c),names=ardNames(c),mega=D.form==='mega'
     writeMicroseconds(us){this.write((Math.max(1000,Math.min(2000,+us))-1000)/1000*180);}read(){return Math.round(this.a??90);}attached(){return this.p!=null;}detach(){if(this.p!=null){R.out.delete(this.p);chg();}this.p=null;}}
   class LiquidCrystal{constructor(){this.rows=2;this.cols=16;this.buf=['',''];this.cx=0;this.cy=0;R.lcd=this;}begin(c_,r_){this.cols=+c_||16;this.rows=+r_||2;this.clear();}init(){this.begin(16,2);}backlight(){}noBacklight(){}
     clear(){this.buf=Array(this.rows).fill(' '.repeat(this.cols));this.cx=this.cy=0;this.ui();}home(){this.cx=this.cy=0;}setCursor(x,y_){this.cx=+x;this.cy=Math.min(this.rows-1,+y_);}
-    print(x,f){const s=ardFmt(x,f);let L_=this.buf[this.cy]||'';L_=(L_+' '.repeat(this.cols)).slice(0,this.cols);L_=(L_.slice(0,this.cx)+s+L_.slice(this.cx+s.length)).slice(0,this.cols);this.buf[this.cy]=L_;this.cx+=s.length;this.ui();return s.length;}
+    print(x,f){const s=ardFmt(x,f).replace(/\xDF/g,'°');let L_=this.buf[this.cy]||'';L_=(L_+' '.repeat(this.cols)).slice(0,this.cols);L_=(L_.slice(0,this.cx)+s+L_.slice(this.cx+s.length)).slice(0,this.cols);this.buf[this.cy]=L_;this.cx+=s.length;this.ui();return s.length;}
     write(x){return this.print(ardCh(x));}display(){}noDisplay(){}cursor(){}noCursor(){}blink(){}noBlink(){}createChar(){}scrollDisplayLeft(){}scrollDisplayRight(){}
     ui(){if(typeof ardLcdUI==='function')ardLcdUI(R);}}
   const api={
@@ -13715,7 +14026,8 @@ function ardRuntime(c){const D=ardSpec(c),names=ardNames(c),mega=D.form==='mega'
     Wire:{begin(){},beginTransmission(){},write(){},endTransmission(){return 0;},requestFrom(){return 0;},available(){return 0;},read(){return -1;},setClock(){}},
     EEPROM:{read:a=>R.eep.get(+a)??255,write(a,v){R.eep.set(+a,v&255);},update(a,v){R.eep.set(+a,v&255);},get(a,o){return R.eep.has('o'+a)?R.eep.get('o'+a):o;},put(a,v){R.eep.set('o'+a,v);},length:()=>1024,begin(){},commit(){}},
     dtostrf:(v,w,p)=>(+v).toFixed(p).padStart(w),
-    __i:ardI,__S:ardS,__C:ardCh,__Fl:ardFl,__sz:x=>Array.isArray(x)?x.length*2:typeof x==='string'?x.length+1:4,__arr:ardArr,__y:y,
+    asin:Math.asin,acos:Math.acos,log10:Math.log10,fmod:(a,b)=>a%b,fmin:Math.min,fmax:Math.max,
+    ...ARDH,__fm:(...a)=>ardPf(a,!ardInt4(c)),__S:ardS,__C:ardCh,__Fl:ardFl,__y:y,__bitToggle:(x,n)=>x^(1<<n),
     __bitSet:(x,n)=>x|(1<<n),__bitClear:(x,n)=>x&~(1<<n),__bitWrite:(x,n,b)=>b?x|(1<<n):x&~(1<<n),
     HIGH:1,LOW:0,INPUT:0,OUTPUT:1,INPUT_PULLUP:2,INPUT_PULLDOWN:3,LED_BUILTIN:D.form==='mkr'?6:13,HEX:16,DEC:10,BIN:2,OCT:8,PI:Math.PI,TWO_PI:2*Math.PI,HALF_PI:Math.PI/2,DEG_TO_RAD:Math.PI/180,RAD_TO_DEG:180/Math.PI,EULER:Math.E,
     CHANGE:1,FALLING:2,RISING:3,LSBFIRST:0,MSBFIRST:1,DEFAULT:1,EXTERNAL:0,INTERNAL:3,
@@ -13725,15 +14037,15 @@ function ardRuntime(c){const D=ardSpec(c),names=ardNames(c),mega=D.form==='mega'
   R.stop=()=>{R.on=false;for(const f of R.stopWait.splice(0))f();if(R.dirty){clearTimeout(R.dirty);R.dirty=0;}};
   return R;}
 // 실행 오류의 줄 번호(브라우저가 주는 위치에서 머리 줄을 뺀다)
-function ardErrLine(e){const m=/<anonymous>:(\d+):\d+/.exec(String(e&&e.stack||''));return m?Math.max(1,+m[1]-ARD_HEAD-1):null;}
+function ardErrLine(e,map){const m=/<anonymous>:(\d+):\d+/.exec(String(e&&e.stack||''));if(!m)return null;const k=+m[1]-ARD_HEAD-2;return map?map[Math.max(0,Math.min(map.length-1,k))]||null:null;}
 async function ardStart(c){const old=ARDRUN.get(c.id);if(old)old.stop();
   const R=ardRuntime(c);ARDRUN.set(c.id,R);
-  const b=ardBuild(c.code,ARD_API);
+  const b=ardBuild(c.code,ARD_API,ardInt4(c));
   if(b.err){R.err=b.err;R.errLine=b.line||null;R.on=false;R.done=true;ardNote(R);return R;}
   R.libs=b.libs;R.serOut('');
   (async()=>{try{const P=await b.fn(R.api);if(!P.setup&&!P.loop)throw new Error('setup()과 loop() 함수가 없어요');
       if(P.setup)await P.setup();for(;;){if(!R.on)break;if(P.loop)await P.loop();else await R.wait(50);await R.api.__y();if(R.toneEnd&&R.t()>=R.toneEnd){R.toneEnd=0;R.api.noTone(R.toneP);}}}
-    catch(e){if(e===ARD_STOP)return;R.err=(e&&e.message)||String(e);R.errLine=ardErrLine(e);R.on=false;R.done=true;R.chg();ardNote(R);}})();
+    catch(e){if(e===ARD_STOP)return;R.err=(e&&e.message)||String(e);R.errLine=ardErrLine(e,b.map);R.on=false;R.done=true;R.chg();ardNote(R);}})();
   ardNote(R);return R;}
 function ardNote(R){if(typeof ardSideUI==='function')ardSideUI();if(R.err&&typeof toast==='function')toast(`${LBL.get(R.id)||'보드'} 코드 오류${R.errLine?' ('+R.errLine+'번째 줄)':''}: ${R.err}`);}
 // 관리: 전원이 켜진 보드에 코드가 있으면 돌리고, 꺼지거나 코드가 바뀌면 멈추거나 다시 시작
@@ -14217,7 +14529,7 @@ $('ardCode').addEventListener('keydown',e=>{const ta=e.target;
   e.stopPropagation();});
 $('ardEx').onchange=()=>{const k=$('ardEx').value;$('ardEx').value='';if(!k||!ardCur())return;$('ardCode').value=ARDEX[k][1];$('ardCode').dispatchEvent(new Event('input'));toast('예제를 넣었어요 · [▶ 시뮬레이션에 올리기]를 누르세요');};
 function ardUpload(code){const c=ardCur();if(!c){toast('먼저 아두이노 호환 보드를 놓아요');return;}
-  const src=code!=null?code:$('ardCode').value;const b=ardBuild(src,ARD_API);
+  const src=code!=null?code:$('ardCode').value;const b=ardBuild(src,ARD_API,ardInt4(c));
   pushHist();c.code=src;ARDDRAFT.delete(c.id);ARDHALT.delete(c.id);
   const old=ARDRUN.get(c.id);if(old){old.stop();ARDRUN.delete(c.id);}
   commit(true);ardManage();
@@ -14252,7 +14564,7 @@ const CH={log:(()=>{const v=store.get('chatLog',[]);return Array.isArray(v)?v.sl
 const chSave=()=>store.set('chatLog',CH.log.slice(-40));
 const CH_SYS=()=>`너는 "브레드보드 CAD" 안에서 사용자와 채팅하며 전자 회로를 함께 설계하는 도우미야. 사용자의 말투에 맞춰 짧고 쉬운 말로 답해(한국어면 ~해요체).
 - 회로를 새로 만들거나 고칠 때는 아래 안내서의 형식으로 **회로 전체**를 코드 블록 하나에 넣어 줘. 앱이 그 블록을 읽어 보드에 바로 놓아. 회로를 바꿀 필요가 없는 질문(설명·계산 등)에는 회로 블록을 넣지 마.
-- 아두이노 호환 보드에 넣을 프로그램은 \`\`\`cpp 블록 하나에 스케치 전체(setup·loop)를 줘. 앱이 보드에 올려 시뮬레이션해. 지원: pinMode·digitalWrite·digitalRead·analogWrite(PWM 핀)·analogRead·millis·delay·Serial(시리얼 모니터)·Servo·LiquidCrystal(가상 화면)·attachInterrupt, Wi-Fi 보드는 WiFi.begin("CAD-WiFi","12345678")로 가상 공유기에 붙고 WiFiClient로 가상 서버 192.168.0.10:80(GET /api/get?key= · /api/set?key=&value= · /api/all)과 주고받거나 WiFiServer로 요청을 받아. 포인터·클래스 정의·템플릿 같은 어려운 C++는 쓰지 마.
+- 아두이노 호환 보드에 넣을 프로그램은 \`\`\`cpp 블록 하나에 스케치 전체(setup·loop)를 줘. 앱이 보드에 올려 시뮬레이션해. 지원: pinMode·digitalWrite·digitalRead·analogWrite(PWM 핀)·analogRead·millis·delay·Serial(시리얼 모니터)·Servo·LiquidCrystal(가상 화면)·attachInterrupt, Wi-Fi 보드는 WiFi.begin("CAD-WiFi","12345678")로 가상 공유기에 붙고 WiFiClient로 가상 서버 192.168.0.10:80(GET /api/get?key= · /api/set?key=&value= · /api/all)과 주고받거나 WiFiServer로 요청을 받아. struct·class·enum·참조·포인터·static·sprintf도 돼(int 크기와 넘침은 보드와 같음). template·연산자 겹치기·칩 레지스터(PORTB 등)·표에 없는 라이브러리는 쓰지 마.
 - 부품 값(저항 등)과 핀 번호를 회로와 코드에서 똑같이 맞춰.
 
 --- 안내서 ---

@@ -7,7 +7,7 @@ await p.evaluate(()=>{const t=document.getElementById('tut');if(t&&!t.hidden&&ty
 const out=[],T=(k,ok,m)=>out.push([k,!!ok,m||'']);const W=ms=>p.waitForTimeout(ms);
 // 0) 옮기기
 let r=await p.evaluate(()=>{const j=ardCompile('int a = 7/2;\nfloat f = 7/2.0;\nchar c = \'A\';\nvoid setup(){ Serial.print(c); int x = a; x /= 2; }\nint h(int v){ return v/3; }\nvoid loop(){ for(int i=0;i<3;i++) h(i); }').js;return j;});
-T('옮기기: 정수 자르기·char 출력·await·반복문 숨쉬기',/let a=__i\(7\/2\)/.test(r)&&/__C\(c\)/.test(r)&&/x = __i\(x\/\( 2\)\)/.test(r)&&/return __i\(v\/3\)/.test(r)&&/await h\(i\)/.test(r)&&/await __y\(\)/.test(r),r);
+T('옮기기: 정수 자르기·char 출력·await·반복문 숨쉬기(값이 맞는지는 ard-cpp.js)',/let a=3;/.test(r)&&/__C\(c\)/.test(r)&&/\(x\/2\)<<16>>16/.test(r)&&/return \(\(v\/3\)<<16>>16\)/.test(r)&&/await h\(i\)/.test(r)&&/await __y\(\)/.test(r),r);
 r=await p.evaluate(()=>!!ardBuild('int a = 7/2;\nString s = "x";\nvoid setup(){ s += \'b\'; s += String(a); }\nvoid loop(){}',ARD_API).fn);
 T('빌드 됨',r);
 // 1) UNO R3형 + D13 → 330Ω + LED 깜빡이

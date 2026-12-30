@@ -5,7 +5,7 @@
 - 수익화(사용자 답 대기): 가격·연락처 채우기 → 2단계 서버 계정(Supabase 등)·클라우드 저장
 
 ## 현황
-- main = 작업 브랜치 `ccr-957126bc-kqjtgb` = `881dd4d`(+ 이 메모 커밋). 아티팩트 slug `a3d750e4-baf8-4b3e-a79c-75bc6d26dbdb` 버전 `1798634657-e3dc` = 같은 `index.html`
+- main = 작업 브랜치 `ccr-957126bc-kqjtgb` 최신 커밋. 아티팩트 slug `a3d750e4-baf8-4b3e-a79c-75bc6d26dbdb` = 같은 `index.html`(버전은 `get_artifact`로 확인)
 - 예약 `trig_017zsSEbtxM4g1VT1fdqnErn` 켜짐: 매시 27분, 이 세션에 묶음(cron `27 * * * *`)
 ✓ VS Code 이어하기: `VSCODE.md`, `.vscode/`, 루트 `package.json`(`npm run setup`·`npm test`·`npm run serve`), `breadboard/tools/run-tests.js`·`serve.js`
 ✓ 부품 전자공학 재검토: 칩 출력 = 칩 전원 전압, 74LS 문턱 0.8/2.0V, 슈미트 히스테리시스(`schmLv`), 제너 vz=꺾이는 점·vn@iz, MOSFET 몸체 다이오드(`DIOM.body`), 트랜지스터 과전류·과전압·열 경고(`TRPW`), 디지털 홀 오픈 컬렉터·S극, 설명 오류 다수 → `tests/verify-elec.js` 55항목
@@ -15,7 +15,7 @@
 ✓ 오토파일럿 1회차: 부품 20개 넘으면 처음 놓을 때 배치 다듬음(`pcbSync`), 자동 배선 실제 거리 재확인(`routeOnce` EB) → 예제 57개 연결 4,517개 모두 이음, TO-92·TO-220 실크
 ✓ 오토파일럿 2회차: 휴대폰 창 잘림(`.titlebar` 가로 스크롤, `tests/ui/mobile.js`), 3.3V→5V 74HC·5V→3.3V 칩 경고, PCB 선 전류 알림(`pcbHotPads`), ngspice로 SPICE 11항목 PASS
 ✓ 시계 쓰던 시험 8개 고침(`setPaused(true)` + `tHold` 직접 증가 = `ADV`). 전체 시험 80/80 한 번에 통과. 그 뒤 바뀐 것: 휴대폰 CSS·APP_VER·`mobile.js`뿐(mobile·verify-elec·lang·acct PASS)
-△ 오토파일럿 3회차: 시작 전 사용자가 중단 → 이 메모 작성. 코드 변경 없음
+✓ 오토파일럿 3회차: 아두이노 C++ 해석기 새로 씀(`ardCompile`, 정답 = avr-g++·simavr), 회로도 편집 → 보드 반영 오류 2개, 자동 배선 약 2배 빠르게 — 자세히는 `AUTOPILOT.md` 기록
 
 ## 결정사항
 - 예약을 이 세션에 묶음 — 새 세션 방식은 저장소 권한 없어 push 403
@@ -37,11 +37,9 @@
 - 커밋 끝줄: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` / `Claude-Session: https://claude.ai/code/session_01Y4YTP48vpTM29RzzpT3A5Y`
 
 ## 다음 할 일
-1. 오토파일럿 3회차: 화면별 훑기 — 회로도 편집, 3D, 파일 저장·불러오기, 아두이노 코드 실행(휴대폰은 끝)
-2. trcnt(부품 294개) 자동 배선 약 20초 → 빠르게(`routeOnce`·`routeBest`)
-3. 새로 한 바퀴 점검 → 고칠 것 없으면 `AUTOPILOT.md` 상태 "완료" + 예약 끄기(update_trigger enabled=false)
-4. 사용자 답 오면: 가격(개인·기관)·연락처 → `breadboard/pricing.html` `PRICE`·`CONTACT`, `breadboard/index.html` `ACCT_CONTACT`
-5. 사용자가 서버 계정 만들면 수익화 2단계(이메일 로그인·클라우드 저장·개인정보 처리방침)
+1. 새로 한 바퀴 점검 → 고칠 것 없으면 `AUTOPILOT.md` 상태 "완료" + 예약 끄기(update_trigger enabled=false)
+2. 사용자 답 오면: 가격(개인·기관)·연락처 → `breadboard/pricing.html` `PRICE`·`CONTACT`, `breadboard/index.html` `ACCT_CONTACT`
+3. 사용자가 서버 계정 만들면 수익화 2단계(이메일 로그인·클라우드 저장·개인정보 처리방침)
 
 ## 참조
 - `/home/user/3rd-/AUTOPILOT.md` — 오토파일럿 상태(유일한 기억) · `/home/user/3rd-/breadboard/index.html` — 앱 전체 · `/home/user/3rd-/handoff-archive/HANDOFF-3rd-_2026-12-30.md` — 수익화 상세(옛 메모 전문)
