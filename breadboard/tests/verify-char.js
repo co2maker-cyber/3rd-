@@ -19,11 +19,12 @@ const FILE = path.join(__dirname, '..', 'index.html');
 
 function inPage() {
   opt.tol = false;   // 공식 확인: 부품 오차 끔
+  setPaused(true);   // 시간은 tHold로 직접 움직인다(다른 시험과 함께 돌아 느려져도 결과가 같게)
   const R = [];
   const rec = (grp, part, ok, msg) => R.push({ grp, part, ok: !!ok, msg: msg || '' });
   const BOARD = [{ id: 1, type: 'full', x: 0, y: 0 }];
   const build = comps => { S.power = true; loadComps(JSON.parse(JSON.stringify(comps)), true, BOARD); RT.clear(); settle(); settle(); return S.comps; };
-  const step = (dt, n) => { for (let i = 0; i < n; i++) { simBase += dt; realBase = performance.now() / 1000; settle(); } };
+  const step = (dt, n) => { for (let i = 0; i < n; i++) { tHold += dt; settle(); } };
   const vH = id => { const h = HOLES.get(id); return SIM.vOf(SIM.netOf[h.i]); };
   const warn = re => SIM.warns.some(w => re.test(w[1]));
   const bad = () => SIM.warns.filter(w => w[0] !== 'info');

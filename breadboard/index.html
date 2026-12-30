@@ -4375,7 +4375,7 @@ function settle(){
         const grp=new Map();U.forEach((n,i)=>{const r=fd(i);if(!grp.has(r))grp.set(r,[]);grp.get(r).push(n);});U.length=0;ix.clear();
         for(const g of grp.values()){const s0=U.length;BK.push([s0,g.length]);for(const n of g){OF[U.length]=s0;LN[U.length]=g.length;ix.set(n,U.length);U.push(n);}}}
       TP={k:tk,U,ix,ledA,OF,LN,BK,RlU:Rl.filter(([a,b])=>a!==b&&(ix.has(a)||ix.has(b)))};}
-      const {U,ix,OF,LN,BK,RlU}=TP;var ledA=TP.ledA;const N_=U.length;let A,A0=null,dIt=0,dCh;
+      const {U,ix,OF,LN,BK,RlU}=TP;var ledA=TP.ledA;const N_=U.length;let A,A0=null,dIt=0,dCh,mvT=0;
       const solveB=M=>{for(const [s0,n] of BK){if(n===1){const R=M[s0];R[1]/=(R[0]||1e-12);continue;}   // 한 줄짜리는 바로 나눗셈
         for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[s0+r][i])>Math.abs(M[s0+p][i]))p=r;if(p!==i){const t=M[s0+i];M[s0+i]=M[s0+p];M[s0+p]=t;}
           const Ri=M[s0+i],d=Ri[i]||1e-12;for(let r=0;r<n;r++){if(r===i)continue;const Rr=M[s0+r],f=Rr[i]/d;if(f)for(let k=i;k<=n;k++)Rr[k]-=f*Ri[k];}}
@@ -4428,6 +4428,11 @@ function settle(){
           else{const x=t.pol*(vv(t.b)-vv(t.e))-T.vth;if(x<=0)st=0;else if(st==='lin'){if(vce/T.ron>T.gm*x+1e-9||vce<-1e-6)st='on';}else if(vce<T.gm*x*T.ron-1e-9)st='lin';else st='on';}
           if(st!==t.st)chg.push(()=>{t.st=st;});}}
       if(chg.length){dCh=true;if(dIt<3)chg.forEach(f=>f());else chg[dIt%chg.length]();}
+      // 커패시터로 서로 물린 트랜지스터 두 개(비안정 멀티바이브레이터)가 빈 커패시터로 함께 반쯤 켜진 답: 이득이 1보다 큰 되먹임이라 실제로는 아주 작은 차이가
+      // 순식간에 커져 한쪽이 꺼지며 시작한다. 계산은 이 아슬아슬한 균형에 그대로 앉을 수 있어서, 전류가 작은 쪽을 끈 답으로 한 번 다시 푼다
+      else if(!mvT&&trA.length>1&&Cl.length>1){const lk=(x,y)=>Cl.find(e=>Math.abs(e.r.v||0)<.6&&((e.a===x&&e.b===y)||(e.a===y&&e.b===x))),A_=trA.filter(t=>t.cN!==t.e&&(t.bj?t.st==='act':t.st==='on'));
+        out_:for(let i=0;i<A_.length;i++)for(let k=i+1;k<A_.length;k++){const a=A_[i],b=A_[k];if(a.b===b.b||a.pol!==b.pol)continue;const c1=lk(a.cN,b.b),c2=lk(b.cN,a.b);if(!c1||!c2||c1===c2)continue;
+          const q=t=>t.bj?t.d.i:Math.abs((V.get(t.b)??0)-(V.get(t.e)??known.get(t.e)??0)),z=q(a)<q(b)?a:b;mvT=1;z.st=0;if(z.bj)z.d.st=0;dCh=true;break out_;}}
       }while(dCh&&++dIt<Math.max(60,4*(trA.length+dioL.length+ledA.length)+20));
       const vn=n=>V.has(n)?V.get(n):known.has(n)?known.get(n):null;
       for(const a of anaL)a.r.ast=[];for(const a of anaL)a.r.ast.push({k:a.k,st:a.on?a.st:'off',code:a.code,n:a.bits?a.bits.length:0});
@@ -6523,7 +6528,8 @@ function applyView(){const w=Math.max(1,cw()),h=Math.max(1,ch());svg.setAttribut
   if(SEL.size&&typeof render==='function'){const k=hScale();if(Math.abs(k-lastHK)>.004){lastHK=k;render();}}
   const pc=view.s*100,z=(pc>=10?Math.round(pc):pc>=1?pc.toFixed(1):+pc.toPrecision(2))+'%';$('zv').textContent=z;$('sZoom').textContent=z;if(typeof renderFbar==='function'&&SEL.size)renderFbar();}
 function boardsBox(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const B of S.boards){const b=boardBox(B);x0=Math.min(x0,b.x0);y0=Math.min(y0,b.y0-30);x1=Math.max(x1,b.x1);y1=Math.max(y1,b.y1);}return{x0,y0,x1,y1};}
-function fitView(){const w0=cw(),h0=ch();if(!w0||!h0)return;const b=allBox(),bw_=b.x1-b.x0+40,bh_=b.y1-b.y0+40,[c,s_]=vCS();view.s=Math.max(ZMIN,Math.min(3,Math.min(w0/(c*bw_+s_*bh_),h0/(s_*bw_+c*bh_))));
+function fitView(){if(typeof THREE!=='undefined'&&V3.on)V3.refit=true;   // 3D를 켠 채 다른 회로를 열면 3D도 전체가 보이게
+  const w0=cw(),h0=ch();if(!w0||!h0)return;const b=allBox(),bw_=b.x1-b.x0+40,bh_=b.y1-b.y0+40,[c,s_]=vCS();view.s=Math.max(ZMIN,Math.min(3,Math.min(w0/(c*bw_+s_*bh_),h0/(s_*bw_+c*bh_))));
   view.x=(b.x0+b.x1)/2-w0/view.s/2;view.y=(b.y0+b.y1)/2-h0/view.s/2;applyView();}
 function zoomAt(f,cx,cy){const r=svg.getBoundingClientRect();if(cx===undefined){cx=r.left+r.width/2;cy=r.top+r.height/2;}
   const p=svgPt({clientX:cx,clientY:cy});view.s=Math.max(ZMIN,Math.min(6,view.s*f));
@@ -7314,7 +7320,7 @@ function fixComp(c){if(!c||typeof c!=='object'||typeof c.t!=='string')return nul
   return c;}
 const DEFAULT_BOARDS=()=>[{id:1,type:'std',x:0,y:0}];
 function setBoards(bs){const ok=Array.isArray(bs)&&bs.length&&bs.every(b=>b&&BTYPES[b.type]&&Number.isFinite(b.id)&&Number.isFinite(b.x)&&Number.isFinite(b.y));
-  S.boards=ok?bs.map(b=>({id:b.id,type:b.type,x:b.x,y:b.y,...([90,180,270].includes(+b.rot)?{rot:+b.rot}:{}),...(Number.isFinite(+b.grp)&&b.grp!==null?{grp:+b.grp}:{})})):DEFAULT_BOARDS();if(!S.boards.some(b=>b.id===1))S.boards[0].id=1;buildHoles();renderBoards();}
+  S.boards=ok?bs.map(b=>({id:b.id,type:b.type,x:b.x,y:b.y,...([90,180,270].includes(+b.rot)?{rot:+b.rot}:{}),...(Number.isFinite(+b.grp)&&b.grp!==null?{grp:+b.grp}:{})})):DEFAULT_BOARDS();buildHoles();renderBoards();}
 /* 계측기에 번호(k)와 단자 이름을 붙인다. 예전 방식(선 두 가닥을 구멍에 바로 꽂음)으로 저장된 것은 단자 + 전선으로 바꾼다 */
 function migrateInst(list){const out=[],seen=new Set();let nk=0;for(const c of list)if(c&&INST.has(c.t)&&Number.isFinite(c.k))nk=Math.max(nk,c.k);
   for(const c of list){if(!c||!INST.has(c.t)){out.push(c);continue;}
@@ -7753,7 +7759,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-30 · 아두이노 코드 새 해석기';
+const APP_VER='2026-12-30 · 저장·화면 전환 안전';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9099,7 +9105,8 @@ function _schApply(){syncTerms();const notes=[],real=SCH.parts.filter(p=>!isSchS
   const lab=new Map(),pinsOfNet=new Map();
   for(const p of real){const c=compById(p.bid);if(!c)continue;const hs=pinHoles(c),d=c.t==='ic'?CHIPS[c.chip]:null;
     if(d){const hv=HOLES.get(hs[d.idx[d.vcc]]),hg=HOLES.get(hs[d.idx[d.gnd]]);if(hv)lab.set(hv.i,'VCC');if(hg)lab.set(hg.i,'GND');}
-    for(const q of symOf(p).pins){const h=HOLES.get(hs[q.k]);if(!h)continue;const n=N.net(p.id,q.k),L_=pw.get(n)||'n'+n;lab.set(h.i,L_);if(!pinsOfNet.has(L_))pinsOfNet.set(L_,[]);pinsOfNet.get(L_).push(h);}}
+    for(const q of symOf(p).pins){const h=HOLES.get(hs[q.k]);if(!h)continue;if(d&&d.pins[q.k]==='NC'&&!SCH.wires.some(w=>(w.a.p===p.id&&w.a.k===q.k)||(w.b.p===p.id&&w.b.k===q.k)))continue;   // 빈 핀(NC) 줄은 회로도에 안 그리므로, 거기 꽂은 전선을 '끊은 선'으로 보고 빼지 않는다
+      const n=N.net(p.id,q.k),L_=pw.get(n)||'n'+n;lab.set(h.i,L_);if(!pinsOfNet.has(L_))pinsOfNet.set(L_,[]);pinsOfNet.get(L_).push(h);}}
   const stripLab=i=>{const set=new Set(),r=baseRep[i];for(const [hi,L_] of lab)if(baseRep[hi]===r)set.add(L_);const h=HL[i];if(h&&isRail(h.r)){const x=railLab(i);if(x)set.add(x);}return set;};
   // 레일의 이름: 5V·GND가 실제로 이어진 레일만 VCC·GND. 다른 전원(9V·12V)이나 신호가 흐르는 레일은 거기 이어진 다리들의 회로도 연결 이름(가장 많은 것)
   const U0=(()=>{const u=makeUF(HL.length);for(let i=0;i<HL.length;i++)u.u(i,baseRep[i]);for(const c of S.comps)if(c.t==='wire'){const [x,y]=c.pins.map(id=>HOLES.get(id));if(x&&y)u.u(x.i,y.i);}return u;})(),BP=boardPower(i=>U0.f(i),tied),RLC=new Map();
@@ -9251,7 +9258,9 @@ if(c.t==='seg7'&&k===7)return;const i=hix(id);if(i<0)return;addTo(netOf[i],{p,k}
     const lmap=new Map();for(const l of oldL){const n_={...l,id:nid++};lmap.set(l.id,n_.id);SCH.parts.push(n_);}
     const byOld=new Map(oldP.map(p=>[p.id,p])),end=e=>{if(lmap.has(e.p))return{p:lmap.get(e.p),k:e.k};const o=byOld.get(e.p),q=o&&o.bid&&map.get(o.bid);return q?{p:q.id,k:e.k}:null;};
     for(const w of oldWs){if(!lmap.has(w.a.p)&&!lmap.has(w.b.p))continue;const a=end(w.a),b=end(w.b);if(a&&b)SCH.wires.push({id:nid++,a,b});}}
-  SCH.nextId=nid;SCH.link=true;SCH.sig=boardSig();ssel=null;spend=null;sCommit();schLinkLabel();
+  SCH.nextId=nid;SCH.link=true;SCH.sig=boardSig();ssel=null;spend=null;
+  // 방금 보드를 보고 그린 회로도라 보드에 되돌려 쓸 것이 없다. 화면만 바꿨는데 보드의 전선이 바뀌는 일이 없게 막는다(전원끼리 닿은 잘못된 회로에서 그랬음)
+  {const q=schApplying;schApplying=true;try{sCommit();}finally{schApplying=q;}}schLinkLabel();
   if(auto){if(first)requestAnimationFrame(schFit);toast(first?`브레드보드 회로를 회로도로 그렸어요 (부품 ${comps.length}개) · 기호를 끌어 보기 좋게 옮기면 그 자리가 기억돼요`:'브레드보드에서 바뀐 것을 회로도에 반영했어요');return;}
   setVM('sch');schFit();
   toast(`브레드보드 회로를 회로도로 그렸어요: 부품 ${comps.length}개, 선 ${nw}개 · 이제 브레드보드를 고치면 회로도도 따라 바뀌어요 · 이전 회로도는 실행 취소로`);}
@@ -13241,7 +13250,7 @@ function v3Key(){return S.boards.map(B=>[B.id,B.type,B.x,B.y,B.rot].join()).join
 /* 시뮬레이션을 3D에 실시간으로: LED·세그먼트 밝기, 버튼 눌림, 스위치 레버, 가변저항 손잡이는 매 프레임, 표시기·보드 그림은 그림이 바뀔 때만 다시 그림 */
 function v3Live(now,force){for(const f of V3.live)try{f(now);}catch(e){}
   const t=performance.now();if(!force&&t-(V3.lastTick||0)<250)return;V3.lastTick=t;
-  if(!V3.building&&v3Key()!==V3.bkey){V3.building=true;v3Build(true).finally(()=>{V3.building=false;});return;}
+  if(!V3.building&&v3Key()!==V3.bkey){V3.building=true;const keep=!V3.refit;V3.refit=false;v3Build(keep).then(()=>{if(!keep)v3Shadow();}).finally(()=>{V3.building=false;});return;}
   if(V3.tex&&V3.texCv&&!V3.texBusy&&V3.parts){const sig=v3PartsSVG(now);if(sig!==V3.texSig){V3.texBusy=true;v3Texture(V3.box,true).then(cv=>{const g=V3.texCv.getContext('2d');g.clearRect(0,0,V3.texCv.width,V3.texCv.height);g.drawImage(cv,0,0,V3.texCv.width,V3.texCv.height);V3.tex.needsUpdate=true;}).catch(()=>{}).finally(()=>{V3.texBusy=false;});}}}
 function v3Loop(){if(!V3.on)return;V3.raf=requestAnimationFrame(v3Loop);if(typeof VM!=='undefined'&&VM!=='bb')return;v3Live(simNow());V3.R.render(V3.scene,V3.cam);}
 async function v3Open(){if(!S.boards.length&&!S.comps.length){toast(t_('보드가 비어 있어요'));return;}
@@ -13251,7 +13260,7 @@ async function v3Open(){if(!S.boards.length&&!S.comps.length){toast(t_('보드�
     V3.scene=new T.Scene();V3.scene.background=new T.Color(0x14171B);V3.cam=new T.PerspectiveCamera(40,1,1,100000);
     V3.scene.add(new T.AmbientLight(0xffffff,.42));V3.scene.add(new T.HemisphereLight(0xffffff,0x30343a,.2));const dl=new T.DirectionalLight(0xffffff,.55);dl.position.set(-.5,1,.35).multiplyScalar(3000);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);V3.dl=dl;V3.scene.add(dl);V3.scene.add(dl.target);
     v3Events(cv);window.addEventListener('resize',()=>{if(V3.on)v3Size();});new ResizeObserver(()=>{if(V3.on)v3Size();}).observe($('v3Dlg'));}
-  V3.on=true;v3Size();await v3Build();{const s=Math.max(V3.box.x1-V3.box.x0,V3.box.y1-V3.box.y0)*.7,sc=V3.dl.shadow.camera;sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.near=10;sc.far=8000;sc.updateProjectionMatrix();}
+  V3.on=true;v3Size();V3.refit=false;await v3Build();v3Shadow();
   $('v3Msg').hidden=true;cancelAnimationFrame(V3.raf);v3Loop();try{store.set('v3on',true);}catch(e){}}
 function v3Close(){V3.on=false;cancelAnimationFrame(V3.raf);$('v3Dlg').hidden=true;$('v3B').setAttribute('aria-pressed','false');try{store.set('v3on',false);}catch(e){}}
 /* 3D에서 부품 누르기: 버튼은 누르는 동안 눌림, 스위치는 켜고 끄기, 가변저항·택트 같은 탭 부품은 2D와 같은 동작, 그리고 그 부품을 골라 [속성]에 보여 줌 */
@@ -13263,6 +13272,7 @@ function v3InstKey(c,pt){if(!INST.has(c.t)||ARDX[c.t]||!pt||!V3.toW)return null;
 function v3Press(c,down){if(c.t==='btn'){rt(c).pressed=down;settle();render();return true;}if(!down)return false;
   if(c.t==='sw'){pushHist();c.on=!c.on;commit(true);return true;}
   if(c.t==='px'){const d=PX[c.kind];if(d.tap){pushHist();d.tap(c,0);commit(true);return true;}}return false;}
+const v3Shadow=()=>{const s=Math.max(V3.box.x1-V3.box.x0,V3.box.y1-V3.box.y0)*.7,sc=V3.dl.shadow.camera;sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.near=10;sc.far=8000;sc.updateProjectionMatrix();};
 function v3View(k){if(k==='top'){V3.th=0;V3.ph=.05;}else if(k==='side'){V3.th=0;V3.ph=1.42;}else{V3.th=-.6;V3.ph=.95;}V3.tg={x:0,y:0,z:0};if(V3.box)V3.dist=Math.max(V3.box.x1-V3.box.x0,V3.box.y1-V3.box.y0)*1.05+200;v3Cam();}
 /* 끌기: 왼쪽 = 돌리기, 오른쪽·Shift·두 손가락 = 이동, 휠·두 손가락 벌리기 = 확대 */
 function v3Events(cv){const P=V3.pts;

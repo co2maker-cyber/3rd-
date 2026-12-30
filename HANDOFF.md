@@ -16,6 +16,7 @@
 ✓ 오토파일럿 2회차: 휴대폰 창 잘림(`.titlebar` 가로 스크롤, `tests/ui/mobile.js`), 3.3V→5V 74HC·5V→3.3V 칩 경고, PCB 선 전류 알림(`pcbHotPads`), ngspice로 SPICE 11항목 PASS
 ✓ 시계 쓰던 시험 8개 고침(`setPaused(true)` + `tHold` 직접 증가 = `ADV`). 전체 시험 80/80 한 번에 통과. 그 뒤 바뀐 것: 휴대폰 CSS·APP_VER·`mobile.js`뿐(mobile·verify-elec·lang·acct PASS)
 ✓ 오토파일럿 3회차: 아두이노 C++ 해석기 새로 씀(`ardCompile`, 정답 = avr-g++·simavr), 회로도 편집 → 보드 반영 오류 2개, 자동 배선 약 2배 빠르게 — 자세히는 `AUTOPILOT.md` 기록
+✓ 오토파일럿 4회차: 1번 보드 지운 회로를 열면 부품이 사라지던 것 등 5개 — `AUTOPILOT.md` 기록
 
 ## 결정사항
 - 예약을 이 세션에 묶음 — 새 세션 방식은 저장소 권한 없어 push 403

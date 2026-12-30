@@ -17,10 +17,11 @@ const FILE = path.join(__dirname, '..', 'index.html');
 
 function inPage() {
   opt.tol = false;   // 공식 확인: 부품 오차 끔
+  setPaused(true);   // 시간은 tHold로 직접 움직인다(다른 시험과 함께 돌아 느려져도 결과가 같게)
   const R = [];   // {grp, part, ok, msg}
   const rec = (grp, part, ok, msg) => R.push({ grp, part, ok: !!ok, msg: msg || '' });
   const near = (a, b, tol) => Math.abs(a - b) <= tol;
-  const step = (dt, n) => { for (let i = 0; i < n; i++) { simBase += dt; realBase = performance.now() / 1000; settle(); } };   // 실제 흐른 시간은 빼고 dt만큼만(느린 컴퓨터에서 클럭이 더 세어지지 않게)
+  const step = (dt, n) => { for (let i = 0; i < n; i++) { tHold += dt; settle(); } };
   const lvH = id => { const h = HOLES.get(id); return SIM.lvl.get(SIM.netOf[h.i]); };
   const vH = id => { const h = HOLES.get(id); return SIM.vOf ? SIM.vOf(SIM.netOf[h.i]) : null; };
   const BOARD = [{ id: 1, type: 'full', x: 0, y: 0 }];
@@ -75,7 +76,7 @@ function inPage() {
     rec('기본', '커패시터 (전해 극성)', warn(/극성/), '거꾸로 꽂으면 경고');
     // 클럭: 주파수·듀티 50%
     build([{ t: 'clk', pins: ['j8'], hz: 2 }]);
-    let edges = 0, hi = 0, n = 0, prev = lvH('f8'); for (let i = 0; i < 300; i++) { simBase += 0.01; realBase = performance.now() / 1000; settle(); const v = lvH('f8'); if (prev === L && v === Hh) edges++; if (v === Hh) hi++; n++; prev = v; }
+    let edges = 0, hi = 0, n = 0, prev = lvH('f8'); for (let i = 0; i < 300; i++) { tHold += 0.01; settle(); const v = lvH('f8'); if (prev === L && v === Hh) edges++; if (v === Hh) hi++; n++; prev = v; }
     rec('기본', '클럭 발생기', edges === 6 && near(hi / n, 0.5, 0.05), `2Hz로 3초: 올라감 ${edges}번(이론 6) · HIGH 비율 ${(hi / n).toFixed(2)}(이론 0.50)`);
     // 7세그먼트(1자리): 실제 핀 배치 1 e,2 d,3 COM,4 c,5 dp,6 b,7 a,8 COM,9 f,10 g
     const REF7 = { 1: 'e', 2: 'd', 4: 'c', 5: 'dp', 6: 'b', 7: 'a', 9: 'f', 10: 'g' };
@@ -535,7 +536,7 @@ function inPage() {
       const bl = c.set({ BL: Hh }); const blank = SN.every(sg => bl[sg] !== Hh); c.set({ BL: L, ...bits(72, D) }); c.set({ '~LE': Hh }); const held = c.set({ ...bits(45, D) }); const latch = norm(on(held).join('')) === norm(exp.H); const dp = c.set({ '~LE': L, DPI: Hh }).DP === Hh;
       ok4(nm, !bad.length && lower && blank && latch && dp, bad.length ? bad.join(' / ') : `A·H·E·T·1(위 대각선 깃발 포함 글꼴)·- 글자 획 일치 · 소문자=대문자 ${lower} · BL 꺼짐 ${blank} · ~LE 붙잡기 ${latch} · DPI→DP ${dp}`); }
     // 멀티플렉싱 드라이버: 시간을 흘리며 자리마다 켜진 획을 모은다
-    const scan = (c, n, dt, pick) => { const seen = new Map(); for (let i = 0; i < n; i++) { simBase += dt; const o = c.set({}); const r = pick(o); if (r) seen.set(r[0], r[1]); } return seen; };
+    const scan = (c, n, dt, pick) => { const seen = new Map(); for (let i = 0; i < n; i++) { tHold += dt; const o = c.set({}); const r = pick(o); if (r) seen.set(r[0], r[1]); } return seen; };
     // 8자리 직렬 3선(MAX7219형): 16비트(주소 4 + 값 8, 앞 비트 먼저), LOAD↑ 저장, 처음엔 꺼짐(주소 12), 자리 LOW·획 HIGH
     { const c = chip('DRV-SER8'); const send = w => { for (let i = 15; i >= 0; i--) { c.set({ DIN: (w >> i) & 1 ? Hh : L, CLK: L }); c.set({ CLK: Hh }); } c.set({ CLK: L, LOAD: L }); c.set({ LOAD: Hh }); c.set({ LOAD: L }); };
       const SEGN = ['DP', 'A', 'B', 'C', 'D', 'E', 'F', 'G'], pick = o => { const k = [...Array(8).keys()].find(k => o['DIG' + k] === L); return k == null ? null : [k, SEGN.filter(s_ => o['SEG' + s_] === Hh).join('')]; };
