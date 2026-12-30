@@ -1893,7 +1893,7 @@ B 형식으로 만들게 할 때는 이것도 덧붙이세요.
 | `brdg` | 1A 브리지 정류기 | 4핀 DIP(줄 간격 7.62mm) | 600~1000V, 1A, 두 다이오드분 약 1.4~2V | 교류 → 직류(전파 정류), 극성 상관없는 입력 | `BB_BRIDGE_1A` |
 | `d914` | 고속 스위칭 | DO-35 유리관 | 80V, 200mA, 역회복 약 2ns, 2.5pF 이하 | 1N4148 자리(논리 OR·클램프·피크 검출) | `BB_D_SIG` |
 | `d5711` | 소신호 쇼트키(고주파) | DO-35 유리관 | 70V, 400mW, 1mA에서 약 0.4V | 고주파 검파·클램프(큰 전류 금지) | — |
-| `d4004` | 범용 정류 | DO-29(대체 DO-27) | 400V, 750mA | 220V 정류(최고 약 311V) | `BB_D_RECT` |
+| `d4004` | 범용 정류 | DO-29(대체 DO-27) | 400V, 750mA | 220V 브리지 정류(다이오드마다 최고 약 311V, 여유 작음). 반파 + 평활이면 약 622V가 걸려 안 됨 | `BB_D_RECT` |
 
 **꽂지 마세요**: 3A급 정류 다이오드·쇼트키(1N5408, 1N5822 등)는 대개 DO-201AD 패키지라 다리가 너무 굵어요. 큰 전류가 필요하면 브레드보드 밖에서 납땜하세요(어차피 브레드보드는 1A 안쪽).
 
@@ -1954,7 +1954,7 @@ B 형식으로 만들게 할 때는 이것도 덧붙이세요.
 |---|---|---|---|---|
 | `q3904` | 2N3904 | TO-92 · E B C | NPN, 200mA, 40V | LED 몇 개, 작은 릴레이(40mA 안팎), 부저 |
 | `q3906` | 2N3906 | TO-92 · E B C | PNP, 200mA, 40V | 부하의 + 쪽 켜기(LOW에서 켜짐) |
-| `q2222` | 2N2222A급 | TO-92 · E B C | NPN, 600mA, 40V | 큐브형 릴레이(70mA 안팎), 작은 모터 |
+| `q2222` | 2N2222A급(PN2222A) | TO-92 · E B C (P2N2222A는 C B E) | NPN, 600mA, 40V | 큐브형 릴레이(70mA 안팎), 작은 모터 |
 | `qbc547` | BC547 | TO-92 · **C B E** | NPN, 100mA, 45V | 2N3904 자리(다리 순서가 반대!) |
 | `qbc557` | BC557 | TO-92 · **C B E** | PNP, 100mA, 45V | 2N3906 자리(다리 순서가 반대!) |
 | `qtip` | TIP120급 | TO-220 · B C E | NPN 달링턴, 5A, 60V | 모터·솔레노이드·전구(방열판) |
@@ -1999,7 +1999,7 @@ B 형식으로 만들게 할 때는 이것도 덧붙이세요.
 | `oa2n` | 저잡음 듀얼 JFET 연산 증폭기 | DIP-8 · VEE 4, VCC 8 | 7~36V, 3MHz, 18nV/√Hz | 기준 전압·전원 제어, 깨끗한 작은 신호 |
 | `oa2b` | 듀얼 단전원 연산 증폭기 | DIP-8 · VEE(GND) 4, VCC 8 | 3~30V, 출력이 GND 근처까지 | 5V 하나로 센서 증폭·전류 감지 |
 | `oa4` | 쿼드 단전원 연산 증폭기 | DIP-14 · **VCC 4, VEE 11** | 3~30V | 여러 단 필터, 창 비교기 |
-| `oa1p` | 외부 보상형 연산 증폭기 | TO-99 금속 캔(DIP-8 자리) · V− 4, V+ 7 | ±5~±20V, COMP(8)에 30pF, 오프셋 0.7mV | RF 장비의 아날로그 제어 |
+| `oa1p` | 외부 보상형 연산 증폭기 | TO-99 금속 캔(DIP-8 자리) · V− 4, V+ 7 | ±5~±20V, 1–8번 사이에 30pF, 오프셋 0.7mV | RF 장비의 아날로그 제어 |
 | `cmp2` | 듀얼 비교기(오픈 컬렉터) | DIP-8 · GND 4, VCC 8 | 2~36V, **출력에 풀업 저항 필요** | 문턱 감지, 다른 전압 논리로 넘기기 |
 | `reg317` | 가변 양전압 레귤레이터 | TO-220 · ADJ VOUT VIN | 1.25~37V, 1.5A, 입력은 출력 + 2V 이상 | 출력 = 1.25V × (1 + R2 ÷ R1), R1 = 240Ω |
 | `dac10` | 10비트 4사분면 곱셈형 DAC | DIP-16 · GND 3, VDD 14 | R-2R 약 11kΩ, 5~15V, 래치 없음 | 출력 = −VREF × 숫자 ÷ 1024 (연산 증폭기와 함께) |
@@ -2957,7 +2957,7 @@ pxDef({k:'rock1',sub:'sw',title:'로커 스위치 SPST',lay:'row',dc:[0,3],pins:
   desc:'시소처럼 누르는 큰 전원 스위치예요(I = 켜짐, O = 꺼짐). 실제로는 220V 같은 교류 주전원에 쓰니, 고전압 쪽은 이격 거리를 충분히 두어야 해요.'});
 pxDef({k:'rock2',sub:'sw',title:'로커 스위치 SPST (네온 램프 내장, 3핀)',lay:'row',dc:[0,2,4],pins:['1 (입력)','2 (출력)','N (램프)'],init:()=>({s:0}),contacts:c=>c.s?[[0,1]]:[],tap:sTap(2),lamp:1,
   draw:(c,ph,r,lit)=>{const B=bodyAbove(ph,8,16,'#1E2124');return B.s+`<rect x="${B.x-16}" y="${B.y-6}" width="32" height="12" rx="2" fill="${lit?'#FF5A36':'#5A2A20'}"${lit?' filter="url(#glow)"':''}/><text x="${B.x}" y="${B.y+2.5}" font-size="6" font-weight="700" fill="#fff" text-anchor="middle">${c.s?'I':'O'}</text>`;},
-  desc:'켜면 안의 램프에 불이 들어오는 로커 스위치예요. 1번이 전원 입력, 2번이 출력, N번이 램프의 다른 쪽(보통 GND/중성선)이에요. 켜져 있고 2번과 N번 사이에 전압이 걸리면 빨갛게 빛나요.'});
+  desc:'켜면 안의 램프에 불이 들어오는 로커 스위치예요. 1번이 전원 입력, 2번이 출력, N번이 램프의 다른 쪽(보통 GND/중성선)이에요. 켜져 있고 2번과 N번 사이에 전압이 걸리면 빨갛게 빛나요. 실물의 네온 램프는 70V쯤 넘어야 켜져서 110·220V용이에요 — 5V·12V 회로에서는 안 켜지니 저전압 LED가 든 것을 골라요(시뮬레이터는 LED형처럼 낮은 전압에서도 켜 줘요).'});
 pxDef({k:'push2',sub:'sw',title:'푸시 스위치 자기유지형 DPDT (6핀)',lay:'dip',cols:[0,1,2],pins:['1','2 (공통)','3','6','5 (공통)','4'],init:()=>({s:0}),contacts:c=>c.s?[[1,2],[4,3]]:[[1,0],[4,5]],tap:sTap(2),
   draw:(c,ph)=>{const B=dipBody(ph,'#3A3F47');return B.s+`<rect x="${B.x-9}" y="${B.y-9}" width="18" height="18" rx="2" fill="${c.s?'#7A8088':'#D9DEE4'}" stroke="#111"/>${c.s?`<rect x="${B.x-5}" y="${B.y-5}" width="10" height="10" fill="#555"/>`:''}`;},
   desc:'한 번 누르면 들어간 채로 남고(켜짐), 다시 누르면 튀어나오는(꺼짐) 스위치예요. 2극이라 두 회로를 함께 바꿔요(공통 2·5번 → 꺼짐 1·4번, 켜짐 3·6번).'});
@@ -2986,11 +2986,11 @@ for(const [k,nm,P,T] of SELK){const pins=[...rng(P,i=>'COM'+(i+1)),...rng(P*T,i=
     draw:(c,ph)=>{const B=dipBody(ph,'#2B2F35');return B.s+knob(B.x,B.y,12,(-150+300*((c.s||0)%T)/Math.max(1,T-1))*Math.PI/180,'#3A3F47')+`<text x="${B.x+20}" y="${B.y+3}" font-size="7" font-weight="700" fill="#fff">${((c.s||0)%T)+1}</text>`;},
     desc:`손잡이를 돌려 ${T}자리 중 하나를 고르는 스위치예요(${P}극: 공통 ${pins.slice(0,P).join('·')}가 함께 돌아요). 공통 COM${P>1?'n':'1'}이 그 극의 ${T}개 접점(${P>1?'A1~, B1~ …':'A1~A12'}) 중 고른 자리에 이어져요. 계측기 범위·입력 채널 고르기에 써요. 누를 때마다 다음 자리로(실제로는 옮기는 순간 잠깐 끊겼다 이어지는 방식이 많아요).`});}
 // ── 다이오드: dio → [[애노드 핀, 캐소드 핀, 특성]]. 특성(DIOM)은 데이터시트에 흔히 나오는 대표 특성점(순방향 전압·전류)에서 이 프로그램이 직접 어림한 꺾은선 모델:
-//    순방향 전압 vf를 넘으면 (V − vf) ÷ rs만큼 흐르고, 제너는 거꾸로 vz를 넘으면 (V − vz) ÷ rz만큼 흐른다. vr 역전압 한계, imax 순방향 전류 한계(평균)
+//    순방향 전압 vf를 넘으면 (V − vf) ÷ rs만큼 흐르고, 제너는 거꾸로 vz를 넘으면 (V − vz) ÷ rz만큼 흐른다(vz는 꺾이는 점, 표시 전압 vn은 시험 전류 iz에서의 전압 = vz + iz × rz). vr 역전압 한계, imax 순방향 전류 한계(평균)
 const DIOM={sig:{vf:.6,rs:3.5,vr:100,imax:.2,nm:'신호용'},rect:{vf:.68,rs:.25,vr:1000,imax:1,nm:'정류용'},sch:{vf:.27,rs:.18,vr:40,imax:1,nm:'쇼트키'},
-  zen:{vf:.7,rs:1,vz:5.1,rz:7,pmax:1,imax:.2,nm:'제너'},ge:{vf:.2,rs:30,vr:75,imax:.05,nm:'게르마늄'},uf:{vf:.72,rs:.5,vr:1000,imax:1,nm:'초고속 정류용'},ssch:{vf:.28,rs:5,vr:30,imax:.2,nm:'소신호 쇼트키'},br:{vf:.7,rs:.3,vr:1000,imax:1,nm:'브리지'},
-  be:{vf:.65,rs:25,vr:6,imax:.05,nm:'베이스-이미터'},be2:{vf:1.3,rs:40,vr:5,imax:.12,nm:'베이스-이미터 (달링턴)'},pin:{vf:.75,rs:2,vr:100,imax:.1,nm:'PIN'},var:{vf:.7,rs:10,vr:30,imax:.02,nm:'버랙터'},zref:{vf:.7,rs:2,vz:6.2,rz:10,pmax:.4,imax:.05,nm:'기준 제너'},bep:{vf:.7,rs:2,vr:7,imax:7,nm:'베이스-이미터 (파워)'},
-  sig80:{vf:.6,rs:2,vr:80,imax:.2,nm:'고속 스위칭'},ss70:{vf:.37,rs:42,vr:70,imax:.015,nm:'소신호 쇼트키'},rect400:{vf:.68,rs:.35,vr:400,imax:.75,nm:'정류용'}};
+  zen:{vf:.7,rs:1,vz:4.757,vn:5.1,iz:.049,rz:7,pmax:1,imax:.2,nm:'제너'},ge:{vf:.2,rs:30,vr:75,imax:.05,nm:'게르마늄'},uf:{vf:.72,rs:.5,vr:1000,imax:1,nm:'초고속 정류용'},ssch:{vf:.28,rs:5,vr:30,imax:.2,nm:'소신호 쇼트키'},br:{vf:.7,rs:.3,vr:1000,imax:1,nm:'브리지'},
+  be:{vf:.65,rs:25,vr:6,imax:.05,nm:'베이스-이미터'},be2:{vf:1.3,rs:40,vr:5,imax:.12,nm:'베이스-이미터 (달링턴)'},pin:{vf:.75,rs:2,vr:100,imax:.1,nm:'PIN'},var:{vf:.7,rs:10,vr:30,imax:.02,nm:'버랙터'},zref:{vf:.7,rs:2,vz:6.125,vn:6.2,iz:.0075,rz:10,pmax:.4,imax:.05,nm:'기준 제너'},bep:{vf:.7,rs:2,vr:7,imax:7,nm:'베이스-이미터 (파워)'},
+  sig80:{vf:.6,rs:2,vr:80,imax:.2,nm:'고속 스위칭'},ss70:{vf:.37,rs:42,vr:70,imax:.015,nm:'소신호 쇼트키'},rect400:{vf:.68,rs:.35,vr:400,imax:.75,nm:'정류용'},body:{vf:.7,rs:.3,vr:1000,imax:99,nm:'몸체 다이오드'}};   // body: MOSFET 안의 소스-드레인 다이오드(vr·imax는 트랜지스터 쪽 정격으로 따로 검사)
 const DIOD=' 다이오드는 애노드(A)에서 캐소드(K, 띠가 있는 쪽)로만 전류를 흘려요. 시뮬레이터는 순방향 전압을 넘으면 켜지는 꺾은선 모델로 계산해요(실제 곡선의 어림).';
 const dioAx=(body,band,len)=>(c,ph)=>{const a=ph[0],b=ph[1],y=a.y-9,x=(a.x+b.x)/2,w=len||22;let s='';for(const p of ph)s+=leg(p,p.x,y);
   return s+`<path d="M${a.x} ${y}H${b.x}" stroke="#9AA0A8" stroke-width="1.6"/><rect x="${x-w/2}" y="${y-4.5}" width="${w}" height="9" rx="2.5" fill="${body}"/><rect x="${x+w/2-6}" y="${y-4.5}" width="3.2" height="9" fill="${band}"/>`;};
@@ -3011,7 +3011,7 @@ pxDef({k:'dbat',pp:7.62,sub:'dio',pre:'D',title:'BAT85급 소신호 쇼트키 �
   desc:'작은 유리관에 든 신호용 쇼트키 다이오드예요(30V, 약 0.2A). 작은 전류에서 순방향 전압이 0.25~0.35V로 낮아서, 낮은 전압의 신호 검출, 3.3V·5V 논리 사이의 보호(클램프), 작은 전원의 역류 막기에 써요. 다리가 아주 가늘어 브레드보드에 꽂기 편해요. 이 번호의 원조 제품은 단종됐지만 같은 급의 부품이 여러 회사에서 나와요.'+DIOD});
 pxDef({k:'brdg',sub:'dio',pre:'BR',title:'브리지 정류기 (4핀 DIP, 1A)',lay:'dip',cols:[0,2],pins:['+ (출력)','~ (교류 1)','− (출력)','~ (교류 2)'],init:()=>({}),nid:'BRIDGE_RECT_600V_1A',dio:[[1,0,'br'],[3,0,'br'],[2,1,'br'],[2,3,'br']],
   draw:(c,ph)=>{const B=dipBody(ph,'#24282D',7);return B.s+`<text x="${B.x}" y="${B.y+3}" font-size="9" font-weight="700" fill="#E9ECEF" text-anchor="middle">~ ⧫ ~</text>`;},
-  desc:'다이오드 4개를 다리(브리지) 모양으로 묶은 부품이에요. 두 ~ 단자에 교류(또는 어느 방향의 직류)를 넣으면 + 단자에 늘 + 가, − 단자에 − 가 나와요(전파 정류). 전류가 다이오드 두 개를 지나서 약 1.4V를 잃어요. 가운데 홈을 걸쳐 꽂아요. 출력에 큰 전해 커패시터를 달면 울퉁불퉁한 전압이 평평해져요.'+LEADN});
+  desc:'다이오드 4개를 다리(브리지) 모양으로 묶은 부품이에요. 두 ~ 단자에 교류(또는 어느 방향의 직류)를 넣으면 + 단자에 늘 + 가, − 단자에 − 가 나와요(전파 정류). 전류가 다이오드 두 개를 지나서 약 1.4V를 잃어요. 가운데 홈을 걸쳐 꽂아요. 핀 자리는 제품마다 달라요(~ 두 개가 한쪽 줄에 모인 것도 많음) — 몸통에 찍힌 + − ~ 표시를 보고 꽂아요. 출력에 큰 전해 커패시터를 달면 울퉁불퉁한 전압이 평평해져요.'+LEADN});
 // ── 트랜지스터·MOSFET: tr = {t:'npn'|'pnp'|'nmos'|'pmos', 핀 번호(e·b·c 또는 g·d·s), 정격}. 켜짐·꺼짐만 보는 스위치 모델:
 //    BJT는 베이스-이미터를 다이오드(dio, 약 0.65V)로 계산하고, 베이스 전류가 20µA를 넘으면 컬렉터-이미터가 이어진다(포화)
 //    MOSFET은 게이트-소스 전압이 vth를 넘으면 드레인-소스가 이어진다(게이트로는 전류가 안 흐름)
@@ -3020,6 +3020,8 @@ pxDef({k:'brdg',sub:'dio',pre:'BR',title:'브리지 정류기 (4핀 DIP, 1A)',la
 //    스위치 모드는 settle 끝에서 trUpd → 바뀌면 줄 연결부터 다시 계산(릴레이와 같은 방식)
 /* BJT 포화: C-E = v0 + 컬렉터 전류 × rs (데이터시트 Vce(sat) 곡선 어림). 작은 전류에서 약 0.1V, 정격 전류의 1/4에서 약 0.2V(rs = 0.4V ÷ 정격 전류),
    달링턴은 앞단 트랜지스터의 베이스-이미터만큼 더 남아 약 0.75V + 전류×0.15Ω(1A에서 약 0.9V) */
+// 방열판 없이 25°C에서 견디는 열(W, 몸통 모양마다 대표값)
+const TRPW={'TO-92':.625,'TO-18':.5,'TO-39':1,'TO-126':1.25,'TO-220':2,'TO-3':4};
 const trSat=T=>T.vsat||(T.beta>=500?[.75,.15]:[.08,.4/(T.ic||.2)]);   // 정격 전류의 1/4에서 약 0.18V (2N3904 50mA·2N2222 150mA·TIP31 1A …)
 const TRD={npn:'NPN 트랜지스터',pnp:'PNP 트랜지스터',nmos:'N채널 MOSFET (증가형)',pmos:'P채널 MOSFET (증가형)'};
 const TRN=' 시뮬레이터는 hFE(전류 증폭률)와 켜졌을 때 남는 전압(포화 전압: 소신호 약 0.1~0.3V, 달링턴 약 0.8~1V, MOSFET은 켜짐 저항 × 전류)을 넣어 계산해요.';
@@ -3039,7 +3041,7 @@ npnE('q3904','3904','2N3904 NPN 소신호 트랜지스터 (200mA, 40V)',{pins:['
 npnE('q3906','3906','2N3906 PNP 소신호 트랜지스터 (200mA, 40V)',{pins:['E (이미터)','B (베이스)','C (컬렉터)'],tr:{t:'pnp',e:0,b:1,c:2,ic:.2,vce:40,hfe:'100~300',beta:150},dio:[[0,1,'be']],contacts:(c,r)=>r&&r.on&&!r.an?[[0,2]]:[]},
   '2N3904와 짝을 이루는 PNP 트랜지스터예요(200mA, 40V). 부하의 + 쪽을 켜고 끌 때 써요. 평평한 면을 보고 왼쪽부터 E·B·C예요.'+BJTP+BJTR+TRN);
 npnE('q2222','2222','2N2222A급 NPN 범용 트랜지스터 (600mA, 40V)',{pins:['E (이미터)','B (베이스)','C (컬렉터)'],tr:{t:'npn',e:0,b:1,c:2,ic:.6,vce:40,hfe:'100~300',beta:150},dio:[[1,0,'be']],contacts:(c,r)=>r&&r.on&&!r.an?[[2,0]]:[]},
-  '2N3904보다 전류를 많이(600mA까지) 흘릴 수 있는 NPN 트랜지스터예요. 큐브형 릴레이 코일(약 70mA), 작은 모터, LED 줄을 켜기에 넉넉해요. 플라스틱(TO-92) 몸통은 평평한 면을 보고 왼쪽부터 E·B·C예요(금속 캔 모양은 핀 순서가 달라요).'+BJTN+BJTR+TRN);
+  '2N3904보다 전류를 많이(600mA까지) 흘릴 수 있는 NPN 트랜지스터예요. 큐브형 릴레이 코일(약 70mA), 작은 모터, LED 줄을 켜기에 넉넉해요. 플라스틱(TO-92) 몸통의 PN2222A는 평평한 면을 보고 왼쪽부터 E·B·C예요. 이름이 비슷한 P2N2222A는 거꾸로 C·B·E라서 꽂기 전에 꼭 확인해요.'+BJTN+BJTR+TRN);
 npnE('qbc547','547','BC547 NPN 소신호 트랜지스터 (100mA, 45V)',{pins:['C (컬렉터)','B (베이스)','E (이미터)'],tr:{t:'npn',e:2,b:1,c:0,ic:.1,vce:45,hfe:'110~800',beta:200},dio:[[1,2,'be']],contacts:(c,r)=>r&&r.on&&!r.an?[[0,2]]:[]},
   '유럽식 번호의 작은 NPN 트랜지스터예요(100mA, 45V). 2N3904와 쓰임새는 같지만 다리 순서가 반대라 평평한 면을 보고 왼쪽부터 C·B·E예요. 바꿔 끼울 때 순서를 꼭 확인하세요.'+BJTN+BJTR+TRN);
 npnE('qbc557','557','BC557 PNP 소신호 트랜지스터 (100mA, 45V)',{pins:['C (컬렉터)','B (베이스)','E (이미터)'],tr:{t:'pnp',e:2,b:1,c:0,ic:.1,vce:45,hfe:'110~800',beta:200},dio:[[2,1,'be']],contacts:(c,r)=>r&&r.on&&!r.an?[[2,0]]:[]},
@@ -3126,7 +3128,7 @@ pxDef({k:'d914',pp:7.62,sub:'dio',pre:'D',nid:'DIODE_SW_80V_200MA_2NS',title:'�
 pxDef({k:'d5711',pp:7.62,sub:'dio',pre:'D',nid:'DIODE_SCHOTTKY_SS_70V',title:'소신호 쇼트키 다이오드 (유리관 DO-35, 70V)',lay:'row',dc:[0,3],pins:['A (애노드)','K (캐소드)'],init:()=>({}),dio:[[0,1,'ss70']],draw:dioAx('#C9D3DC','#1A1A1A',16),
   desc:'금속-반도체 접합으로 만든 아주 빠른 소신호 쇼트키 다이오드예요(역전압 70V, 400mW). 작은 전류(1mA)에서 약 0.4V로 켜지고, 전하가 쌓이지 않아 고주파 검파·클램프·샘플링 회로에 써요. 전류를 조금만 올려도 전압이 빨리 커지니(15mA에서 약 1V) 큰 전류용이 아니에요. 직렬 저항을 꼭 넣어요.'+DIOD});
 pxDef({k:'d4004',pp:10.16,sub:'dio',pre:'D',nid:'DIODE_RECT_400V_750MA',title:'정류 다이오드 (400V, 750mA)',lay:'row',dc:[0,4],pins:['A (애노드)','K (캐소드)'],init:()=>({}),dio:[[0,1,'rect400']],draw:dioAx('#202326','#C9CED6',22),
-  desc:'전원부에 쓰는 범용 실리콘 정류 다이오드예요(역전압 400V, 750mA). 원래는 작은 유리관(DO-29)이고, 바꿔 쓸 때는 더 큰 3A급(DO-27)을 쓰기도 해요. 220V 교류를 정류할 때(최고 약 311V)도 쓸 수 있는 등급이에요. 띠가 캐소드 쪽이에요.'+DIOD});
+  desc:'전원부에 쓰는 범용 실리콘 정류 다이오드예요(역전압 400V, 750mA). 원래는 작은 유리관(DO-29)이고, 바꿔 쓸 때는 더 큰 3A급(DO-27)을 쓰기도 해요. 220V 교류(최고 약 311V)는 브리지 정류라면 다이오드마다 311V쯤 걸려서 쓸 수 있지만 여유가 작아요. 다이오드 하나 + 평활 커패시터(반파 정류)로 쓰면 거꾸로 최고 전압의 두 배(약 622V)가 걸려서 이 등급으로는 안 돼요 — 1000V급(1N4007)을 써요. 띠가 캐소드 쪽이에요.'+DIOD});
 // ── 아날로그 IC: ana = {oa:[{o,p,n}] 연산 증폭기, cmp:[{o,p,n}] 오픈 컬렉터 비교기, reg 가변 레귤레이터, dac 곱셈형 DAC, vcc·vee·gnd 전원 핀}
 //    연산 증폭기: 출력 = A×(V+ − V−)를 출력 저항 ro로 내보내되 VCC−hd ~ VEE+hdl 안으로 묶음. 전원 차 vmin V 아래면 꺼짐
 //    비교기: V+ < V− 이면 출력이 ron Ω으로 GND에 붙음(아니면 끊김 → 풀업 저항 필요)
@@ -3152,7 +3154,7 @@ oaDef('oa4','OPAMP_QUAD_GP_SS','쿼드 단전원 연산 증폭기 (DIP-14)',['OU
   '단전원 범용 연산 증폭기 네 개가 든 칩이에요. VCC가 4번, VEE(GND)가 11번 핀으로 가운데에 있어요(8핀 칩과 위치가 달라요). 출력이 GND 근처까지 내려가 5V 하나로 쓰기 좋아요. 필터 여러 단, 창 비교기, 다채널 센서 증폭에 써요. 전원 3~30V.'+ANAN);
 oaDef('oa1p','OPAMP_SGL_EXTCOMP_20V','외부 보상형 연산 증폭기 (금속 캔 TO-99, ±20V)',['BAL (오프셋 조정)','IN− (반전 입력)','IN+ (비반전 입력)','V− (−전원)','BAL (오프셋 조정)','OUT (출력)','V+ (+전원)','COMP (위상 보상)'],
   {oa:[{o:5,n:1,p:2}],vcc:6,vee:3,vmin:10},'COMP',
-  '위상 보상 커패시터를 밖에 다는(외부 보상형) 연산 증폭기 하나가 둥근 금속 캔(TO-99)에 들어 있어요. 8번 COMP에 보통 30pF를 달아 발진을 막고, 이득이 큰 회로에서는 더 작게 달아 빠르게 쓸 수 있어요(30pF에서 약 1V/µs, 가산기로 쓰면 10V/µs). 오프셋 0.7mV 안팎, 입력 전류 30nA 안팎, 열린 이득 50~160V/mV. 1·5번 BAL 사이에 가변 저항을 달아 오프셋을 0으로 맞춰요. 전원 ±5~±20V(절대 최대 ±22V). 바닥에서 보아 탭 옆이 8번이고 시계 반대 방향으로 1→8번이에요. 다리를 둥글게 벌리면 DIP-8 자리에 꽂을 수 있어요(핀 번호 순서가 같음). RF 장비의 아날로그 제어(동조 전압·이득 제어)에 써요. 시뮬레이터는 COMP 핀을 계산하지 않아요(늘 안정하다고 봐요).'+OAS+ANAN,
+  '위상 보상 커패시터를 밖에 다는(외부 보상형) 연산 증폭기 하나가 둥근 금속 캔(TO-99)에 들어 있어요. 1번(BAL)과 8번(COMP) 사이에 보통 30pF를 달아 발진을 막고, 이득이 큰 회로에서는 더 작게 달아 빠르게 쓸 수 있어요(30pF에서 약 1V/µs, 가산기로 쓰면 10V/µs). 오프셋 0.7mV 안팎, 입력 전류 30nA 안팎, 열린 이득 50~160V/mV. 1·5번 BAL 사이에 가변 저항을 달아 오프셋을 0으로 맞춰요. 전원 ±5~±20V(절대 최대 ±22V). 바닥에서 보아 탭 옆이 8번이고 시계 반대 방향으로 1→8번이에요. 다리를 둥글게 벌리면 DIP-8 자리에 꽂을 수 있어요(핀 번호 순서가 같음). RF 장비의 아날로그 제어(동조 전압·이득 제어)에 써요. 시뮬레이터는 COMP 핀을 계산하지 않아요(늘 안정하다고 봐요).'+OAS+ANAN,
   {fp:'to99',draw:(c,ph,r)=>{const B=dipBody(ph,'#00000000',2);const st=(r&&r.ast||[])[0];return B.s+`<circle cx="${B.x}" cy="${B.y}" r="15" fill="#C9CED6" stroke="#7A8088"/><circle cx="${B.x}" cy="${B.y}" r="11.5" fill="#DCE0E5"/><rect x="${B.x+12}" y="${B.y-13}" width="4" height="4" transform="rotate(45 ${B.x+14} ${B.y-11})" fill="#C9CED6" stroke="#7A8088" stroke-width=".6"/><text x="${B.x}" y="${B.y+2.5}" font-size="6.5" font-weight="700" fill="#30343A" text-anchor="middle" font-family="var(--mono)">${st&&st.st!=='off'?(st.st==='hi'?'▲':st.st==='lo'?'▼':'COMP'):'COMP'}</text>`;}});
 pxDef({k:'cmp2',sub:'ana',pre:'U',nid:'COMP_DUAL_OC_36V',title:'듀얼 전압 비교기 (오픈 컬렉터, DIP-8, 36V)',lay:'dip',cols:[0,1,2,3],
   pins:['OUT1 (출력 1)','IN1− (반전 입력 1)','IN1+ (비반전 입력 1)','GND','IN2+ (비반전 입력 2)','IN2− (반전 입력 2)','OUT2 (출력 2)','VCC (+전원)'],init:()=>({}),
@@ -3167,6 +3169,10 @@ pxDef({k:'dac10',sub:'dig',pre:'U',nid:'DAC_10B_MULT_R2R',title:'10비트 곱셈
   ana:{dac:{io1:0,io2:1,gnd:2,bits:[3,4,5,6,7,8,9,10,11,12],vdd:13,vref:14,rfb:15,R:11000}},draw:dipChip('DAC 10'),
   desc:'10비트 숫자(BIT1~BIT10, 0~1023)를 아날로그 값으로 바꾸는 CMOS 칩이에요. 안에 R-2R 사다리 저항(약 11kΩ, 5~20kΩ)과 스위치가 있어서, VREF에서 들어온 전류를 비트마다 IOUT1(1인 비트) 또는 IOUT2(0인 비트)로 나눠 보내요. IOUT1을 연산 증폭기의 − 입력에, RFB를 그 증폭기의 출력에, IOUT2를 증폭기 + 입력과 같은 기준점(보통 GND)에 이으면 출력 = −VREF × 숫자 ÷ 1024 가 돼요. VREF에 ±전압을 다 넣을 수 있어(4사분면 곱셈형, ±25V까지) 스윕 톱니파·동조 전압을 만드는 데 써요. 비트 입력은 TTL·CMOS 둘 다 받아요(2.4V 이상 1, 0.8V 이하 0). 래치가 없어서 입력이 바뀌면 바로 출력이 바뀌어요(약 0.6µs 안에 자리 잡음). 전원 5~15V(최대 17V), 선형성 ±0.05%.'});
 // ── RF·IF·디스플레이 모듈 블록(시뮬레이션 없음): 핀 배치와 연결만 그리는 블랙박스. 회로도·PCB 설계에 자리만 잡아요
+/* MOSFET 안의 몸체 다이오드(N채널: 소스→드레인, P채널: 드레인→소스). 드레인·소스를 거꾸로 쓰면 게이트와 상관없이 흐른다 */
+for(const d of Object.values(PX))if(d.tr&&d.tr.g!=null&&!d.tr.jf)d.dio=[d.tr.t==='nmos'?[d.tr.s,d.tr.d,'body']:[d.tr.d,d.tr.s,'body']];
+/* 아날로그 IC 최대 전압(두 전원 핀 사이. 레귤레이터는 입력−출력 차) */
+for(const [k,v] of Object.entries({oa2j:44,oa4j:44,oa2n:36,oa2b:32,oa4:32,oa1p:44,cmp2:36,reg317:40,dac10:17}))PX[k].ana.vmax=v;
 const BLKN=' 이 부품은 핀만 있는 블록이라 시뮬레이터가 계산하지 않아요(이어도 아무 일도 일어나지 않아요). 회로도·PCB에서 연결과 자리를 잡는 데 써요.';
 const blkDraw=(lab,fill)=>(c,ph)=>{const B=bodyAbove(ph,6,22,fill||'#5C6670');return B.s+`<rect x="${B.x-14}" y="${B.y-8}" width="28" height="3" fill="#8A9098"/><text x="${B.x}" y="${B.y+5}" font-size="6.5" font-weight="700" fill="#E9ECEF" text-anchor="middle" font-family="var(--mono)">${lab}</text>`;};
 const blkDef=(k,nid,title,pins,lab,desc,o)=>pxDef(Object.assign({k,sub:'blk',pre:'A',nid,title,lay:'row',dc:rng(pins.length,i=>i),pins,init:()=>({}),blk:1,draw:blkDraw(lab),desc:desc+BLKN},o||{}));
@@ -3330,7 +3336,7 @@ pxDef({k:'sldr',pp:2.54,sub:'sen',pre:'LDR',title:'CdS 조도 센서 (LDR, 빛�
   live2:c=>`지금 저항 <b>${ohmTx(+ldrR(c).toPrecision(3))}</b> (밝기 ${num(c.lux,300)} lux)`,
   read:(c,r,V,b)=>V!=null?'LDR '+adcTx(V,b):null,sig:[0,1],
   draw:(c,ph)=>{const a=ph[0],b=ph[1],x=(a.x+b.x)/2,y=a.y-13,L=num(c.lux,300);return legs2(ph,y+4)+`<circle cx="${x}" cy="${y}" r="9" fill="#D9A441" stroke="#7A5A1E"/><path d="M${x-6} ${y-3}h3v3h3v-3h3v3h3M${x-6} ${y+3}h3v-3" stroke="#8B2E1A" stroke-width="1.3" fill="none"/>`+(L>50?`<circle cx="${x}" cy="${y}" r="12" fill="#FFE27A" opacity="${Math.min(.5,L/2000)}"/>`:'');},
-  desc:'빛을 받으면 저항이 작아지는 황화카드뮴(CdS) 소자예요. 어두우면 약 1MΩ, 밝은 실내(300lux) 약 3kΩ, 아주 밝으면(1000lux) 약 500Ω이에요. 고정 저항과 묶어 전압 분배기를 만들면 밝기를 전압으로 읽을 수 있어서, 트랜지스터·비교기와 함께 "어두워지면 켜지는 가로등"을 코드 없이 만들어요. [속성]의 밝기 슬라이더로 빛을 바꾸고, 보드에서 누르면 0→10→100→300→1000lux로 바뀌어요. 부품마다 ±15% 오차가 있어요.'});
+  desc:'빛을 받으면 저항이 작아지는 황화카드뮴(CdS) 소자예요. 어두우면 약 1MΩ, 어두운 실내(100lux) 약 3kΩ, 밝은 실내(300lux) 약 1.3kΩ, 아주 밝으면(1000lux) 약 500Ω이에요. 고정 저항과 묶어 전압 분배기를 만들면 밝기를 전압으로 읽을 수 있어서, 트랜지스터·비교기와 함께 "어두워지면 켜지는 가로등"을 코드 없이 만들어요. [속성]의 밝기 슬라이더로 빛을 바꾸고, 보드에서 누르면 0→10→100→300→1000lux로 바뀌어요. 부품마다 ±15% 오차가 있어요.'});
 pxDef({k:'sntc',pp:2.54,sub:'sen',pre:'TH',title:'NTC 온도 센서 (서미스터 10kΩ, B 3950)',lay:'row',dc:[0,2],pins:['1','2'],init:()=>({temp:25}),
   res:c=>[[0,1,ntcR(c)]],sld:[{k:'temp',l:'온도',min:-20,max:120,step:1,u:'°C',def:25,pre:[-10,0,25,50,80,100]}],
   tap:c=>{const T=[0,25,50,80,100],i=T.indexOf(num(c.temp,25));c.temp=T[(i+1)%T.length];return true;},
@@ -3361,12 +3367,12 @@ pxDef({k:'sjoy',pp:2.54,sub:'sen',pre:'J',title:'2축 아날로그 조이스틱 
   desc:'엄지로 움직이는 조이스틱이에요. 안에 10kΩ 가변저항 2개(X·Y)가 있어 +5V와 GND 사이에서 와이퍼 전압이 0~5V로 바뀌고(가운데 2.5V), 손잡이를 누르면 SW가 GND와 이어져요(보드 입력에 풀업을 켜서 읽어요). [속성]의 X·Y 슬라이더로 움직이고, 보드에서 누르고 있으면 SW가 눌려요.'});
 pxDef({k:'shall',pp:2.54,sub:'sen',pre:'U',title:'홀 효과 자기 센서 (선형 / 디지털)',lay:'row',dc:[0,1,2],pins:['VCC','GND','OUT'],init:()=>({mag:0,hm:'lin'}),
   pwr:[0,1,3,5.5,7],res:c=>[[0,1,800]],sig:[2],
-  vs:(c,r)=>[{o:2,g:1,vcc:0,R:c.hm==='dig'?1e4:100,f:vs=>{if(!sxOn(c,r,vs))return null;const B=num(c.mag,0);return c.hm==='dig'?(B>.3?0:vs):Math.max(.2,Math.min(vs-.2,vs/2+B*vs*.4));}}],
-  sld:[{k:'mag',l:'자기장 (S극 −1 ~ 0 ~ N극 +1)',min:-1,max:1,step:.05,u:'',def:0,pre:[-1,0,1]}],so:[{k:'hm',l:'출력 방식',opts:[['lin','선형 (자기장에 비례)'],['dig','디지털 스위치 (N극 가까우면 LOW)']],def:'lin'}],
+  vs:(c,r)=>[{o:2,g:1,vcc:0,R:c.hm==='dig'?30:100,f:vs=>{if(!sxOn(c,r,vs))return null;const B=num(c.mag,0);return c.hm==='dig'?(B>.3?0:null):Math.max(.2,Math.min(vs-.2,vs/2+B*vs*.4));}}],
+  sld:[{k:'mag',l:'자기장 (N극 −1 ~ 0 ~ S극 +1)',min:-1,max:1,step:.05,u:'',def:0,pre:[-1,0,1]}],so:[{k:'hm',l:'출력 방식',opts:[['lin','선형 (자기장에 비례)'],['dig','디지털 스위치 (S극 가까우면 LOW)']],def:'lin'}],
   tap:c=>{c.mag=num(c.mag,0)>.5?0:1;return true;},
   read:(c,r,V)=>V!=null?`HALL ${fx1(V,2)}V`:null,
-  draw:(c,ph)=>{const B=bodyAbove(ph,4,13,'#2B2F35'),m=num(c.mag,0);return B.s+sxTx(B.x,B.y+2,'HALL',5,'#E9ECEF')+(Math.abs(m)>.05?`<rect x="${B.x-7}" y="${B.y-22}" width="14" height="7" fill="${m>0?'#E5484D':'#3E63DD'}"/>`+sxTx(B.x,B.y-16.5,m>0?'N':'S',5,'#fff'):'');},
-  desc:'자석이 가까이 오면 출력이 바뀌는 센서예요. 선형 방식은 자기장이 없으면 전원의 절반(VCC/2), N극이 다가오면 올라가고 S극이면 내려가요. 디지털 방식은 N극이 가까우면 OUT이 LOW가 되는 스위치처럼(오픈 컬렉터, 풀업 저항 필요) 동작해요. 모터 회전수·문 열림 감지에 써요. [속성]에서 자기장과 방식을 바꾸고, 보드에서 누르면 자석을 대고 떼요.'});
+  draw:(c,ph)=>{const B=bodyAbove(ph,4,13,'#2B2F35'),m=num(c.mag,0);return B.s+sxTx(B.x,B.y+2,'HALL',5,'#E9ECEF')+(Math.abs(m)>.05?`<rect x="${B.x-7}" y="${B.y-22}" width="14" height="7" fill="${m>0?'#3E63DD':'#E5484D'}"/>`+sxTx(B.x,B.y-16.5,m>0?'S':'N',5,'#fff'):'');},
+  desc:'자석이 가까이 오면 출력이 바뀌는 센서예요. 선형 방식은 자기장이 없으면 전원의 절반(VCC/2), (글씨 쪽 면에) S극이 다가오면 올라가고 N극이면 내려가요. 디지털 방식은 S극이 가까우면 OUT이 LOW가 되는 스위치처럼(오픈 컬렉터, 풀업 저항 필요) 동작해요. 모터 회전수·문 열림 감지에 써요. [속성]에서 자기장과 방식을 바꾸고, 보드에서 누르면 자석을 대고 떼요.'});
 pxDef({k:'smq2',pp:2.54,sub:'sen',pre:'G',title:'가스·연기 센서 모듈 (히터 5V, AO·DO)',lay:'row',dc:[0,1,2,3],pins:['VCC','GND','DO','AO'],init:()=>({gas:10,th:.5}),
   pwr:[0,1,4.5,5.5,6.5],res:c=>[[0,1,33]],sig:[2,3],
   vs:(c,r)=>{const ao=vs=>.4*vs/5+(num(c.gas,10)/100)*4.1*vs/5;return[{o:3,g:1,vcc:0,R:1e3,f:vs=>sxOn(c,r,vs)?ao(vs):null},{o:2,g:1,vcc:0,R:1e3,f:vs=>sxOn(c,r,vs)?(ao(vs)>num(c.th,.5)*vs?0:vs):null}];},
@@ -3555,7 +3561,7 @@ pxDef({k:'abuz',pp:2.54,sub:'out',pre:'BZ',title:'능동 부저 (전압만 걸�
   upd:(c,r,v)=>{const a=v(0),b=v(1),d_=a!=null&&b!=null?a-b:0,on=d_>=2.5;r.dv=d_;if(on!==!!r.on){r.on=on;sndSet(c.id,on?2500:0);return false;}if(on)sndSet(c.id,2500);return false;},
   live2:(c,r)=>`${r.on?'<b>삐 소리 남</b>':'조용함'} · 걸린 전압 ${fx1(r.dv||0,2)}V (3~5V에서 울림, 약 25mA)`,acts:[{l:'🔊 소리 켜기/끄기 (모든 부저)',f:()=>{sndAll(!SND.on);toast(SND.on?'부저 소리를 켰어요':'부저 소리를 껐어요');}}],
   draw:(c,ph,r)=>{const a=ph[0],b=ph[1],x=(a.x+b.x)/2,y=a.y-16,on=r&&r.on;return legs2(ph,y+8)+`<circle cx="${x}" cy="${y}" r="13" fill="#1A1C1F"/><circle cx="${x}" cy="${y}" r="3" fill="#333"/>`+sxTx(a.x,y-9,'+',8,'#E5484D')+(on?`<g class="bzw"><path d="M${x+15} ${y-7}q5 7 0 14M${x+19} ${y-10}q8 10 0 20" stroke="#F2C230" stroke-width="1.5" fill="none"/></g>`:'');},
-  desc:'안에 발진 회로가 들어 있어서 + 와 − 사이에 3~5V를 걸기만 하면 "삐" 소리가 나는 부저예요(약 2.5kHz, 25mA). + 다리가 길고 윗면에 + 표시가 있어요 — 거꾸로 걸면 안 울려요. 보드 핀 전류(약 20~40mA)로 바로 울릴 수 있지만 트랜지스터로 켜는 게 안전해요. [속성]에서 소리를 켜면 실제로 들려요(기본은 꺼짐).'});
+  desc:'안에 발진 회로가 들어 있어서 + 와 − 사이에 3~5V를 걸기만 하면 "삐" 소리가 나는 부저예요(약 2.5kHz, 25mA). + 다리가 길고 윗면에 + 표시가 있어요 — 거꾸로 걸면 안 울려요. 8비트 5V 보드 핀(20mA 권장, 최대 40mA)으로도 울리지만 권장 전류를 넘고, 32비트 보드 핀(대개 7~15mA)으로는 모자라니 트랜지스터로 켜는 게 안전해요. [속성]에서 소리를 켜면 실제로 들려요(기본은 꺼짐).'});
 pxDef({k:'pbuz',pp:2.54,sub:'out',pre:'BZ',title:'수동 부저 (피에조, 넣은 신호의 주파수로 울림)',lay:'row',dc:[0,3],pins:['+','−'],init:()=>({}),res:c=>[[0,1,1e4]],
   upd:(c,r,v,now)=>{const a=v(0),b=v(1),hi=a!=null&&b!=null&&a-b>=2.5;r.ed=r.ed||[];if(hi&&!r.hi){r.ed.push(now);sndClick();}r.hi=hi;r.ed=r.ed.filter(t=>now-t<2);const f=r.ed.length>1?(r.ed.length-1)/(r.ed[r.ed.length-1]-r.ed[0]):0;
     const on=r.ed.length>0&&now-r.ed[r.ed.length-1]<1.5;if(on!==!!r.on){r.on=on;}r.f=on?f:0;return false;},tick:(c,r,now)=>r.on?'b'+(r.ed||[]).length:'',
@@ -3679,7 +3685,7 @@ pxDef({k:'ntc',pp:5.08,sub:'emc',pre:'TH',nid:'PROT_THERMISTOR_NTC',title:'NTC �
   res:c=>[[0,1,Math.round(10000*Math.exp(3950*(1/(273.15+(c.temp??25))-1/298.15)))]],
   tap:c=>{const T=[0,25,50,75,100],i=T.indexOf(c.temp??25);c.temp=T[(i+1)%T.length];return true;},
   draw:(c,ph)=>{const a=ph[0],b=ph[1],y=a.y-12,x=(a.x+b.x)/2;let s='';for(const p of ph)s+=leg(p,p.x,y+3);return s+`<circle cx="${x}" cy="${y}" r="7" fill="#2B2F35"/><text x="${x}" y="${y+2.3}" font-size="5.5" font-weight="700" fill="#E9ECEF" text-anchor="middle">${c.temp??25}°</text>`;},
-  desc:'온도가 오르면 저항이 줄어드는(NTC) 반도체 저항이에요(25°C에서 10kΩ, B값 3950). 고정 저항과 묶어 전압 분배기를 만들면 온도를 전압으로 읽을 수 있어서, 전원부·YIG 모듈의 과열 감시, 팬 속도 조절, 켤 때 돌입 전류 막기에 써요. 누를 때마다 주변 온도가 0→25→50→75→100°C로 바뀌고, 시뮬레이터가 그 온도의 저항으로 계산해요(50°C 약 3.6kΩ, 100°C 약 0.7kΩ).'});
+  desc:'온도가 오르면 저항이 줄어드는(NTC) 반도체 저항이에요(25°C에서 10kΩ, B값 3950). 고정 저항과 묶어 전압 분배기를 만들면 온도를 전압으로 읽을 수 있어서, 전원부·YIG 모듈의 과열 감시, 팬 속도 조절에 써요(켤 때 돌입 전류를 막는 NTC는 25°C에서 수 Ω인 굵은 파워용이 따로 있어요 — 10kΩ짜리로는 안 돼요). 누를 때마다 주변 온도가 0→25→50→75→100°C로 바뀌고, 시뮬레이터가 그 온도의 저항으로 계산해요(50°C 약 3.6kΩ, 100°C 약 0.7kΩ).'});
 pxDef({k:'tco',pp:7.62,sub:'emc',pre:'S',nid:'PROT_THERMAL_CUTOFF',title:'열 차단 스위치 (바이메탈, 평소 닫힘)',lay:'row',dc:[0,3],pins:['1','2'],init:()=>({hot:0}),
   contacts:c=>c.hot?[]:[[0,1]],tap:c=>{c.hot=c.hot?0:1;return true;},
   draw:boxDraw(c=>c.hot?'열림 🔥':'닫힘','#8A9098',12),
@@ -3831,10 +3837,10 @@ const capPol=c=>c.dk?CAPDK[c.dk][1]===1:c.farad>=1e-6;
 /* ── 74HC 빠진 번호 채우기 + 74HCT 판 ──
    74HC: 74LS와 핀 배치·동작이 같은 CMOS 판(떠 있는 입력은 X). 74LS46·47·48(높은 전압 표시 드라이버)은 CMOS 판이 없어 뺀다.
    74HCT: 74HC와 같은 CMOS 칩이지만 입력 문턱이 TTL과 같다(0.8V / 2.0V). fam으로 입력 문턱을 고른다(시뮬레이션 g) */
-['03','05','07','09','75','76','83','90','93','174'].forEach(n=>{if(CHIPS['74LS'+n]&&!CHIPS['74HC'+n]){hcClone('74LS'+n,'74HC'+n);const d=CHIPS['74HC'+n];d.late=1;const f=t=>t.replace(/74LS(\d)/g,'74HC$1').replace(/오픈 컬렉터/g,'오픈 드레인');d.title=f(d.title);d.desc=f(d.desc);}});
+['03','05','07','09','75','76','83','90','93','174'].forEach(n=>{if(CHIPS['74LS'+n]&&!CHIPS['74HC'+n]){hcClone('74LS'+n,'74HC'+n);const d=CHIPS['74HC'+n];d.late=1;const f=t=>t.replace(/74LS(\d)/g,'74HC$1').replace(/오픈 컬렉터라/g,'오픈 드레인이라').replace(/오픈 컬렉터/g,'오픈 드레인').replace('(떠 있으면 HIGH로 읽혀서 9에 멈춰 있어요)','');d.title=f(d.title);d.desc=f(d.desc);}});
 const HCN=' 74HC(CMOS)는 입력 문턱이 전원 전압에 비례해요(5V에서 1.5V 아래 LOW, 3.5V 위 HIGH, 그 사이는 정해지지 않음). 입력을 비워 두면 값이 정해지지 않으니 꼭 연결하세요.';
 const HCTN=' 74HCT는 74HC와 같은 CMOS 칩이지만 입력 문턱이 TTL과 같아요(0.8V 아래 LOW, 2.0V 위 HIGH). 그래서 74LS 출력이나 5V TTL 신호를 그대로 받을 수 있어요. 출력은 74HC처럼 0V~5V까지 꽉 차게 나오고, 비워 둔 입력은 74HC처럼 값이 정해지지 않아요.';
-Object.keys(CHIPS).filter(n=>/^74HC\d/.test(n)).forEach(n=>{const h=CHIPS[n];h.fam='hc';if(['14','132'].includes(n.slice(4)))h.schm=true;   // 슈미트 입력은 문턱 사이에서도 이전 값을 지킴 → 기존 2.5V 판정 그대로
+Object.keys(CHIPS).filter(n=>/^74HC\d/.test(n)).forEach(n=>{const h=CHIPS[n];h.fam='hc';if(['14','132'].includes(n.slice(4)))h.schm=true;   // 슈미트 입력은 문턱 사이에서 이전 값을 지킴(아래 schmLv)
   
   def(Object.assign({},h,{name:'74HCT'+n.slice(4),fam:'hct',ttl:false,outs:[...h.outs],roles:Object.assign({},h.roles),desc:h.desc+HCTN}));h.desc+=HCN;});
 const CATS=[['gate','게이트'],['ff','플립플롭·래치'],['shift','시프트 레지스터'],['cnt','카운터'],['mux','디코더·인코더·멀티플렉서'],['math','연산·비교'],['buf','버퍼'],['disp','7세그먼트 디코더'],['ledx','LED 표시 소자'],['timer','타이머']];
@@ -3842,8 +3848,12 @@ const CATMAP={'00':'gate','02':'gate','04':'gate','08':'gate','10':'gate','11':'
   '03':'gate','05':'gate','09':'gate','132':'gate','07':'buf','126':'buf','240':'buf','244':'buf',
   '74':'ff','75':'ff','76':'ff','112':'ff','175':'ff','73':'ff','109':'ff','273':'ff','373':'ff','374':'ff','164':'shift','165':'shift','194':'shift','595':'shift','163':'cnt','393':'cnt','42':'mux','148':'mux','158':'mux','83':'math','688':'math','90':'cnt','93':'cnt','161':'cnt','192':'cnt','193':'cnt','138':'mux','139':'mux','151':'mux','153':'mux','157':'mux',
   '283':'math','85':'math','125':'buf','4511':'disp','47':'disp','46':'disp','48':'disp','NE555':'timer'};
-/* CMOS 칩 입력 문턱: 저항·커패시터를 거친(아날로그) 줄의 전압으로 LOW/HIGH/정해지지 않음(X)을 고른다. 74HC는 전원의 30%·70%, 74HCT는 TTL과 같은 0.8V·2.0V */
-function famLv(d,v,vcc){const vc=vcc==null?5:vcc,[lo,hi]=d.fam==='hct'?[0.8,2.0]:[0.3*vc,0.7*vc];return v<=lo?L:v>=hi?Hh:X;}
+/* 칩 입력 문턱: 저항·커패시터를 거친(아날로그) 줄의 전압으로 LOW/HIGH/정해지지 않음(X)을 고른다. 74HC·CD4000은 전원의 30%·70%, 74LS·74HCT는 0.8V·2.0V, 555의 RESET은 약 0.7V */
+for(const d of Object.values(CHIPS)){if(d.is555)d.fam='555';else if(/^74LS/.test(d.name)){d.fam='ls';if(/^74LS(14|132)$/.test(d.name))d.schm=true;}else if(/^CD4/.test(d.name))d.fam='cd';}
+function famLv(d,v,vcc){const vc=vcc==null?5:vcc,[lo,hi]=d.fam==='555'?[0.7,0.7]:d.fam==='hct'||d.fam==='ls'?[0.8,2.0]:[0.3*vc,0.7*vc];return v<=lo?L:v>=hi?Hh:X;}
+/* 슈미트 트리거 입력(14·132): 올라갈 때 문턱 VT+, 내려갈 때 문턱 VT−(대표값). 그 사이에서는 이전 값을 지킨다(히스테리시스) */
+const schmVt=(d,vcc)=>{const vc=vcc==null?5:vcc;return d.fam==='ls'?[.8,1.6]:d.fam==='hct'?[.17*vc,.3*vc]:[.31*vc,.53*vc];};
+function schmLv(d,v,vcc,prev){const [lo,hi]=schmVt(d,vcc);return v<=lo?L:v>=hi?Hh:prev===L||prev===Hh?prev:v>=(lo+hi)/2?Hh:L;}
 const chipNum=n=>n.replace(/^(74HCT|74HC|74LS|CD|NE)/,'');
 Object.values(CHIPS).forEach(d=>d.cat=d.disp||d.ledcat?'ledx':CATMAP[chipNum(d.name)]||CATMAP[d.name]||'gate');
 const SEG7PINS=['e','d','COM','c','dp','b','a','COM','f','g'];
@@ -3959,7 +3969,7 @@ const ARDSPEC={
   ano33iot:{form:'nano',nm:'3.3V · 32비트 48MHz + Wi-Fi',v:3.3,vin:[4.5,21],usb:'micro',col:'#13797A',chip:'32비트 48MHz',rad:'Wi-Fi·BLE',mA:7,tot:65,p12:'VUSB',p3:'AREF',pwm:[3,5,6,9],adc:12},
   ano33ble:{form:'nano',nm:'3.3V · 32비트 64MHz + BLE',v:3.3,vin:[4.5,21],usb:'micro',col:'#13797A',chip:'32비트 64MHz',rad:'BLE',mA:15,tot:100,p12:'VUSB',p3:'AREF',pwm:[3,5,6,9],adc:12},
   anorp:{form:'nano',nm:'3.3V · 듀얼코어 133MHz + Wi-Fi',v:3.3,vin:[5,21],usb:'micro',col:'#13797A',chip:'듀얼코어 133MHz',rad:'Wi-Fi·BLE',p12:'VUSB',p3:'AREF',pwm:[3,5,6,9],adc:12},
-  anoesp:{form:'nano',nm:'3.3V · 240MHz + Wi-Fi·BLE',v:3.3,vin:[6,21],usb:'c',col:'#16707E',chip:'듀얼코어 240MHz',rad:'Wi-Fi·BLE',mA:40,tot:200,p12:'VUSB',p3:'AREF/B0',pwm:[3,5,6,9],adc:12},
+  anoesp:{form:'nano',nm:'3.3V · 240MHz + Wi-Fi·BLE',v:3.3,vin:[6,21],usb:'c',col:'#16707E',chip:'듀얼코어 240MHz',rad:'Wi-Fi·BLE',mA:40,tot:200,p12:'VUSB',p3:'AREF/B0',pwm:[3,5,6,9],adc:12,vbus:1},
   amkr:{form:'mkr',nm:'3.3V · 32비트 48MHz',v:3.3,vin:[5,5.5],usb:'micro',col:'#13797A',chip:'32비트 48MHz',rad:'무선',mA:7,tot:65,pwm:[2,3,4,5,6,7],adc:12},
   auno3:{form:'uno',nm:'5V · 8비트 16MHz (R3형)',v:5,vin:[7,12],usb:'b',col:'#0F6E8C',chip:'8비트 MCU · DIP-28',mA:20,tot:200,W:68.6,H:53.4,pwm:[3,5,6,9,10,11],adc:10},
   aunor4m:{form:'uno',nm:'5V · 32비트 48MHz (R4형)',v:5,vin:[6,24],usb:'c',col:'#0F6E8C',chip:'32비트 MCU 48MHz',mA:8,tot:60,W:68.85,H:53.34,pwm:[3,5,6,9,10,11],adc:14},
@@ -4114,7 +4124,7 @@ const ardDipDraw=D=>(c,ph,r)=>{const xs=ph.map(p=>p.x),ys=ph.map(p=>p.y),x0=Math
   return s;};
 for(const [k,D] of Object.entries(ARDSPEC)){if(D.form!=='nano'&&D.form!=='mkr')continue;const mkr=D.form==='mkr';
   pxDef({k,sub:'ard',pre:'U',title:ardTitle(k,D),lay:'dip',cols:rng(mkr?14:15,i=>i),rows:mkr?['b','i']:['c','h'],rw:mkr?20.32:15.24,pins:mkr?mkrPins(D):nanoPins(D),ard:D,init:()=>({}),draw:ardDipDraw(D),
-    desc:ardDesc(D,mkr?'2×14핀, 줄 간격 800mil(20.32mm) — 브레드보드의 b줄과 i줄에 꽂혀서 양쪽에 a·j줄 한 줄씩만 남아요(배선 공간이 좁아요). 61.5 × 25mm. 1번(AREF)·28번(5V) 쪽 끝에 USB가 있어요. 핀 이름 순서는 공개된 MKR 핀맵을 이 프로그램이 정리한 것이에요.':`2×15핀, 줄 간격 600mil(15.24mm) — 브레드보드의 c줄과 h줄에 꽂혀서 양쪽에 두 줄씩 남아요. 45 × 18mm. 1번 핀(D13)과 30번 핀(D12)이 있는 끝에 ${USBN[D.usb]}가 있어요.${D.p12==='VUSB'?' 12번 핀은 VUSB(납땜 점퍼를 이어야 USB 5V가 나와요 — 기본은 끊김)예요.':''}`),
+    desc:ardDesc(D,mkr?'2×14핀, 줄 간격 800mil(20.32mm) — 브레드보드의 b줄과 i줄에 꽂혀서 양쪽에 a·j줄 한 줄씩만 남아요(배선 공간이 좁아요). 61.5 × 25mm. 1번(AREF)·28번(5V) 쪽 끝에 USB가 있어요. 핀 이름 순서는 공개된 MKR 핀맵을 이 프로그램이 정리한 것이에요.':`2×15핀, 줄 간격 600mil(15.24mm) — 브레드보드의 c줄과 h줄에 꽂혀서 양쪽에 두 줄씩 남아요. 45 × 18mm. 1번 핀(D13)과 30번 핀(D12)이 있는 끝에 ${USBN[D.usb]}가 있어요.${D.vbus?' 12번 핀은 VBUS예요: USB를 꽂으면 5V가 바로 나오고, VIN으로만 켜면 나오지 않아요.':D.p12==='VUSB'?' 12번 핀은 VUSB(납땜 점퍼를 이어야 USB 5V가 나와요 — 기본은 끊김)예요.':''}`),
     props:c=>ardProps(c),bind:c=>ardBind(c)});}
 /* ② 점퍼 연결형: 계측기처럼 등록(크기·단자·기본값·전선 색·이름) */
 const ARDJC=nm=>/^GND/.test(nm)?'#24282D':/^(5V|VIN)/.test(nm)?'#D93A3A':/^(3\.3V|IOREF)/.test(nm)?'#E57A1F':/^(A\d|DAC)/.test(nm)?'#2F6FDB':'#E8B820';
@@ -4165,7 +4175,7 @@ function ardDrive(c,hs,netOf,add,srcV){const D=ardSpec(c),N=ardNames(c),r=rt(c),
   N.forEach((nm,k)=>{if(/^VIN/.test(nm)){const v=srcV.get(netOf[hs[k]]);if(v>vin)vin=v;}});
   const pw=usb||(vin>=D.vin[0]&&vin<=D.vin[1]+.5);r.apw=pw;r.vin=vin;
   N.forEach((nm,k)=>{const n=netOf[hs[k]],w=nm.split(' ')[0];
-    if(w==='GND')add(n,L);else if(!pw)return;else if(w==='5V'){add(n,Hh);srcV.set(n,5);}else if(w==='3V3'||w==='3.3V'||w==='VCC'){add(n,Hh);srcV.set(n,3.3);}else if(w==='IOREF'){add(n,Hh);srcV.set(n,D.v);}});
+    if(w==='GND')add(n,L);else if(!pw)return;else if(w==='VUSB'){if(D.vbus&&usb){add(n,Hh);srcV.set(n,5);}}else if(w==='5V'){add(n,Hh);srcV.set(n,5);}else if(w==='3V3'||w==='3.3V'||w==='VCC'){add(n,Hh);srcV.set(n,3.3);}else if(w==='IOREF'){add(n,Hh);srcV.set(n,D.v);}});
   const RN=ARDRUN.get(c.id);if(pw&&RN&&RN.on)RN.drive(hs,netOf,add,srcV);}   // 보드에 올린 코드의 핀 출력(아래 아두이노 실행기)
 const ARDRUN=new Map(),ARDNETPWM=new Map();   // 보드 id → 실행기, 줄 → PWM 듀티비·서보 펄스
 const ardStTx=c=>{const R=ARDRUN.get(c.id);return R?(R.err?'코드 오류':R.on?'코드 실행 중':'전원 켜짐'):'전원 켜짐';};
@@ -4290,9 +4300,11 @@ function settle(){
       for(const c of psus){const hs=ph.get(c.id);for(const q of psuChs(c)){if(!q.on)continue;const v=q.v;add(netOf[hs[q.m]],L);add(netOf[hs[q.p]],v>=3?Hh:v<=1?L:X);srcV.set(netOf[hs[q.p]],v);}}   // 채널마다 − 는 GND(공통 접지), + 는 그 채널 전압
       for(const c of fgs){const hs=ph.get(c.id);for(const x of fgOn(c)){const v=fgVolt(x.q,now);add(netOf[hs[x.g]],L);add(netOf[hs[x.o]],v>=2.5?Hh:L);srcV.set(netOf[hs[x.o]],v);}}
       for(const c of clks)add(netOf[ph.get(c.id)[0]],clkVal(c,now));}
-    for(const c of ics){const o=rt(c).out;if(!o)continue;const hs=ph.get(c.id);
-      for(let k=0;k<o.length;k++)if(o[k]!==Z)add(netOf[hs[k]],o[k]);}
     ARDNETPWM.clear();if(S.power)for(const c of ards)ardDrive(c,ph.get(c.id),netOf,add,srcV);   // 아두이노 호환 보드: USB·VIN → 5V·3V3 핀, GND
+    // 칩 출력: HIGH는 그 칩의 전원 전압만큼(3.3V로 켠 74HC → 3.3V, 9V로 켠 555 → 9V). 전원이 5V면 예전과 같다
+    for(const c of ics){const o=rt(c).out;if(!o)continue;const hs=ph.get(c.id),d=defOf(c);let vc=null;
+      if(d&&!d.free&&d.vcc!=null&&d.idx[d.vcc]!=null){const n=netOf[hs[d.idx[d.vcc]]];vc=srcV.has(n)?srcV.get(n):volt.has(n)?volt.get(n):null;}
+      for(let k=0;k<o.length;k++)if(o[k]!==Z){const n=netOf[hs[k]];add(n,o[k]);if(o[k]===Hh&&vc!=null&&Math.abs(vc-5)>.01&&!srcV.has(n))srcV.set(n,vc);}}
     lvl=new Map();for(const [net,mk] of m)lvl.set(net,combine(mk));strong=new Map(lvl);
     weak=new Set();const wm=new Map();let ch=true,guard=0;
     while(ch&&guard++<60){ch=false;
@@ -4419,7 +4431,8 @@ function settle(){
       const vn=n=>V.has(n)?V.get(n):known.has(n)?known.get(n):null;
       for(const a of anaL)a.r.ast=[];for(const a of anaL)a.r.ast.push({k:a.k,st:a.on?a.st:'off',code:a.code,n:a.bits?a.bits.length:0});
       for(const t of trA){t.r.stS=t.st;t.r.on=!!t.st;if(t.bj)t.r.ib=t.d&&t.d.st===1?t.d.i:0;else{const g=vn(t.b),sv=vn(t.e);t.r.vgs=g!=null&&sv!=null?g-sv:null;}
-        const vc=vn(t.cN),ve=vn(t.e);t.r.vce=vc!=null&&ve!=null?t.pol*(vc-ve):null;t.r.sat=t.st==='sat'||t.st==='sat0'||t.st==='lin';}
+        const vc=vn(t.cN),ve=vn(t.e);t.r.vce=vc!=null&&ve!=null?t.pol*(vc-ve):null;
+        {const {T}=t,x=t.r.vce;let i=0;if(x!=null&&t.cN!==t.e){if(t.bj){const [v0,rs]=trSat(T);i=t.st==='sat'?(x-v0)/rs:t.st==='act'?T.beta*(t.r.ib||0):0;}else i=t.st==='lin'?x/T.ron:t.st==='on'?T.gm*Math.max(0,t.pol*(t.r.vgs||0)-T.vth):0;}t.r.ic=Math.max(0,i);}   /* 컬렉터·드레인 전류 */t.r.sat=t.st==='sat'||t.st==='sat0'||t.st==='lin';}
       for(const e of Cl){const a=vn(e.a),b=vn(e.b);if(a!=null&&b!=null){const v0=e.r.v||0,i=(a-b-v0)/(h/e.C+e.esr);e.r.v=v0+i*h/e.C;e.r.ic=i;}}
       for(const e of indL){const a=vn(e.a),b=vn(e.b);if(e.a===e.b||a==null||b==null){e.r.iL=0;e.r.vL=0;continue;}const ip=e.r.iL||0,i=(a-b+(e.L/h)*ip)/(e.R+e.L/h),vl=a-b;e.r.iL=i;e.r.vL=vl;let kick=vl*i<0?Math.abs(vl):0;if(A0&&vl*i<0&&Math.abs(ip)>5e-3&&Math.abs(i)<.5*Math.abs(ip)){const ia=ix.get(e.a),ib=ix.get(e.b),G=1/(e.R+e.L/h),q=ia!==undefined?ia:ib,s0=OF[q],n0=LN[q],M=A0.slice(s0,s0+n0).map(r=>r.slice());for(const r of M)r[n0]=0;if(ia!==undefined){M[ia-s0][ia-s0]-=G;M[ia-s0][n0]=1;}if(ib!==undefined){M[ib-s0][ib-s0]-=G;M[ib-s0][n0]=-1;}if(ia!==undefined&&ib!==undefined){M[ia-s0][ib-s0]+=G;M[ib-s0][ia-s0]+=G;}gsolve(M,n0);const Rth=Math.abs((ia!==undefined?M[ia-s0][n0]:0)-(ib!==undefined?M[ib-s0][n0]:0));kick=Math.max(kick,Math.min(1e4,Math.abs(ip)*Math.min(Rth,Math.sqrt(e.L/IND_CP))));}e.r.vpk=Math.max(kick,(e.r.vpk||0)*Math.exp(-h/.5));}   /* 코일이 전류를 내보낼 때(끊는 순간) 진짜 역전압 = 그때 전류 × 바깥 저항 */
       for(const c of t555){const d=CHIPS[c.chip],hs=ph.get(c.id);const va=k=>{const n=netOf[hs[d.idx[k]]];const x=vn(n);return x!=null?x:vOf(n);};
@@ -4435,6 +4448,7 @@ function settle(){
     volt=V;
   }
   resolve();analogStep();
+  const hasCap=S.comps.some(c=>c.t==='cap');
   let stable=false,iters=80,stepChips=[];
   if(SLOW.on){const tn=performance.now(),hz=Math.max(0,...clks.map(c=>+c.hz||0),...fgs.flatMap(c=>fgOn(c).map(x=>+x.q.hz||0)));
     // 한 단계 간격: 기본 140ms÷속도, 단 가장 빠른 클럭의 반주기 안에 세 번은 계산되게(엣지를 놓치지 않게)
@@ -4448,7 +4462,11 @@ function settle(){
       let out=null;
       if(pw){if(!r.st)r.st=d.init?d.init():{};
         const va=nm=>vOf(netOf[hs[d.idx[nm]]]);
-        const g=nm=>{const k=d.idx[nm],v=lv(k);if(d.fam&&(v===L||v===Hh)&&volt.has(netOf[hs[k]])&&!d.schm)return famLv(d,volt.get(netOf[hs[k]]),va(d.vcc));return v===L||v===Hh?v:(d.ttl&&v===Z)?Hh:X;};
+        const g=nm=>{const k=d.idx[nm],v=lv(k);if(d.schm){const q=r.sm||(r.sm={});if((v===L||v===Hh)&&volt.has(netOf[hs[k]]))return q[k]=schmLv(d,volt.get(netOf[hs[k]]),va(d.vcc),q[k]);if(v===L||v===Hh)q[k]=v;}
+          else if(d.fam&&(v===L||v===Hh)&&volt.has(netOf[hs[k]])){const u=volt.get(netOf[hs[k]]),x=famLv(d,u,va(d.vcc));if(!hasCap)return x;
+            // 커패시터로 전압이 움직이는 중에 문턱 사이(LOW도 HIGH도 아닌 구간)를 지날 때는 이전 값을 지킨다(실제 칩은 그 사이 어딘가에서 한 번 바뀜). 멈춰 있으면 정해지지 않음(X)
+            const m=r.am||(r.am={}),q=m[k]||(m[k]={v:u,t:now,x:null,mv:false});if(Math.abs(u-q.v)>.02)q.mv=true;if(now-q.t>=.004){q.mv=Math.abs(u-q.v)>.02*(now-q.t);q.v=u;q.t=now;}
+            if(x!==X){q.x=x;return x;}return q.x!=null&&q.mv?q.x:X;}return v===L||v===Hh?v:(d.ttl&&v===Z)?Hh:X;};
         const o=d.eval(g,r.st,va);out=d.pins.map(p=>p in o?o[p]:Z);}
       else r.st=null;
       const prev=r.out;
@@ -4521,10 +4539,10 @@ function settle(){
   rch=rch||rchT;
   for(const c of ics){const o=rt(c).out;if(!o)continue;const hs=ph.get(c.id),sk=c.t==='ic'&&c.chip==='DRV-SINK8';o.forEach((v,k)=>{if(v===Hh||v===L)(sk?sinkDrv:icDrv).set(netOf[hs[k]],c);});}
   for(const c of S.comps){const hs=ph.get(c.id),w0=W_.length;
-    if(c.t==='px'&&PX[c.kind].dio&&S.power){const nm=`${LBL.get(c.id)} ${PX[c.kind].title.replace(/ \(.*$/,'')}`,vS=n=>strong.has(n)?vOf0(n):vOf(n);let hot=0,rv=0,zp=0,sh=false;
+    if(c.t==='px'&&PX[c.kind].dio&&PX[c.kind].dio[0][2]!=='body'&&S.power){const nm=`${LBL.get(c.id)} ${PX[c.kind].title.replace(/ \(.*$/,'')}`,vS=n=>strong.has(n)?vOf0(n):vOf(n);let hot=0,rv=0,zp=0,sh=false;
       for(const d of rt(c).di||[]){const va=vS(d.a),vk=vS(d.k);if(va==null||vk==null||d.a===d.k)continue;const v=va-vk,m=d.m;
         if(strong.has(d.a)&&strong.has(d.k)&&(v>m.vf+.05||(m.vz&&-v>m.vz+.05)))sh=true;
-        else{if(d.i>hot)hot=d.i;if(m.vz&&d.i<0)zp=Math.max(zp,-d.i*m.vz);}
+        else{if(d.i>hot)hot=d.i;if(m.vz&&d.i<0)zp=Math.max(zp,d.i*v);}
         if(!m.vz&&-v>m.vr)rv=Math.max(rv,-v);}
       const m=DIOM[PX[c.kind].dio[0][2]];
       if(PX[c.kind].tr){const T=PX[c.kind].tr;
@@ -4538,7 +4556,12 @@ function settle(){
       if(zp>m.pmax)W_.push(['bad',`${nm}에서 약 ${zp.toFixed(2)}W가 열로 나가요. 정격 ${m.pmax}W를 넘어서 타요. 직렬 저항을 더 크게 하세요.`]);
       else if(zp>.6*(m.pmax||1))W_.push(['warn',`${nm}에서 약 ${zp.toFixed(2)}W가 열로 나가요. 정격의 60%를 넘으면 뜨거워져요.`]);}}
     if(c.t==='px'&&PX[c.kind].ana&&S.power){const A_=rt(c).ast||[],nm=`${LBL.get(c.id)} ${PX[c.kind].title.replace(/ \(.*$/,'')}`,M=PX[c.kind].ana,pn=i=>`${i+1}번(${PX[c.kind].pins[i].split(' ')[0]})`;
-      if(A_.length&&A_.every(a=>a.st==='off'))W_.push(['warn',M.reg?`${nm}의 입력(VIN)에 전압이 없거나 3V보다 낮아서 출력이 안 나와요. VIN을 전원에 이으세요.`:`${nm}에 전원이 안 들어와요. ${pn(M.dac?M.dac.vdd:M.vcc)} 핀을 + 에, ${pn(M.dac?M.dac.gnd:M.vee!=null?M.vee:M.gnd)} 핀을 ${M.vee!=null?'GND(또는 −전원)':'GND'}에 이으세요${M.oa?` (두 전원 차가 ${M.vmin||5}V 이상이어야 동작)`:''}.`]);}
+      if(A_.length&&A_.every(a=>a.st==='off'))W_.push(['warn',M.reg?`${nm}의 입력(VIN)에 전압이 없거나 3V보다 낮아서 출력이 안 나와요. VIN을 전원에 이으세요.`:`${nm}에 전원이 안 들어와요. ${pn(M.dac?M.dac.vdd:M.vcc)} 핀을 + 에, ${pn(M.dac?M.dac.gnd:M.vee!=null?M.vee:M.gnd)} 핀을 ${M.vee!=null?'GND(또는 −전원)':'GND'}에 이으세요${M.oa?` (두 전원 차가 ${M.vmin||5}V 이상이어야 동작)`:''}.`]);
+      if(M.vmax){const q=k=>k==null?null:vOf(netOf[hs[k]]),hi=q(M.reg?M.reg.in:M.dac?M.dac.vdd:M.vcc),lo=q(M.reg?M.reg.out:M.dac?M.dac.gnd:M.vee!=null?M.vee:M.gnd);if(hi!=null&&lo!=null&&hi-lo>M.vmax)W_.push(['bad',`${nm}의 ${M.reg?'입력과 출력 사이':'두 전원 핀 사이'}에 ${(hi-lo).toFixed(1)}V가 걸려요. 최대 ${M.vmax}V라 실제로는 망가져요.`]);}}
+    if(c.t==='px'&&PX[c.kind].tr&&S.power){const T=PX[c.kind].tr,r=rt(c),bj=T.b!=null,i=r.ic||0,x=Math.abs(r.vce||0),im=T.ic||(T.jf?0:T.id),vm=T.vce||T.vds,P=i*x,pm=TRPW[PX[c.kind].pkg]||.6,nm=`${LBL.get(c.id)} ${PX[c.kind].title.replace(/ \(.*$/,'')}`;
+      if(im&&i>im)W_.push(['bad',`${nm}의 ${bj?'컬렉터로':'드레인으로'} 약 ${fmtA(i)}가 흘러요. 이 트랜지스터는 ${fmtA(im)}까지라 실제로는 타요. 부하의 저항을 키우거나 전류가 더 큰 트랜지스터로 바꾸세요.`]);
+      else if(P>pm)W_.push(['warn',`${nm}에서 약 ${fmtW(P)}가 열로 나가요(${bj?'C-E':'D-S'} ${x.toFixed(1)}V × ${fmtA(i)}). ${PX[c.kind].pkg} 몸통은 방열판 없이 ${fmtW(pm)}쯤까지라 뜨거워져 상할 수 있어요. ${bj?'베이스 전류를 늘려 다 켜거나':'게이트 전압을 높여 다 켜거나'}, 전류를 줄이거나, 방열판을 달아요.`]);
+      if(x>vm)W_.push(['bad',`${nm}의 ${bj?'C-E':'D-S'} 사이에 ${x.toFixed(0)}V가 걸려요. 견디는 전압 ${vm}V를 넘어서 실제로는 망가져요.`]);}
     if(c.t==='px'&&PX[c.kind].tr&&PX[c.kind].tr.g!=null&&S.power){const T=PX[c.kind].tr,nm=`${LBL.get(c.id)} ${PX[c.kind].title.replace(/ \(.*$/,'')}`,vg=vOf(netOf[hs[T.g]]),vs=vOf(netOf[hs[T.s]]),x=vg!=null&&vs!=null?(T.t==='nmos'?vg-vs:vs-vg):null;
       // 게이트가 떠 있음: 그 줄에 전원·출력도, 저항도, 다른 부품 다리도 없다
       const ng=netOf[hs[T.g]],flo=!strong.has(ng)&&vg==null;
@@ -4559,8 +4582,8 @@ function settle(){
     if(c.t==='ic'&&S.power&&!rt(c).pw){const d=CHIPS[c.chip];
       W_.push(['warn',`${LBL.get(c.id)} ${c.chip}에 전원이 안 들어가요. ${d.idx[d.vcc]+1}번 핀(${d.vcc})을 + 에, ${d.idx[d.gnd]+1}번 핀(${d.gnd})을 − 에 연결하세요.${psus.length?' (파워 서플라이나 건전지를 쓰는 중이라 레일에 자동 전원이 없어요. 전원의 +, −가 이 칩의 레일까지 전선으로 이어져 있는지 보세요.)':''}`]);}
     if(c.t==='ic'&&S.power&&rt(c).pw&&!CHIPS[c.chip].free){const d=CHIPS[c.chip],v=srcV.get(netOf[hs[d.idx[d.vcc]]]);
-      // 칩 종류마다 쓸 수 있는 전원 전압이 다르다: 74LS 4.5~5.5V, 74HC 2~6V, CD4000 계열 3~18V, NE555 4.5~16V
-      const [lo,hi]=c.chip==='NE555'?[4.5,16]:c.chip.startsWith('CD4')?[3,18]:c.chip.startsWith('74HC')?[2,6]:[4.5,5.5];
+      // 칩 종류마다 쓸 수 있는 전원 전압이 다르다: 74LS 4.75~5.25V, 74HCT 4.5~5.5V, 74HC 2~6V, CD4000 계열 3~18V, NE555 4.5~16V
+      const [lo,hi]=c.chip==='NE555'?[4.5,16]:c.chip.startsWith('CD4')?[3,18]:c.chip.startsWith('74HCT')?[4.5,5.5]:c.chip.startsWith('74HC')?[2,6]:c.chip.startsWith('74LS')?[4.75,5.25]:[4.5,5.5];
       if(v>hi)W_.push(['bad',`${LBL.get(c.id)} ${c.chip}에 ${v}V가 걸려 있어요. 이 칩은 ${lo}~${hi}V용이라 실제로는 망가져요. 전원 전압을 낮추세요.`]);
       else if(v<lo)W_.push(['warn',`${LBL.get(c.id)} ${c.chip}의 전원이 ${v}V예요. 이 칩은 ${lo}V 이상이 필요해서 실제로는 제대로 동작하지 않을 수 있어요.`]);}
     if(c.t==='res'&&S.power){const na=netOf[hs[0]],nb=netOf[hs[1]];
@@ -4582,7 +4605,7 @@ function settle(){
       const noR=lit&&ai==null&&c.lk!=='res'&&!weak.has(netOf[hs[0]])&&!weak.has(netOf[hs[1]]);   // 회로 계산 전류(ai)가 있으면 위에서 전류로 따진다
       SIM.led.set(c.id,{lit,noR,rev:a===L&&k===Hh,br:(ai!=null?Math.max(.25,Math.min(1,ai/.01)):1)*Math.max(.08,(ARDNETPWM.get(netOf[hs[0]])||ARDNETPWM.get(netOf[hs[1]])||{d:1}).d??1)});   // br: 흐르는 전류로 밝기(10mA에서 최대)
       if(noR)W_.push(['warn',`${LBL.get(c.id)} LED에 저항 없이 전압이 바로 걸려 있어요. 실제로는 LED가 탈 수 있으니 220Ω~1kΩ 저항을 직렬로 넣으세요.`]);
-      if(a===L&&k===Hh&&c.lk!=='bip')W_.push(['warn',`${LBL.get(c.id)} LED가 거꾸로 꽂혀 있어요. 긴 다리(애노드, +)가 높은 전압 쪽이어야 켜져요.`]);}
+      if(a===L&&k===Hh&&c.lk!=='bip')W_.push(['warn',`${LBL.get(c.id)} LED가 거꾸로 꽂혀 있어요. 긴 다리(애노드, +)가 높은 전압 쪽이어야 켜져요.${(vOf(netOf[hs[1]])||0)-(vOf(netOf[hs[0]])||0)>5.5?' 거꾸로 5V가 넘게 걸려서 LED가 망가질 수도 있어요.':''}`]);}
     if(c.t==='cap'&&S.power){const v=Math.abs(rt(c).v||0),dk=c.dk||(c.farad>=1e-6?'alu':'x7r'),vr=c.vr||CAPDK[dk][2],k=dk==='tant'?2:dk==='alu'?1.5:1;
       if(v>.5&&vr<k*v)W_.push([vr<v?'bad':'warn',`${LBL.get(c.id)} ${CAPDK[dk][0]} 커패시터(정격 ${vr}V)에 ${v.toFixed(1)}V가 걸려요. ${k>1?`이 종류는 정격 전압을 쓰는 전압의 ${k}배 이상(${(k*v).toFixed(1)}V↑)으로 골라야 오래 써요.`:'정격 전압보다 높아요.'}`]);}
     if(c.t==='cap'&&S.power&&capPol(c)&&(rt(c).v||0)<-0.5)W_.push(['warn',`${LBL.get(c.id)} 전해 커패시터의 극성이 반대예요. + 극(처음 누른 쪽)이 높은 전압 쪽이어야 해요. 실제로는 터질 수 있어요.`]);
@@ -5822,7 +5845,7 @@ function propEditor(c){
     else if(d.ana)h+=`<p class="desc">${d.nid?`부품 이름(중립): <code>${esc(d.nid)}</code><br>`:''}지금: ${anaTx(c,rt(c))}</p>`;
     else if(d.blk)h+=`<p class="desc">${d.nid?`부품 이름(중립): <code>${esc(d.nid)}</code><br>`:''}핀 ${d.pins.length}개 · 시뮬레이션 없음(블록)</p>`;
     else if(d.dio){const di=rt(c).di||[],m=DIOM[d.dio[0][2]],fA=x=>Math.abs(x)>=1?Math.abs(x).toFixed(2)+' A':(Math.abs(x)*1000).toFixed(1)+' mA';
-      h+=`<p class="desc">${m.nm} · 켜지는 전압 약 ${m.vf}V${m.vz?` · 제너 전압 ${m.vz}V (정격 ${m.pmax}W)`:` · 역전압 한계 ${m.vr}V`} · 전류 한계 ${m.imax>=1?m.imax+'A':m.imax*1000+'mA'}<br>지금: ${di.length?di.map((x,q)=>(di.length>1?`D${q+1} `:'')+(x.st===1?'정방향 '+fA(x.i):x.st===-1?'제너 동작 '+fA(x.i):'끊김')).join(' · '):'끊김'}</p>`;}
+      h+=`<p class="desc">${m.nm} · 켜지는 전압 약 ${m.vf}V${m.vz?` · 제너 전압 ${m.vn||m.vz}V (정격 ${m.pmax}W)`:` · 역전압 한계 ${m.vr}V`} · 전류 한계 ${m.imax>=1?m.imax+'A':m.imax*1000+'mA'}<br>지금: ${di.length?di.map((x,q)=>(di.length>1?`D${q+1} `:'')+(x.st===1?'정방향 '+fA(x.i):x.st===-1?'제너 동작 '+fA(x.i):'끊김')).join(' · '):'끊김'}</p>`;}
     else if(d.air){const L_=airL(c),X=f=>ohmTx(Math.max(.01,+(2*Math.PI*f*L_).toPrecision(3)));
       h+=`<div class="prop"><label>감은 수</label><div class="seg" id="pxN">${[5,10,15,20,30,50,80,120].map(v=>`<button data-v="${v}" aria-pressed="${(c.turns||20)===v}">${v}회</button>`).join('')}</div></div>`
         +`<div class="prop"><label>코일 지름</label><div class="seg" id="pxD">${[5,8,10,15,20,30].map(v=>`<button data-v="${v}" aria-pressed="${(c.dmm||10)===v}">${v}mm</button>`).join('')}</div></div>`
@@ -6177,21 +6200,22 @@ const WREAL_IC={
   '85':['칩 하나만 쓸 때는 이어 붙이기 입력 중 A=B는 + 에, A<B와 A>B는 − 에 이어요.'],
   '14':['안 쓰는 입력도 + 나 − 에 이어 둬요. 떠 있는 입력은 출력을 혼자 떨게 만들어요.']};
 for(const [a,b] of [['46','47'],['193','192'],['83','283']])WREAL_IC[a]=WREAL_IC[b];
-for(const n of ['73','74','76','109','112'])WREAL_IC[n]=WREAL_FF;
+for(const n of ['74','76','109','112'])WREAL_IC[n]=WREAL_FF;
+WREAL_IC['73']=['클리어 핀(CLR̅)은 쓰지 않으면 + 에 이어요. 프리셋은 없어요.',WREAL_FF[1]];
 for(const n of ['03','05','07','09'])WREAL_IC[n]=WREAL_OC;
-for(const n of ['125','126','240','244'])WREAL_IC[n]=WREAL_TRI;
+for(const n of ['125','126','240','244','373','374'])WREAL_IC[n]=WREAL_TRI;
 const WREAL_DISP=['LED가 여러 개 든 부품이에요. 획(칸)마다 저항을 하나씩 달아요. 공통 핀에 저항 하나만 달면 켜진 수에 따라 밝기가 달라져요.','공통 애노드형(공통 핀을 + 에)과 공통 캐소드형(공통 핀을 − 에)은 겉모습이 같아요. 건전지와 저항으로 한 칸을 켜 보고 확인해요.','핀 자리는 제품마다 다를 수 있어요. 처음 쓰는 부품은 한 칸씩 켜서 확인해요.'];
 const WREAL_COIL='릴레이·모터 같은 코일을 끌 때는 높은 역전압이 생겨요. 코일과 나란히 다이오드를 띠가 + 쪽을 보게 달아요.';
 const WREAL_PX=[
   // 2026-12-21 보강: 센서·스위치·코일·표시 장치(직접 쓴 문장)
   [/^(sldr|sntc|ntc|sfsr)$/,['저항만 바뀌는 부품이라 혼자서는 전압이 나오지 않아요. 고정 저항(10kΩ쯤)과 직렬로 이어 전압 나누기로 읽어요.','고정 저항 값은 센서가 가장 자주 쓰일 때의 저항과 비슷하게 고르면 변화가 크게 보여요.','다리를 너무 짧게 자르거나 납땜을 오래 하면 값이 바뀌거나 깨져요.']],
-  [/^slm35$/,['평평한 면을 보고 왼쪽부터 +Vs·Vout·GND예요. 거꾸로 꽂으면 금방 뜨거워져요(그럼 바로 전원을 꺼요).','출력은 1°C에 10mV라 작아요. 긴 전선을 쓰면 잡음이 섞이니 출력 가까이에 0.1µF를 달아요.']],
-  [/^shall$/,['디지털 홀 센서는 출력이 오픈 컬렉터인 경우가 많아 풀업 저항(10kΩ)이 있어야 HIGH가 나와요.','자석의 N극·S극 중 한쪽에만 반응하는 종류가 있어요. 안 되면 자석을 뒤집어 봐요.']],
+  [/^slm35$/,['평평한 면을 보고 왼쪽부터 +Vs·Vout·GND예요. 거꾸로 꽂으면 금방 뜨거워져요(그럼 바로 전원을 꺼요).','출력은 1°C에 10mV라 작아요. 긴 전선을 쓰면 잡음이 섞여요. 0.1µF는 +Vs와 GND 사이에 달아요. 출력에 커패시터를 바로 달면 센서가 떨 수 있으니(발진), 달려면 출력에 2kΩ쯤 저항을 먼저 거쳐요.']],
+  [/^shall$/,['디지털 홀 센서는 출력이 오픈 컬렉터인 경우가 많아 풀업 저항(10kΩ)이 있어야 HIGH가 나와요.','한쪽 극에만 반응하는 종류가 많아요(대개 글씨 쪽 면에 S극). 안 되면 자석을 뒤집어 봐요.']],
   [/^(smq2)$/,['히터가 있어 켜자마자는 값이 계속 바뀌어요. 몇 분 데운 뒤에 읽어요.','히터가 150mA쯤 써서 모듈 몸통이 뜨거워요. 보드 핀 말고 5V 전원에서 바로 주고, 만지지 않아요.']],
   [/^(smic|sir)$/,['DO(디지털)는 모듈의 작은 가변저항으로 문턱을 맞춰요. 처음엔 반응이 없거나 늘 켜져 있을 수 있어요.','AO(아날로그)를 읽으려면 아두이노의 A0 같은 아날로그 핀에 이어요.']],
   [/^ssoil$/,['DO(디지털)는 모듈의 작은 가변저항으로 문턱을 맞춰요. 처음엔 반응이 없거나 늘 켜져 있을 수 있어요.','탐침에 늘 전원을 넣어 두면 물속에서 금속이 빨리 삭아요. 읽을 때만 전원을 켜요.']],
   [/^spir$/,['켠 뒤 30초~1분은 주변에 적응하느라 출력이 제멋대로예요.','출력은 3.3V라 5V 칩 입력에는 HIGH 문턱이 아슬아슬할 수 있어요(74HCT나 트랜지스터로 맞춰요).','감지 시간·감도 가변저항과 반복 모드 점퍼를 먼저 확인해요.']],
-  [/^sjoy$/,['가운데에 있어도 값이 딱 512가 아니에요. 처음 값을 기준으로 빼서 써요.','SW(누름)는 오픈 드레인이라 풀업(INPUT_PULLUP)을 켜야 읽혀요.']],
+  [/^sjoy$/,['가운데에 있어도 값이 딱 512가 아니에요. 처음 값을 기준으로 빼서 써요.','SW(누름)는 GND로만 이어지는 스위치라 풀업(INPUT_PULLUP)을 켜야 읽혀요.']],
   [/^(stilt|sreed)$/,['스위치처럼 두 다리만 이어 줘요. 입력에는 풀업이나 풀다운 저항을 함께 달아요.','붙었다 떨어질 때 여러 번 튀어요. 카운터에 쓸 때는 걸러내기(RC·슈미트)를 해요.','유리 몸통(리드 스위치)은 다리를 몸통 바로 앞에서 구부리면 깨져요. 조금 떨어진 곳에서 구부려요.']],
   [/^(enc|rpg)$/,['A·B 두 신호가 조금씩 어긋나서 나와요. 둘 다 읽어야 방향을 알 수 있어요.','기계식 인코더는 접점이 튀어요. 핀마다 10kΩ 풀업과 0.01µF로 걸러 주면 덜 틀려요.']],
   [/^kp44$/,['가로(R)와 세로(C) 줄을 한 줄씩 LOW로 내리며 읽어요. 읽는 줄에는 풀업이 필요해요.','두세 키를 함께 누르면 누르지 않은 키가 눌린 것처럼 보일 수 있어요(키마다 다이오드로 막아요).']],
@@ -6228,7 +6252,7 @@ const WREAL_PX=[
   [/^dneo8$/,['DIN 앞에 330Ω쯤 저항을, 전원 줄에 큰 커패시터(470µF 이상)를 달면 첫 LED가 상하는 일을 줄여요.','방향이 있어요. 신호는 DIN으로 넣고 DOUT은 다음 막대로 보내요.','밝게 여러 개 켜면 보드의 5V 핀으로는 모자라요. 전원을 따로 주고 GND를 서로 이어요.']],
   [/^susr$/,['ECHO는 5V로 나와요. 3.3V 보드에는 저항 두 개로 전압을 나눠서 넣어요.']],
   [/^(sdht|doled|doledv|dlcd16i|sbme|smpu|sbh17)$/,['VCC와 GND 핀 순서가 제품마다 다를 수 있어요. 모듈에 적힌 글자를 보고 이어요.','통신선에는 풀업 저항이 필요해요. 모듈에 이미 달려 있는지 확인해요.']],
-  [/^a(no|mkr)/,['핀 하나에서 쓰는 전류는 20mA 안쪽으로 해요. 모터·릴레이는 트랜지스터로 켜요.','바깥 전원을 함께 쓸 때는 GND를 서로 이어야 신호가 맞아요.','입출력이 3.3V인 보드에는 5V 신호를 바로 넣지 않아요. 보드 설명의 입출력 전압을 확인해요.']]];
+  [/^a(no|mkr)/,['핀 하나에서 쓸 수 있는 전류는 보드마다 달라요: 8비트 5V 보드 20mA, 32비트 보드는 7~15mA인 것이 많아요(5V 32비트 48MHz 보드는 8mA). LED는 1kΩ쯤으로, 모터·릴레이는 트랜지스터로 켜요.','바깥 전원을 함께 쓸 때는 GND를 서로 이어야 신호가 맞아요.','입출력이 3.3V인 보드에는 5V 신호를 바로 넣지 않아요. 보드 설명의 입출력 전압을 확인해요.']]];
 // 2026-12-22 보강: 연습용 게이트·표시기·LED 드라이버·메모리·RF 모듈(직접 쓴 문장)
 const WREAL_GATE=(()=>{const c=(n,x)=>[`실물에는 게이트 하나짜리 대신 칩을 써요: ${n}. 칩의 전원 핀(VCC·GND)도 꼭 이어야 움직여요.`,...(x||[]),'남는 게이트의 입력은 비워 두지 말고 + 나 − 에 이어요(특히 74HC). 출력은 비워 둬요.'];
   return{AND:c('74HC08(2입력 AND 4개)'),OR:c('74HC32(2입력 OR 4개)'),NOT:c('74HC04(NOT 6개)'),NAND:c('74HC00(2입력 NAND 4개)'),XOR:c('74HC86(2입력 XOR 4개)'),
@@ -6251,7 +6275,7 @@ const WREAL_X={'LED-SFLUX':['다리 네 개 중 두 개씩 안에서 이어져 �
   'DRV-3W8':[WREAL_KIND,'DIO 줄은 읽을 때 칩이 LOW로만 당겨요. 풀업 저항(1kΩ~10kΩ)이 없으면 키를 읽지 못해요.',WREAL_DRV],
   'DRV-I2C':['SDA와 SCL에 풀업 저항(4.7kΩ쯤)이 필요해요. 모듈에 이미 달려 있는지 확인해요.','A0·A1·A2를 비워 두면 주소가 흔들릴 수 있어요. + 나 − 에 이어 정하고, 코드의 주소와 같은지 확인해요.',WREAL_DRV],
   'DRV-SINK8':['출력은 LOW로 당기기만 해요. 부하는 + 와 출력 사이에 이어요.','릴레이·모터를 켤 때는 COM 핀을 부하 전원의 + 에 이어야 안에 든 다이오드가 역전압을 막아 줘요.','켜져 있어도 출력에 1V쯤 남아요. LED 저항을 고를 때 이만큼 빼고 계산해요.','부하 전원이 따로 있으면 두 전원의 GND를 서로 이어요.'],
-  'DRV-SRC8':['출력은 + 쪽을 이어 주기만 해요. 부하는 출력과 − 사이에 이어요.','켜져 있어도 전압이 1.5V쯤 줄어요. 5V 전원이면 부하에는 3.5V쯤만 걸려요.','전원 핀(VS)과 GND가 나란히 있어요. 한 칸 밀려 꽂히면 바로 망가지니 핀 번호를 세어 봐요.'],
+  'DRV-SRC8':['출력은 + 쪽을 이어 주기만 해요. 부하는 출력과 − 사이에 이어요.','켜져 있어도 전압이 1.5V쯤 줄어요. 5V 전원이면 부하에는 3.5V쯤만 걸려요.','전원 핀(VS 9번)과 GND(10번)가 홈을 사이에 두고 마주 보고 있어요. 다른 칩처럼 모서리에 엇갈려 이으면 망가지니 핀 번호를 세어 봐요.'],
   'DRV-PSR8':['출력은 LOW로 당기기만 해요. 부하는 + 와 출력 사이에 이어요.','G̅는 − 에, SRCLR̅는 + 에 이어야 켜져요. 비워 두면 혼자 켜졌다 꺼졌다 해요.','데이터를 다 밀어 넣은 뒤 RCK를 한 번 올려야 출력이 바뀌어요.']};
 for(const n of ['DRV-14SEG','DRV-16SEG'])WREAL_X[n]=[WREAL_KIND,'획마다 저항이 필요한지 드라이버 규격표를 확인해요. 전류를 스스로 정하지 않는 칩이면 획마다 하나씩 달아요.','LE̅가 HIGH면 전에 받은 글자에 멈춰 있어요. 안 바뀌면 이 핀부터 봐요.',WREAL_DRV];
 const WREAL_RF='수백 MHz가 넘는 신호는 브레드보드로 다룰 수 없어요. 구멍과 전선이 안테나와 커패시터처럼 움직여요. 50Ω 동축 케이블과 전용 기판을 써요.';
@@ -6283,7 +6307,7 @@ function wikiReal(t,k){let a=[];
     if(m||sp.length){a.push('홈(또는 점)이 왼쪽에 오게 놓았을 때 왼쪽 아래가 1번 핀이에요. 거꾸로 꽂으면 전원이 반대로 걸려 칩이 뜨거워져요.');
       if(m){const v=d.idx[d.vcc],g=d.idx[d.gnd];if(v!==d.pins.length-1||g!==d.pins.length/2-1)a.push(`전원 핀이 모서리에 있지 않아요: ${d.vcc} ${v+1}번, ${d.gnd} ${g+1}번. 다른 칩처럼 모서리에 전원을 이으면 망가져요.`);}
       a=a.concat(sp);if(m){a=a.concat(WREAL_FAM[m[1]]);
-        if(m[1]==='LS'&&!WREAL_OC.includes(sp[0])&&!/^4[678]$/.test(m[2]))a.push('출력이 HIGH로 미는 힘은 약해요(약 0.4mA). LED는 + → 저항 → LED → 출력 순서로 달아 LOW일 때 켜면 밝아요(8mA까지).');
+        if(m[1]==='LS'&&!WREAL_OC.includes(sp[0])&&!/^4[678]$/.test(m[2]))a.push(/^(125|126|240|244|373|374)$/.test(m[2])?'버스용이라 출력이 세요(LOW로 당기기 24mA, HIGH로 밀기 2.6~15mA). LED에는 330Ω쯤 저항을 꼭 달아요.':'출력이 HIGH로 미는 힘은 약해요(약 0.4mA). LED는 + → 저항 → LED → 출력 순서로 달아 LOW일 때 켜면 밝아요(8mA까지).');
         if(m[1]!=='LS')a.push('LED를 켤 때는 330Ω~1kΩ 저항을 달아요. 출력 하나에 오래 흘려도 되는 전류는 수 mA예요.');}
       if(m)a.push('칩마다 전원 핀 가까이에 0.1µF 커패시터를 달아요. 없으면 다른 칩이 움직일 때 생기는 잡음에 잘못 움직여요.');}}
   else if(t.startsWith('px:')){for(const [re,x] of WREAL_PX)if(re.test(k)){a=x;break;}}
@@ -6310,7 +6334,7 @@ function wikiDoc(t){const f=wikiItem(t);if(!f)return'';const {it,g}=f,k=wikiKey(
   if(t.startsWith('ic:')){const d=CHIPS[k];h+=head(d.name+' — '+d.title,d.pins.length+'핀');
     facts.push(['번호',d.name],['핀 수',d.pins.length+'핀 DIP']);
     if(!d.free)facts.push(['전원',`${d.vcc} ${d.idx[d.vcc]+1}번 · ${d.gnd} ${d.idx[d.gnd]+1}번`]);
-    facts.push(['입력 문턱',d.is555?'전원의 1/3(TRIG)과 2/3(THRES)에서 바뀌어요. 5V면 약 1.67V와 3.33V예요':d.ttl?'TTL(74LS): 0.8V 아래 LOW, 2.0V 위 HIGH. 비워 둔 입력은 HIGH로 읽혀요':/^74HCT/.test(d.name)?'74HCT: TTL과 같은 0.8V·2.0V 문턱(CMOS). 비워 두면 안 돼요':/^74HC/.test(d.name)?'74HC(CMOS): 전원의 30% 아래 LOW, 70% 위 HIGH. 비워 두면 안 돼요':'규격표 참고']);
+    facts.push(['입력 문턱',d.schm?`슈미트 트리거(5V에서 대표값): 올라갈 때 약 ${schmVt(d,5)[1].toFixed(1)}V, 내려갈 때 약 ${schmVt(d,5)[0].toFixed(1)}V에서 바뀌고, 그 사이에서는 이전 값을 지켜요. ${d.fam==='ls'?'비워 둔 입력은 HIGH로 읽혀요':'비워 두면 안 돼요'}`:d.is555?'전원의 1/3(TRIG)과 2/3(THRES)에서 바뀌어요. 5V면 약 1.67V와 3.33V예요':d.ttl?'TTL(74LS): 0.8V 아래 LOW, 2.0V 위 HIGH. 비워 둔 입력은 HIGH로 읽혀요':/^74HCT/.test(d.name)?'74HCT: TTL과 같은 0.8V·2.0V 문턱(CMOS). 비워 두면 안 돼요':/^74HC/.test(d.name)?'74HC(CMOS): 전원의 30% 아래 LOW, 70% 위 HIGH. 비워 두면 안 돼요':d.fam==='cd'?'CMOS(CD4000 계열): 전원의 30% 아래 LOW, 70% 위 HIGH. 비워 두면 안 돼요':'규격표 참고']);
     h+=`<p>${esc(d.desc||'')}</p><h3>기본 정보</h3><table class="wfacts">${facts.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`;
     if(!d.free)h+=`<h3>핀 배치도 (위에서 본 모습)</h3>${pinoutSVG(d)}`;
     h+=`<h3>핀 역할</h3><table><thead><tr><th>핀</th><th>이름</th><th>역할</th></tr></thead><tbody>${d.pins.map((nm,i)=>{const role=nm===d.vcc&&!d.free?'전원 +':nm===d.gnd&&!d.free?'전원 −':nm==='NC'?'연결 없음 (NC)':d.roles[nm]||(d.outs.has(nm)?'출력':'입력');
@@ -7717,7 +7741,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-30 · dff 예제 채터링 걸러내기(RC + 74HC14 슈미트) · 저작권 캐시라우팅 · 로그인·저장 개수';
+const APP_VER='2026-12-30 · 부품 전자공학 재검토: 칩 출력 = 전원 전압, 74LS·555 입력 문턱, 슈미트 히스테리시스, 제너 시험 전류, MOSFET 몸체 다이오드, 트랜지스터 과전류·과전압·열 경고, 홀 센서 오픈 컬렉터, 설명 오류 수정';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -12037,6 +12061,7 @@ CLR̅가 LOW면 모두 0.	If CLR̅ is LOW, all are 0.	CLR̅がLOWならすべて
 74LS175와 달리 반전 출력(Q̅)이 없는 대신 6칸이에요.	Unlike the 74LS175, it has no inverted outputs (Q̅), but it has 6 cells instead.	74LS175と違って反転出力(Q̅)がない代わりに6個分あります。	与74LS175不同，没有反相输出(Q̅)，但有6位。	A diferencia del 74LS175, no tiene salidas invertidas (Q̅), pero a cambio tiene 6 posiciones.	В отличие от 74LS175, нет инверсных выходов (Q̅), зато 6 ячеек.	На відміну від 74LS175, немає інверсних виходів (Q̅), зате 6 комірок.	Anders als der 74LS175 hat er keine invertierten Ausgänge (Q̅), dafür 6 Stufen.	Contrairement au 74LS175, pas de sorties inversées (Q̅), mais 6 cases à la place.
 QA를 CKB(1번)에 연결하고 CKA(14번)에 클럭을 넣으면 0~9를 세는 10진 카운터가 돼요(하강 에지).	Connect QA to CKB (pin 1) and feed the clock into CKA (pin 14) to get a decade counter that counts 0~9 (falling edge).	QAをCKB(1番)に接続し、CKA(14番)にクロックを入れると0~9を数える10進カウンタになります(立ち下がりエッジ)。	把QA接到CKB(1号)，在CKA(14号)输入时钟，就成为计数0~9的十进制计数器(下降沿)。	Conecta QA a CKB (pin 1) y mete el reloj en CKA (pin 14) para tener un contador decimal de 0~9 (flanco de bajada).	Подключите QA к CKB (вывод 1) и подайте тактовый сигнал на CKA (вывод 14) — получится десятичный счётчик 0~9 (задний фронт).	Підключіть QA до CKB (вивід 1) і подайте тактовий сигнал на CKA (вивід 14) — вийде десятковий лічильник 0~9 (задній фронт).	QA mit CKB (Pin 1) verbinden und den Takt an CKA (Pin 14) legen, dann entsteht ein Dezimalzähler 0~9 (fallende Flanke).	Reliez QA à CKB (broche 1) et envoyez l'horloge sur CKA (broche 14) pour obtenir un compteur décimal 0~9 (front descendant).
 R0·R9 핀을 − 에 연결해야 세기 시작해요(떠 있으면 HIGH로 읽혀서 9에 멈춰 있어요).	Connect the R0·R9 pins to − for counting to start (if left floating they read HIGH and it stays stuck at 9).	R0·R9ピンを − に接続すると数え始めます(浮いているとHIGHと読まれて9で止まったままです)。	R0·R9 引脚需接到 − 才开始计数(悬空会被读作HIGH，停在9)。	Conecta los pines R0·R9 a − para empezar a contar (al aire se leen como HIGH y se queda en 9).	Подключите выводы R0·R9 к −, чтобы начался счёт (если они висят, читаются как HIGH и счётчик стоит на 9).	Підключіть виводи R0·R9 до −, щоб почався рахунок (якщо вони висять, читаються як HIGH і лічильник стоїть на 9).	Die Pins R0·R9 an − anschließen, damit gezählt wird (offen werden sie als HIGH gelesen und der Zähler bleibt bei 9).	Reliez les broches R0·R9 à − pour commencer à compter (flottantes, elles sont lues HIGH et le compteur reste bloqué à 9).
+R0·R9 핀을 − 에 연결해야 세기 시작해요.	Connect the R0·R9 pins to − for counting to start.	R0·R9ピンを − に接続すると数え始めます。	R0·R9 引脚需接到 − 才开始计数。	Conecta los pines R0·R9 a − para empezar a contar.	Подключите выводы R0·R9 к −, чтобы начался счёт.	Підключіть виводи R0·R9 до −, щоб почався рахунок.	Die Pins R0·R9 an − anschließen, damit gezählt wird.	Reliez les broches R0·R9 à − pour commencer à compter.
 VCC는 5번, GND는 10번 핀이에요.	VCC is pin 5 and GND is pin 10.	VCCは5番、GNDは10番ピンです。	VCC 是5号引脚，GND 是10号引脚。	VCC es el pin 5 y GND el pin 10.	VCC — вывод 5, GND — вывод 10.	VCC — вивід 5, GND — вивід 10.	VCC ist Pin 5, GND ist Pin 10.	VCC est la broche 5, GND la broche 10.
 클럭 A (하강 에지) → QA	Clock A (falling edge) → QA	クロックA (立ち下がりエッジ) → QA	时钟A (下降沿) → QA	Reloj A (flanco de bajada) → QA	Такт A (задний фронт) → QA	Такт A (задній фронт) → QA	Takt A (fallende Flanke) → QA	Horloge A (front descendant) → QA
 클럭 B (하강 에지) → QB·QC·QD	Clock B (falling edge) → QB·QC·QD	クロックB (立ち下がりエッジ) → QB·QC·QD	时钟B (下降沿) → QB·QC·QD	Reloj B (flanco de bajada) → QB·QC·QD	Такт B (задний фронт) → QB·QC·QD	Такт B (задній фронт) → QB·QC·QD	Takt B (fallende Flanke) → QB·QC·QD	Horloge B (front descendant) → QB·QC·QD
@@ -12176,7 +12201,7 @@ G̅를 LOW로 둬야 동작하고, HIGH면 출력은 늘 HIGH예요.	G̅ must be
 1묶음 출력 허용 (LOW)	Group 1 output enable (LOW)	1 グループ出力許可 (LOW)	第1组输出使能 (LOW)	Habilitar salida grupo 1 (LOW)	Разрешение выхода группы 1 (LOW)	Дозвіл виходу групи 1 (LOW)	Ausgangsfreigabe Gruppe 1 (LOW)	Validation de sortie groupe 1 (LOW)
 2묶음 출력 허용 (LOW)	Group 2 output enable (LOW)	2 グループ出力許可 (LOW)	第2组输出使能 (LOW)	Habilitar salida grupo 2 (LOW)	Разрешение выхода группы 2 (LOW)	Дозвіл виходу групи 2 (LOW)	Ausgangsfreigabe Gruppe 2 (LOW)	Validation de sortie groupe 2 (LOW)
 묶음마다 G̅가 LOW면 Y = A의 반대, HIGH면 출력이 끊겨요(High-Z).	In each group, if G̅ is LOW, Y = the opposite of A; if HIGH, the outputs disconnect (High-Z).	グループごとに G̅ が LOW なら Y = A の反対、HIGH なら出力が切り離されます(High-Z)。	每组中 G̅ 为 LOW 时 Y = A 的反相，为 HIGH 时输出断开(High-Z)。	En cada grupo, si G̅ es LOW, Y = lo contrario de A; si es HIGH, las salidas se desconectan (High-Z).	В каждой группе: если G̅ в LOW, Y = инверсия A; если HIGH, выходы отключаются (High-Z).	У кожній групі: якщо G̅ у LOW, Y = інверсія A; якщо HIGH, виходи від’єднуються (High-Z).	In jeder Gruppe gilt: G̅ LOW ergibt Y = Gegenteil von A; bei HIGH sind die Ausgänge abgetrennt (High-Z).	Dans chaque groupe, si G̅ est LOW, Y = l’inverse de A ; si HIGH, les sorties sont déconnectées (High-Z).
-출력이 오픈 드레인라 HIGH를 내지 못하고 연결이 끊겨요.	The output is open drain, so it cannot drive HIGH and just disconnects instead.	出力がオープンドレインなので HIGH を出せず、切り離された状態になります。	输出是漏极开路，无法输出 HIGH，而是断开连接。	La salida es de drenador abierto, así que no puede dar HIGH y queda desconectada.	Выход с открытым стоком, поэтому он не может выдать HIGH и просто отключается.	Вихід із відкритим стоком, тому він не може видати HIGH і просто від’єднується.	Der Ausgang ist Open-Drain, kann also kein HIGH liefern und ist dann einfach abgetrennt.	La sortie est à drain ouvert : elle ne peut pas fournir HIGH et se déconnecte.
+출력이 오픈 드레인이라 HIGH를 내지 못하고 연결이 끊겨요.	The output is open drain, so it cannot drive HIGH and just disconnects instead.	出力がオープンドレインなので HIGH を出せず、切り離された状態になります。	输出是漏极开路，无法输出 HIGH，而是断开连接。	La salida es de drenador abierto, así que no puede dar HIGH y queda desconectada.	Выход с открытым стоком, поэтому он не может выдать HIGH и просто отключается.	Вихід із відкритим стоком, тому він не може видати HIGH і просто від’єднується.	Der Ausgang ist Open-Drain, kann also kein HIGH liefern und ist dann einfach abgetrennt.	La sortie est à drain ouvert : elle ne peut pas fournir HIGH et se déconnecte.
 74HC283과 하는 일은 같지만(A + B + C0 → S, C4)	Does the same job as the 74HC283 (A + B + C0 → S, C4)	74HC283 と働きは同じですが(A + B + C0 → S, C4)	功能与 74HC283 相同(A + B + C0 → S, C4)	Hace lo mismo que el 74HC283 (A + B + C0 → S, C4)	Делает то же, что 74HC283 (A + B + C0 → S, C4)	Робить те саме, що 74HC283 (A + B + C0 → S, C4)	Macht dasselbe wie der 74HC283 (A + B + C0 → S, C4)	Fait la même chose que le 74HC283 (A + B + C0 → S, C4)
 74HC175와 달리 반전 출력(Q̅)이 없는 대신 6칸이에요.	Unlike the 74HC175, it has no inverted outputs (Q̅), but it has 6 stages instead.	74HC175 と違って反転出力(Q̅)がない代わりに 6 段です。	与 74HC175 不同，没有反相输出(Q̅)，但有 6 位。	A diferencia del 74HC175, no tiene salidas invertidas (Q̅), pero a cambio tiene 6 etapas.	В отличие от 74HC175, нет инверсных выходов (Q̅), зато 6 разрядов.	На відміну від 74HC175, немає інверсних виходів (Q̅), зате 6 розрядів.	Anders als der 74HC175 hat er keine invertierten Ausgänge (Q̅), dafür 6 Stufen.	Contrairement au 74HC175, pas de sorties inversées (Q̅), mais 6 étages à la place.
 74HCT는 74HC와 같은 CMOS 칩이지만 입력 문턱이 TTL과 같아요(0.8V 아래 LOW, 2.0V 위 HIGH).	74HCT is the same CMOS chip as 74HC, but its input thresholds match TTL (below 0.8V LOW, above 2.0V HIGH).	74HCT は 74HC と同じ CMOS チップですが、入力しきい値が TTL と同じです(0.8V 以下 LOW、2.0V 以上 HIGH)。	74HCT 与 74HC 一样是 CMOS 芯片，但输入阈值与 TTL 相同(低于 0.8V 为 LOW，高于 2.0V 为 HIGH)。	74HCT es el mismo chip CMOS que 74HC, pero sus umbrales de entrada son como TTL (por debajo de 0.8V LOW, por encima de 2.0V HIGH).	74HCT — такая же КМОП-микросхема, как 74HC, но пороги входа как у TTL (ниже 0.8V — LOW, выше 2.0V — HIGH).	74HCT — така сама КМОН-мікросхема, як 74HC, але пороги входу як у TTL (нижче 0.8V — LOW, вище 2.0V — HIGH).	74HCT ist derselbe CMOS-Chip wie 74HC, aber mit TTL-Eingangsschwellen (unter 0.8V LOW, über 2.0V HIGH).	74HCT est la même puce CMOS que 74HC, mais ses seuils d’entrée sont ceux du TTL (sous 0.8V LOW, au-dessus de 2.0V HIGH).

@@ -191,10 +191,10 @@ function inPage() {
       const vf = 5 - vH('e' + e);
       build([{ t: 'wire', pins: ['a3', 'tn3'] }, { t: 'px', kind: k, pins: ['c3', 'c' + e] }, { t: 'res', pins: ['d' + e, 'd' + (e + 4)], ohms: 1000 }, { t: 'wire', pins: ['a' + (e + 4), 'tp' + (e + 4)] }]);
       const vr = vH('e' + e);
-      rec('수동 소자', `${k} · ${PX[k].title}`, vf >= lo && vf <= hi && near(vr, 5, .01), `약 ${(4.3).toFixed(1)}mA에서 순방향 ${vf.toFixed(2)}V (대표 범위 ${lo}~${hi}V) · 거꾸로 꽂으면 캐소드 ${vr.toFixed(2)}V(전류 없음)`); }
+      rec('수동 소자', `${k} · ${PX[k].title}`, vf >= lo && vf <= hi && (k === 'dz51' ? vr > 4.5 : near(vr, 5, .01)), `약 ${(4.3).toFixed(1)}mA에서 순방향 ${vf.toFixed(2)}V (대표 범위 ${lo}~${hi}V) · 거꾸로 꽂으면 캐소드 ${vr.toFixed(2)}V(전류 없음)`); }
     // 제너: 12V → 330Ω → 캐소드, 애노드 GND, 1kΩ 부하 → 5.1V 근처로 붙잡음
     { build([{ t: 'psu', k: 1, x: 20, y: 440, v: 12 }, { t: 'wire', pins: ['@1:0', 'a3'] }, { t: 'wire', pins: ['@1:1', 'a20'] }, { t: 'res', pins: ['b3', 'b9'], ohms: 330 }, { t: 'px', kind: 'dz51', pins: ['c20', 'c9'] }, { t: 'res', pins: ['d9', 'd20'], ohms: 1000 }]);
-      const v = vH('e9'); rec('수동 소자', '제너 정전압 (12V → 330Ω → 5.1V)', v > 5.0 && v < 5.35, `출력 ${v.toFixed(2)}V`); }
+      const v = vH('e9'); rec('수동 소자', '제너 정전압 (12V → 330Ω → 5.1V)', v > 4.8 && v < 5.2, `출력 ${v.toFixed(2)}V`); }
     // 브리지: 입력 방향을 바꿔도 + 단자가 + (두 다이오드만큼 낮음)
     { const out = []; for (const flip of [false, true]) { build([{ t: 'px', kind: 'brdg', pins: ['f10', 'f12', 'e12', 'e10'] }, { t: 'wire', pins: ['j12', flip ? 'bp13' : 'bn13'] }, { t: 'wire', pins: ['a10', flip ? 'tn10' : 'tp10'] }, { t: 'res', pins: ['i10', 'i16'], ohms: 1000 }, { t: 'wire', pins: ['a12', 'a16'] }]);
         out.push(vH('j10') - vH('e12')); }
@@ -368,7 +368,7 @@ function inPage() {
       T('sfsr', fsrR(mk('sfsr', { force: 0 })) === 1e7 && near(fsrR(mk('sfsr', { force: .1 })), 1e5, 1) && near(fsrR(mk('sfsr', { force: 10 })), 1e3, 1), '0N 10MΩ · 0.1N 100kΩ · 10N 1kΩ');
       T('slm35', near(out('slm35', { temp: 25 }, 5), .25, 1e-9) && near(out('slm35', { temp: 100 }, 12), 1, 1e-9) && out('slm35', {}, 3) === null && out('slm35', { temp: -10 }, 5) === 0, '10mV/°C · 4V 아래 꺼짐 · 영하 0V');
       { const R_ = PX.sjoy.res(mk('sjoy', { jx: .2, jy: .8 })); T('sjoy', near(R_[1][2] / (R_[0][2] + R_[1][2]), .2, 1e-9) && near(R_[3][2] / (R_[2][2] + R_[3][2]), .8, 1e-9) && PX.sjoy.contacts({}, { pr: 1 }).length === 1, 'X·Y 와이퍼 비율 · 누르면 SW-GND'); }
-      T('shall', near(out('shall', { mag: 0 }, 5), 2.5, 1e-9) && near(out('shall', { mag: 1 }, 5), 4.5, 1e-9) && out('shall', { mag: 1, hm: 'dig' }, 5) === 0 && out('shall', { mag: 0, hm: 'dig' }, 5) === 5, '선형 VCC/2 ± 0.4VCC · 디지털 N극 LOW');
+      T('shall', near(out('shall', { mag: 0 }, 5), 2.5, 1e-9) && near(out('shall', { mag: 1 }, 5), 4.5, 1e-9) && out('shall', { mag: 1, hm: 'dig' }, 5) === 0 && out('shall', { mag: 0, hm: 'dig' }, 5) == null, '선형 VCC/2 ± 0.4VCC · 디지털 S극 LOW(오픈 컬렉터, 없으면 끊김)');
       T('smq2', near(out('smq2', { gas: 0 }, 5, 0), .4, 1e-9) && near(out('smq2', { gas: 100 }, 5, 0), 4.5, 1e-9) && out('smq2', { gas: 100 }, 5, 1) === 0 && out('smq2', { gas: 0 }, 5, 1) === 5 && out('smq2', {}, 3.3, 0) === null, 'AO 0.4~4.5V · DO 넘으면 LOW · 히터 5V 필요');
       T('smic', near(out('smic', { db: 30 }, 5, 0), 2.5, 1e-9) && out('smic', { db: 90, th: 70 }, 5, 1) === 5 && out('smic', { db: 40, th: 70 }, 5, 1) === 0, 'AO 조용하면 VCC/2 · DO 기준 넘으면 HIGH');
       T('ssoil', near(out('ssoil', { wet: 0 }, 5, 0), 5, 1e-9) && near(out('ssoil', { wet: 100 }, 5, 0), 1, 1e-9) && out('ssoil', { wet: 90 }, 5, 1) === 0, '마르면 VCC · 물속 20% · 젖으면 DO LOW');

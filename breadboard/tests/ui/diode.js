@@ -9,7 +9,7 @@ const res=await p.evaluate(()=>{const out=[],T=(k,ok,msg)=>out.push({k,ok:!!ok,m
   const [d1,d2]=px('d4148');T('바르게 꽂은 1N4148 → LED 켜짐',lit(ledOf(d1.pins[1])));T('거꾸로 꽂은 1N4148 → LED 꺼짐',!lit(ledOf(d2.pins[0])));
   const drop=k=>{const c=px(k)[0];return v(c.pins[0])-v(c.pins[1]);};const g=drop('dge'),s=drop('d5819'),r=drop('d4007');T('순방향 전압: 게르마늄·쇼트키 < 실리콘 (약 9mA에서. 게르마늄은 작은 전류에서만 가장 낮음)',g<r&&s<r,`${g.toFixed(2)} < ${s.toFixed(2)} < ${r.toFixed(2)}V`);
   const br=px('brdg')[0];T('브리지: 입력을 뒤집어 넣어도 + 단자가 +',v(br.pins[0])-v(br.pins[2])>3,(v(br.pins[0])-v(br.pins[2])).toFixed(2)+'V');
-  const z=px('dz51')[0],vz=v(z.pins[1]);T('제너 12V → 5.1V 근처',vz>5&&vz<5.4,vz.toFixed(2)+'V');
+  const z=px('dz51')[0],vz=v(z.pins[1]);T('제너 12V → 5.1V 근처',vz>4.8&&vz<5.2,vz.toFixed(2)+'V');
   T('경고 없음(역전압 다이오드가 있어 COM 알림도 없음)',!SIM.warns.length,SIM.warns.map(w=>w[1].slice(0,40)).join('|'));
   const sw=S.comps.filter(c=>c.t==='sw'),orL=()=>lit(ledOf(px('d4148')[3].pins[1]));
   const st=[];for(const [a,b_] of [[0,0],[1,0],[0,1],[1,1]]){sw[sw.length-2].on=!!a;sw[sw.length-1].on=!!b_;settle();st.push(orL()?1:0);}

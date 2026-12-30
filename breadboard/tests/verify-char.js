@@ -100,7 +100,7 @@ function inPage() {
     build([{ t: 'res', pins: ['tp13', 'b13'], ohms: 1000 }, { t: 'px', kind: k, pins: ['c13', 'c' + k2] }, { t: 'wire', pins: ['a' + k2, 'tn' + k2] }]);
     const vf = vH('c13');
     build([{ t: 'res', pins: ['tp13', 'b13'], ohms: 1000 }, { t: 'px', kind: k, pins: ['c' + k2, 'c13'] }, { t: 'wire', pins: ['a' + k2, 'tn' + k2] }]);
-    const vr = vH('c13'), ZV = { dz51: [4.8, 5.4], dzref: [5.9, 6.5] }[k];
+    const vr = vH('c13'), ZV = { dz51: [4.75, 5.2], dzref: [5.9, 6.5] }[k];
     let zMsg = '', zOk = true;
     if (ZV) { build([...PSU(12), { t: 'res', pins: ['tp13', 'b13'], ohms: 1000 }, { t: 'px', kind: k, pins: ['c' + k2, 'c13'] }, { t: 'wire', pins: ['a' + k2, 'tn' + k2] }]); const vz = vH('c13'); zOk = in_(vz, ...ZV); zMsg = ` · 12V 역방향 제너 ${f2(vz)}V(보통 ${ZV.join('~')}V)`; }
     rec('다이오드', `${k} · ${d.title}`, in_(vf, ...DV[k]) && (ZV ? true : vr > 4.9) && zOk, `순방향 Vf ${f2(vf)}V(보통 ${DV[k].join('~')}V)${ZV ? '' : ` · 역방향 차단 ${f2(vr)}V(5V 그대로)`}${zMsg}`);
@@ -151,7 +151,7 @@ function inPage() {
     // 3.3V Nano 폼팩터의 VUSB 핀은 실제처럼 납땜 점퍼가 기본으로 끊겨 있어 0V
     const i5 = find(/^(5V|VUSB)/), i3 = find(/^(3V3|VCC \(3\.3V)/), ig = find(/^GND/), vusb = i5 >= 0 && /^VUSB/.test(d.pins[i5]);
     const v5 = i5 >= 0 ? (vH(hs[i5]) || 0) - vH(hs[ig]) : null, v3 = vH(hs[i3]) - vH(hs[ig]);
-    rec('아두이노 호환', `${k} · ${d.title}`, (i5 < 0 || (vusb ? Math.abs(v5) < .01 : pv(v5))) && p3(v3), `${i5 >= 0 ? d.pins[i5] + ' ' + f2(v5) + 'V' + (vusb ? '(점퍼 끊김이 기본) · ' : ' · ') : ''}3.3V 핀 ${f2(v3)}V`);
+    rec('아두이노 호환', `${k} · ${d.title}`, (i5 < 0 || (vusb && k !== 'anoesp' ? Math.abs(v5) < .01 : pv(v5))) && p3(v3), `${i5 >= 0 ? d.pins[i5] + ' ' + f2(v5) + 'V' + (vusb && k !== 'anoesp' ? '(점퍼 끊김이 기본) · ' : ' · ') : ''}3.3V 핀 ${f2(v3)}V`);
   }
   for (const k of Object.keys(ARDX)) {
     const hx = ARDX[k].hdr, find = re => hx.findIndex(h => re.test(h[2]));
