@@ -92,6 +92,11 @@ let bad=[],n=0;for(const k of ['pasrly','passw','sx6'])for(let i=0;i<5;i++){load
 T('무작위 배치 '+n+'번 자동 배선: 점검 오류 0',!bad.length,bad.join(' / '));
 {const left=[];for(const k of ['ledbar','passw']){load(k);pcbAutoRoute();const m=pcalc().rats.length;if(m)left.push(k+' '+m);}T('큰 회로(부품 100개)도 자동 배선으로 모두 이음',!left.length,left.join());}
 };
+// 큰 전류: 12V에서 1.2A씩 먹는 모터 3개 = 전원 커넥터에 3.6A. 커넥터를 가는 선(0.4mm)으로 이으면 알리고, 굵게 하면 사라진다
+P['선 전류']=async()=>{
+setVM('bb');go([...PSU(12),...[10,20,31].flatMap(c=>[X('adcm',['a'+c,'a'+(c+3)]),w('b'+c,'tp'+c),w('b'+(c+3),'tn'+(c+3))])]);toPcb();const hot=()=>{pcache=null;return pcbDRC().filter(e=>/허용|까지예요/.test(e.t)).length;};pcbAutoRoute();T('3.6A에 0.4mm 선 → 알림',hot()>=1,hot());for(const t of PCB.tr)t.w=2.5;T('2.5mm로 바꾸면 없음',hot()===0,hot());
+load('counter');pcbAutoRoute();T('작은 회로에는 알림 없음',hot()===0,hot());
+};
 P['발자국']=async()=>{
 // 발자국: 부품 안 패드 간격·고리 두께, 다이오드 K, 금속 캔 방향
 let worst=[];for(const [k,d] of [...Object.entries(PX).map(([k])=>['px',k]),...Object.keys(CHIPS).map(k=>['ic',k]),...['res','led','cap','sw','btn','clk','led3','seg7'].map(k=>[k,k]),...Object.keys(GATES).map(k=>['gate',k])]){const p={t:k,id:1,kind:d,chip:d};if(k==='px'&&PX[d].sub==='blk')continue;const D=fpDef(p);

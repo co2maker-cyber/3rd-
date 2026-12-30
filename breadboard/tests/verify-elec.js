@@ -52,6 +52,10 @@ function inPage(md) {
   q('m7000', 10, 1000); T('2N7000에 200mA 넘음 → 경고', warn(/드레인으로 약 \d+mA/)); q('q2222', 100, 1000); T('2N2222 50mA → 경고 없음', !SIM.warns.some(x => x[0] !== 'info'));
   go([...PSU(100), px('q3904', ['a10', 'a11', 'a12']), w('b10', 'tn10'), w('b11', 'tn11'), res('tp13', 'b12', 10000, 5)]); T('2N3904 C-E 40V 넘음 → 경고', warn(/견디는 전압 40V/));
   for (const [k, max] of [['oa2b', 32], ['cmp2', 36]]) for (const V of [max - 8, 48]) { go([...PSU(V), px(k, ['f10', 'f11', 'f12', 'f13', 'e13', 'e12', 'e11', 'e10']), w('a10', 'tp10'), w('j13', 'bn13')]); T(`${k} ${V}V → 최대 전압 경고 ${V > max ? '있음' : '없음'}`, warn(/두 전원 핀 사이/) === (V > max)); }
+  // 전원이 다른 신호: 3.3V 출력 → 5V 74HC는 경고, 74HCT는 괜찮음, 5V 출력 → 3.3V 74HC는 고장 경고
+  for (const [chip, v1, v2, re, want] of [['74HC04', 3.3, 5, /3\.5V 이상이라야/, true], ['74HCT04', 3.3, 5, /3\.5V 이상이라야|보다 높아서/, false], ['74HC04', 5, 3.3, /보다 높아서/, true], ['74HC04', 5, 5, /3\.5V 이상이라야|보다 높아서/, false]]) {
+    go([{ t: 'psu', k: 1, x: 20, y: 440, v: 5, on: true, ch: [{ v: 3.3, on: true }, { v: 3.3, on: false }] }, w('@1:0', 'tp1'), w('@1:1', 'tn1'), w('tn2', 'bn2'), w('@1:2', 'bp3'), { t: 'ic', chip: '74HC04', col: 10, b: 1 }, w('a10', v1 === 5 ? 'tp10' : 'bp10'), w('j16', 'bn15'), w('j10', 'bn10'), { t: 'ic', chip, col: 20, b: 1 }, w('a20', v2 === 5 ? 'tp20' : 'bp20'), w('j26', 'bn26'), w('j11', 'j20')]);
+    T(`${v1}V 신호 → ${v2}V ${chip}: 경고 ${want ? '있음' : '없음'}`, warn(re) === want); }
   // ⑥ 설명 글의 숫자 = 모델
   const num_ = (d, re) => { const m = re.exec(d); return m ? m.slice(1).map(Number) : null; }, near2 = (a, b) => Math.abs(a / b - 1) < .2;
   for (const [lx, k] of (PX.sldr.desc.match(/\((\d+)lux\) 약 ([\d.]+)(k?)Ω/g) || []).map(s => { const m = /\((\d+)lux\) 약 ([\d.]+)(k?)/.exec(s); return [+m[1], +m[2] * (m[3] ? 1e3 : 1)]; })) T(`CdS 설명 ${lx}lux ${k}Ω = 모델`, near2(ldrR({ kind: 'sldr', lux: lx, pins: [] }), k), ldrR({ kind: 'sldr', lux: lx, pins: [] }));

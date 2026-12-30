@@ -121,7 +121,8 @@ rect.ssel{stroke-width:2;stroke-opacity:.8;stroke-dasharray:5 3;fill:#1F8FFF;fil
 .spend{fill:none;stroke:#1F8FFF;stroke-width:2;stroke-dasharray:6 4}
 .sgd{fill:var(--grid2)}
 .sempty{fill:var(--muted);font-size:14px;text-anchor:middle}
-@media (max-width:560px){.titlebar h1{display:none}}
+/* 휴대폰: 제목 줄이 화면보다 넓으면 페이지 전체가 늘어나 창의 오른쪽(닫기 단추)이 잘린다 → 이 줄만 옆으로 밀어 보게 한다 */
+@media (max-width:560px){.titlebar h1,.titlebar .doc{display:none}.titlebar{overflow-x:auto;overflow-y:hidden;min-width:0;max-width:100vw;scrollbar-width:none}.titlebar::-webkit-scrollbar{display:none}.titlebar .sp{display:none}.titlebar .lang{flex:none;width:86px}}
 /* 튜토리얼 */
 #tutBtn{font-weight:700;min-width:30px}
 .titlebar .btn,.titlebar a{white-space:nowrap;flex:none}@media (max-width:420px){.titlebar{gap:6px}.titlebar .btn{padding-left:7px;padding-right:7px}.vmode button{padding:4px 8px}}
@@ -4528,6 +4529,7 @@ function settle(){
     else if(shortNets.size)W_.push(['bad','출력 충돌! 한 줄에 HIGH와 LOW가 동시에 들어오고 있어요(출력끼리 또는 출력과 전원이 바로 연결됨). 해당 전선은 자주색으로 깜박여요.']);
   }
   // 릴레이·솔레노이드 코일: 양 끝 전압 → 붙음/떨어짐. 바뀌면 끝에서 다시 계산한다(접점이 바뀌면 줄 연결이 달라지므로)
+  const fgN=new Set(fgs.flatMap(c=>fgOn(c).map(x=>netOf[ph.get(c.id)[x.o]])));
   let rch=false;const icDrv=new Map(),sinkDrv=new Map(),vOf0=n=>{if(srcV.has(n))return srcV.get(n);const v=lvl.get(n);return v===Hh?5:v===L?0:null;};
   for(const c of S.comps)if(c.t==='px'&&PX[c.kind].coil){const d=PX[c.kind],hs=ph.get(c.id),vC=n=>strong.has(n)?vOf0(n):vOf(n),va=vC(netOf[hs[d.coil[0]]]),vb=vC(netOf[hs[d.coil[1]]]);
     if(coilUpd(c,rt(c),S.power&&va!=null&&vb!=null?va-vb:0))rch=true;}
@@ -4587,6 +4589,11 @@ function settle(){
       const [lo,hi]=c.chip==='NE555'?[4.5,16]:c.chip.startsWith('CD4')?[3,18]:c.chip.startsWith('74HCT')?[4.5,5.5]:c.chip.startsWith('74HC')?[2,6]:c.chip.startsWith('74LS')?[4.75,5.25]:[4.5,5.5];
       if(v>hi)W_.push(['bad',`${LBL.get(c.id)} ${c.chip}에 ${v}V가 걸려 있어요. 이 칩은 ${lo}~${hi}V용이라 실제로는 망가져요. 전원 전압을 낮추세요.`]);
       else if(v<lo)W_.push(['warn',`${LBL.get(c.id)} ${c.chip}의 전원이 ${v}V예요. 이 칩은 ${lo}V 이상이 필요해서 실제로는 제대로 동작하지 않을 수 있어요.`]);}
+    // 전원이 다른 칩·보드에서 온 신호: CMOS 입력은 전원의 70% 이상이라야 HIGH(3.3V 신호 → 5V 74HC는 3.5V에 못 미침), 전원보다 0.5V 넘게 높으면 안쪽 보호 다이오드로 전류가 흐른다
+    if(c.t==='ic'&&S.power&&rt(c).pw&&/^(hc|hct|cd)$/.test(CHIPS[c.chip].fam||'')){const d=CHIPS[c.chip],vc=vOf(netOf[hs[d.idx[d.vcc]]]),lo=[],hi=[];if(vc!=null)d.pins.forEach((nm,k)=>{if(d.outs.has(nm)||nm===d.vcc||nm===d.gnd||/^NC/.test(nm))return;const n=netOf[hs[k]];if(strong.get(n)!==Hh||fgN.has(n))return;const v=srcV.has(n)?srcV.get(n):5;if(v>vc+.5)hi.push([k,v]);else if(d.fam!=='hct'&&v<.7*vc-.01)lo.push([k,v]);});
+      const pn=L_=>L_.slice(0,4).map(([k])=>`${k+1}번(${d.pins[k].replace(/^~/,'')})`).join('·');
+      if(lo.length)W_.push(['warn',`${LBL.get(c.id)} ${c.chip}의 ${pn(lo)} 입력에 ${lo[0][1].toFixed(1)}V 신호가 들어와요. 이 칩은 ${vc.toFixed(1)}V로 켜져 있어서 ${(.7*vc).toFixed(1)}V 이상이라야 확실히 HIGH예요. 시뮬레이터는 HIGH로 보지만 실물에서는 불안할 수 있어요 — 74HCT로 바꾸거나 레벨 변환기를 쓰세요.`]);
+      if(hi.length)W_.push(['bad',`${LBL.get(c.id)} ${c.chip}의 ${pn(hi)} 입력에 ${hi[0][1].toFixed(1)}V가 걸려요. 칩 전원(${vc.toFixed(1)}V)보다 높아서 실제로는 입력 보호 다이오드로 전류가 흘러 망가질 수 있어요. 저항 두 개로 전압을 나누거나 레벨 변환기를 거쳐요.`]);}
     if(c.t==='res'&&S.power){const na=netOf[hs[0]],nb=netOf[hs[1]];
       if(na!==nb&&strong.has(na)&&strong.has(nb)){const va=vOf(na),vb=vOf(nb);if(va!=null&&vb!=null){const pw=(va-vb)*(va-vb)/c.ohms;
         const rate=c.pw||.25,rn=(RESPW[rate]||RESPW[.25])[0];
@@ -7746,7 +7753,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-30 · PCB 재검토(발자국·두 전원·DRC) · 회로 동작 재검토(래치 자리 잡기, 발진 고리 알림) · 예제 개선(cnt555 버튼 슈미트, ls90·ls47 획마다 330Ω) · 부품 전자공학 재검토: 칩 출력 = 전원 전압, 74LS·555 입력 문턱, 슈미트 히스테리시스, 제너 시험 전류, MOSFET 몸체 다이오드, 트랜지스터 과전류·과전압·열 경고, 홀 센서 오픈 컬렉터, 설명 오류 수정';
+const APP_VER='2026-12-30 · PCB·회로 재검토';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9908,11 +9915,25 @@ function _pcbDRC(C){const E=[],clr=PCB.clr,eps=.005;const mk=(k,t,x,y)=>E.push({
   for(const q of C.pads)if(out(q.x,q.y,q.r+.3)){mk('bad',`${q.P.ref} 부품이 보드 밖에 있어요`,q.x,q.y);break;}
   const bx=C.fps.map(f=>({f,b:fpBox(f,C.byKey.get(f.key).D)}));
   for(let i=0;i<bx.length;i++)for(let j=i+1;j<bx.length;j++)if(rectHit(bx[i].b,bx[j].b))mk('warn',`${C.byKey.get(bx[i].f.key).ref}와 ${C.byKey.get(bx[j].f.key).ref}가 겹쳐요(실제로 꽂을 수 없어요)`,(bx[i].f.x+bx[j].f.x)/2,(bx[i].f.y+bx[j].f.y)/2);
+  for(const x of pcbHotPads(C))mk('warn',`${x.q.P.ref} ${pinLabel(x.q)} 패드에 약 ${fmtA(x.i)}가 흐르는데, 붙은 구리 선은 ${fmtA(x.max)}까지예요(온도 10°C 오름 기준). 선을 눌러 굵기를 ${x.w}mm 이상으로 바꾸거나 동박 채우기를 써요`,x.q.x,x.q.y);
   if(C.rats.length)E.push({k:'warn',t:`아직 안 이은 연결이 ${C.rats.length}개 있어요(노란 점선). [자동 배선]을 누르거나 [배선]으로 이으세요`});
   // 같은 문장이 너무 많으면 줄인다
   const seen=new Map(),out2=[];for(const e of E){const k=e.t.replace(/[\d.]+/g,'#');const n=(seen.get(k)||0)+1;seen.set(k,n);if(n<=4)out2.push(e);}
   return out2;}
 function pinLabel(q){if(!q.P.p)return q.np?'구멍':q.k==='v'?'VCC':'GND';const p=q.P.p,d=sdef(p);if(d)return`${q.k+1}번(${d.pins[q.k]})`;if(q.k==='g')return'GND';const s=symOf(p).pins.find(x=>x.k===q.k);return s&&s.name?s.name:`${typeof q.k==='number'?q.k+1:q.k}번`;}
+
+/* 브레드보드에서 계산한 전류(저항·LED·다이오드·트랜지스터·코일·모터)가 그 패드에 붙은 선의 허용 전류를 넘는 곳. 판·동박 채우기로 이어진 연결은 뺀다 */
+function pcbHotPads(C){if(!SCH.link||!S.power||!SIM.netOf||!PCB.tr.length)return[];const out=[],by=new Map(S.comps.map(c=>[c.id,c])),area=new Set([...C.planes,...C.pours].map(p=>p.n)),sum=new Map(),L=[];
+  const cur=c=>{const r=rt(c),I=new Map(),add=(k,i)=>I.set(k,(I.get(k)||0)+i),N=pinHoles(c).map(h=>{const q=HOLES.get(h);return q?SIM.netOf[q.i]:-1;}),v=k=>N[k]>=0?SIM.vOf(N[k]):null;
+    if(c.t==='res'){add(0,r.i||0);add(1,-(r.i||0));}else if(c.t==='led'&&r.ai){add(0,r.ai);add(1,-r.ai);}
+    else if(c.t==='px'){const d=PX[c.kind];if(d.res)for(const [i,j,o] of d.res(c,r)){const a=v(i),b=v(j);if(a!=null&&b!=null&&o>0){add(i,(a-b)/o);add(j,-(a-b)/o);}}
+      if(d.dio)d.dio.forEach(([a,k],q)=>{const x=(r.di||[])[q];if(x&&x.st){add(a,x.i);add(k,-x.i);}});if(d.tr&&r.ic){const T=d.tr,up=T.b!=null?T.c:T.d,dn=T.b!=null?T.e:T.s,g=T.t==='npn'||T.t==='nmos'?1:-1;add(up,g*r.ic);add(dn,-g*r.ic);}
+      if(d.ind&&d.thru&&r.iL){add(0,r.iL);add(1,-r.iL);}}return I;};
+  const memo=new Map();for(const q of C.pads){if(q.net<0||q.np)continue;const c=q.P.p&&q.P.p.bid&&by.get(q.P.p.bid);if(!c||typeof q.k!=='number')continue;if(!memo.has(c))memo.set(c,cur(c));const i=memo.get(c).get(q.k)||0;if(i>0)sum.set(q.net,(sum.get(q.net)||0)+i);L.push([q,Math.abs(i)]);}
+  for(const q of C.pads)if((q.P.key==='pwr'||q.P.src)&&q.net>=0&&C.names[q.net]!=='GND')L.push([q,sum.get(q.net)||0]);   // 전원 커넥터: 그 줄에서 빠져나가는 전류의 합
+  for(const [q,i] of L){if(i<.3||area.has(q.net))continue;let max=0,n=0;for(const t of PCB.tr)if(Math.hypot(t.a.x-q.x,t.a.y-q.y)<=q.r||Math.hypot(t.b.x-q.x,t.b.y-q.y)<=q.r){max+=trImax(t.w,/^In/.test(t.l));n++;}
+    if(n&&i>max){const w=[.5,.6,.8,1,1.5,2,2.5,3].find(w=>trImax(w,false)*n>=i)||3;out.push({q,i,max,w});}}
+  return out;}
 
 /* ── 회로도와 맞추기 · 자동 배치 ── */
 function pcbSync(){schAutoSync();const parts=pcbParts(),keys=new Set(parts.map(x=>x.key));let added=0;
