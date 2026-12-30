@@ -18,7 +18,7 @@ const att=p=>p.evaluate(()=>{const C=pcalc(),near=(a,b)=>Math.hypot(a.x-b.x,a.y-
   T('고른 부품이 함께 같은 만큼 옮겨짐',mv.length===1&&mv[0]>0,JSON.stringify(mv));T('옮겨도 선 끝이 패드·비아에 붙어 있음',a1.ok===a1.all&&a1.rats===0,JSON.stringify(a1));
   await p.keyboard.press('Control+z');T('Ctrl+Z로 한 번에 되돌림',await p.evaluate(m=>PCB.fps.find(f=>f.key===m.k).y===m.y,m),'');
   // 부품 하나 끌기(예전처럼)
-  await p.mouse.click(5,300);await scr(p);const one=await p.evaluate(()=>{const f=PCB.fps[PCB.fps.length-1],el=document.querySelector(`#pcb [data-fp="${f.key}"]`).getBoundingClientRect();return{k:f.key,x:f.x,cx:el.x+el.width/2,cy:el.y+el.height/2};});
+  await p.mouse.click(5,300);await scr(p);const one=await p.evaluate(()=>{const f=PCB.fps.filter(f=>!f.key.startsWith('in:')).pop(),el=document.querySelector(`#pcb [data-fp="${f.key}"]`).getBoundingClientRect();return{k:f.key,x:f.x,cx:el.x+el.width/2,cy:el.y+el.height/2};});
   await p.mouse.move(one.cx,one.cy);await p.mouse.down();await p.mouse.move(one.cx-60,one.cy,{steps:8});await p.mouse.up();T('부품 하나 끌어 옮기기',await p.evaluate(o=>PCB.fps.find(f=>f.key===o.k).x<o.x,one),'');
   // 지우개
   await p.keyboard.press('e');T('E 키로 지우개',await p.evaluate(()=>ptool==='erase'),'');await scr(p);

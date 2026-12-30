@@ -3154,7 +3154,7 @@ oaDef('oa4','OPAMP_QUAD_GP_SS','쿼드 단전원 연산 증폭기 (DIP-14)',['OU
   '단전원 범용 연산 증폭기 네 개가 든 칩이에요. VCC가 4번, VEE(GND)가 11번 핀으로 가운데에 있어요(8핀 칩과 위치가 달라요). 출력이 GND 근처까지 내려가 5V 하나로 쓰기 좋아요. 필터 여러 단, 창 비교기, 다채널 센서 증폭에 써요. 전원 3~30V.'+ANAN);
 oaDef('oa1p','OPAMP_SGL_EXTCOMP_20V','외부 보상형 연산 증폭기 (금속 캔 TO-99, ±20V)',['BAL (오프셋 조정)','IN− (반전 입력)','IN+ (비반전 입력)','V− (−전원)','BAL (오프셋 조정)','OUT (출력)','V+ (+전원)','COMP (위상 보상)'],
   {oa:[{o:5,n:1,p:2}],vcc:6,vee:3,vmin:10},'COMP',
-  '위상 보상 커패시터를 밖에 다는(외부 보상형) 연산 증폭기 하나가 둥근 금속 캔(TO-99)에 들어 있어요. 1번(BAL)과 8번(COMP) 사이에 보통 30pF를 달아 발진을 막고, 이득이 큰 회로에서는 더 작게 달아 빠르게 쓸 수 있어요(30pF에서 약 1V/µs, 가산기로 쓰면 10V/µs). 오프셋 0.7mV 안팎, 입력 전류 30nA 안팎, 열린 이득 50~160V/mV. 1·5번 BAL 사이에 가변 저항을 달아 오프셋을 0으로 맞춰요. 전원 ±5~±20V(절대 최대 ±22V). 바닥에서 보아 탭 옆이 8번이고 시계 반대 방향으로 1→8번이에요. 다리를 둥글게 벌리면 DIP-8 자리에 꽂을 수 있어요(핀 번호 순서가 같음). RF 장비의 아날로그 제어(동조 전압·이득 제어)에 써요. 시뮬레이터는 COMP 핀을 계산하지 않아요(늘 안정하다고 봐요).'+OAS+ANAN,
+  '위상 보상 커패시터를 밖에 다는(외부 보상형) 연산 증폭기 하나가 둥근 금속 캔(TO-99)에 들어 있어요. 1번(BAL)과 8번(COMP) 사이에 보통 30pF를 달아 발진을 막고, 이득이 큰 회로에서는 더 작게 달아 빠르게 쓸 수 있어요(30pF에서 약 1V/µs, 가산기로 쓰면 10V/µs). 오프셋 0.7mV 안팎, 입력 전류 30nA 안팎, 열린 이득 50~160V/mV. 1·5번 BAL 사이에 가변 저항을 달아 오프셋을 0으로 맞춰요. 전원 ±5~±20V(절대 최대 ±22V). 탭 옆이 8번이고, 위에서 보면 시계 반대 방향(바닥에서 보면 시계 방향)으로 1→8번이에요. 다리를 둥글게 벌리면 DIP-8 자리에 꽂을 수 있어요(핀 번호 순서가 같음). RF 장비의 아날로그 제어(동조 전압·이득 제어)에 써요. 시뮬레이터는 COMP 핀을 계산하지 않아요(늘 안정하다고 봐요).'+OAS+ANAN,
   {fp:'to99',draw:(c,ph,r)=>{const B=dipBody(ph,'#00000000',2);const st=(r&&r.ast||[])[0];return B.s+`<circle cx="${B.x}" cy="${B.y}" r="15" fill="#C9CED6" stroke="#7A8088"/><circle cx="${B.x}" cy="${B.y}" r="11.5" fill="#DCE0E5"/><rect x="${B.x+12}" y="${B.y-13}" width="4" height="4" transform="rotate(45 ${B.x+14} ${B.y-11})" fill="#C9CED6" stroke="#7A8088" stroke-width=".6"/><text x="${B.x}" y="${B.y+2.5}" font-size="6.5" font-weight="700" fill="#30343A" text-anchor="middle" font-family="var(--mono)">${st&&st.st!=='off'?(st.st==='hi'?'▲':st.st==='lo'?'▼':'COMP'):'COMP'}</text>`;}});
 pxDef({k:'cmp2',sub:'ana',pre:'U',nid:'COMP_DUAL_OC_36V',title:'듀얼 전압 비교기 (오픈 컬렉터, DIP-8, 36V)',lay:'dip',cols:[0,1,2,3],
   pins:['OUT1 (출력 1)','IN1− (반전 입력 1)','IN1+ (비반전 입력 1)','GND','IN2+ (비반전 입력 2)','IN2− (반전 입력 2)','OUT2 (출력 2)','VCC (+전원)'],init:()=>({}),
@@ -7746,7 +7746,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-30 · 회로 동작 재검토(래치 자리 잡기, 발진 고리 알림) · 예제 개선(cnt555 버튼 슈미트, ls90·ls47 획마다 330Ω) · 부품 전자공학 재검토: 칩 출력 = 전원 전압, 74LS·555 입력 문턱, 슈미트 히스테리시스, 제너 시험 전류, MOSFET 몸체 다이오드, 트랜지스터 과전류·과전압·열 경고, 홀 센서 오픈 컬렉터, 설명 오류 수정';
+const APP_VER='2026-12-30 · PCB 재검토(발자국·두 전원·DRC) · 회로 동작 재검토(래치 자리 잡기, 발진 고리 알림) · 예제 개선(cnt555 버튼 슈미트, ls90·ls47 획마다 330Ω) · 부품 전자공학 재검토: 칩 출력 = 전원 전압, 74LS·555 입력 문턱, 슈미트 히스테리시스, 제너 시험 전류, MOSFET 몸체 다이오드, 트랜지스터 과전류·과전압·열 경고, 홀 센서 오픈 컬렉터, 설명 오류 수정';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -9091,7 +9091,12 @@ function _schApply(){syncTerms();const notes=[],real=SCH.parts.filter(p=>!isSchS
   for(const p of real){const c=compById(p.bid);if(!c)continue;const hs=pinHoles(c),d=c.t==='ic'?CHIPS[c.chip]:null;
     if(d){const hv=HOLES.get(hs[d.idx[d.vcc]]),hg=HOLES.get(hs[d.idx[d.gnd]]);if(hv)lab.set(hv.i,'VCC');if(hg)lab.set(hg.i,'GND');}
     for(const q of symOf(p).pins){const h=HOLES.get(hs[q.k]);if(!h)continue;const n=N.net(p.id,q.k),L_=pw.get(n)||'n'+n;lab.set(h.i,L_);if(!pinsOfNet.has(L_))pinsOfNet.set(L_,[]);pinsOfNet.get(L_).push(h);}}
-  const stripLab=i=>{const set=new Set(),r=baseRep[i];for(const [hi,L_] of lab)if(baseRep[hi]===r)set.add(L_);const h=HL[i];if(h&&isRail(h.r))set.add(h.r[1]==='p'?'VCC':'GND');return set;};
+  const stripLab=i=>{const set=new Set(),r=baseRep[i];for(const [hi,L_] of lab)if(baseRep[hi]===r)set.add(L_);const h=HL[i];if(h&&isRail(h.r)){const x=railLab(i);if(x)set.add(x);}return set;};
+  // 레일의 이름: 5V·GND가 실제로 이어진 레일만 VCC·GND. 다른 전원(9V·12V)이나 신호가 흐르는 레일은 거기 이어진 다리들의 회로도 연결 이름(가장 많은 것)
+  const U0=(()=>{const u=makeUF(HL.length);for(let i=0;i<HL.length;i++)u.u(i,baseRep[i]);for(const c of S.comps)if(c.t==='wire'){const [x,y]=c.pins.map(id=>HOLES.get(id));if(x&&y)u.u(x.i,y.i);}return u;})(),BP=boardPower(i=>U0.f(i)),RLC=new Map();
+  const railLab=i=>{const n=U0.f(i);if(RLC.has(n))return RLC.get(n);let x=BP.plus.has(n)?'VCC':BP.minus.has(n)?'GND':null;
+    if(!x){const c=new Map();for(const [hi,L_] of lab)if(L_!=='VCC'&&L_!=='GND'&&U0.f(hi)===n)c.set(L_,(c.get(L_)||0)+1);x=c.size?[...c].sort((a,b)=>b[1]-a[1])[0][0]:BP.psus.length?'src':HL[i].r[1]==='p'?'VCC':'GND';}
+    RLC.set(n,x);return x;};
   // 같은 줄에 서로 다른 연결의 다리가 꽂혀 있으면 전선으로는 못 고친다
   const strips=new Map();for(const [hi,L_] of lab){const r=baseRep[hi];if(!strips.has(r))strips.set(r,new Set());strips.get(r).add(L_);}
   for(const [r,set] of strips)if(set.size>1&&!isRail(HL[r].r))notes.push(`${holeName(HL[r].id)} 줄에 회로도에서 따로인 다리들이 함께 꽂혀 있어요 · 브레드보드에서 한쪽을 옮겨 주세요`);
@@ -9106,13 +9111,16 @@ function _schApply(){syncTerms();const notes=[],real=SCH.parts.filter(p=>!isSchS
     for(const r of rows){const id=pref(h.b)+r+h.c;if(HOLES.has(id)&&!o.has(id))return HOLES.get(id);}return null;};
   const addW=(h1,h2,color)=>{const a=freeIn(h1),b=freeIn(h2);if(!a||!b)return false;touch();const w={t:'wire',pins:[a.id,b.id],color,id:S.nextId++};S.comps.push(w);
     buildRoutes();const r=autoRoute(a,b,'180');if(r.length)w.pts=r;return true;};
-  const railFor=(h,L_)=>{const B=boardById(h.b);if(!B||!BTYPES[B.type].rails)return null;const r=(h.ri<=6?'t':'b')+(L_==='VCC'?'p':'n');
-    for(let d=0;d<70;d++)for(const cc of [h.c-d,h.c+d]){const id=pref(h.b)+r+cc;if(HOLES.has(id))return HOLES.get(id);}return null;};
+  // 가까운 레일: 그 전원이 실제로 이어진 레일만(가까운 쪽 → 반대쪽). 전원 장치가 있는데 이어진 레일이 없으면 null
+  const railFor=(h,L_)=>{const B=boardById(h.b);if(!B||!BTYPES[B.type].rails)return null;const u=uf(),P=boardPower(i=>u.f(i)),ok=L_==='VCC'?P.plus:P.minus,s0=h.ri<=6?'t':'b';
+    for(const sd of [s0,s0==='t'?'b':'t'])for(let d=0;d<70;d++)for(const cc of [h.c-d,h.c+d]){const id=pref(h.b)+sd+(L_==='VCC'?'p':'n')+cc,q=HOLES.get(id);if(q&&(ok.has(u.f(q.i))||(!P.psus.length&&sd===s0)))return q;}
+    return P.psus.length?S.boards.length>1||ok.size?[...HOLES.values()].filter(q=>!q.term&&ok.has(u.f(q.i))).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y))[0]||null:null:null;};
+  const powered=(h,L_)=>{const u=uf(),P=boardPower(i=>u.f(i));return(L_==='VCC'?P.plus:P.minus).has(u.f(h.i));};
   // 새 IC의 전원 핀
   for(const c of added){if(c.t!=='ic')continue;const d=CHIPS[c.chip],hs=pinHoles(c);for(const [nm,L_] of [[d.vcc,'VCC'],[d.gnd,'GND']]){const h=HOLES.get(hs[d.idx[nm]]),rh=h&&railFor(h,L_);
-    if(h&&rh&&uf().f(h.i)!==uf().f(rh.i))addW(h,rh,L_==='VCC'?'#D93A3A':'#24282D');}}
+    if(h&&rh&&!powered(h,L_))addW(h,rh,L_==='VCC'?'#D93A3A':'#24282D');}}
   for(const [L_,hs] of pinsOfNet){
-    if(L_==='VCC'||L_==='GND'){for(const h of hs){const rh=railFor(h,L_);if(!rh){notes.push(`${holeName(h.id)}: 이 보드에는 전원 레일이 없어요`);continue;}const u=uf();if(u.f(h.i)!==u.f(rh.i))addW(h,rh,L_==='VCC'?'#D93A3A':'#24282D');}continue;}
+    if(L_==='VCC'||L_==='GND'){for(const h of hs){if(powered(h,L_))continue;const rh=railFor(h,L_);if(!rh){notes.push(`${holeName(h.id)}: 이을 수 있는 ${L_==='VCC'?'5V':'GND'} 레일이 없어요`);continue;}addW(h,rh,L_==='VCC'?'#D93A3A':'#24282D');}continue;}
     if(hs.length<2)continue;const fk=L_[0]==='n'&&FNB.get(L_.slice(1)),color=fk?FNC[fk][0]:SIGC[ci++%SIGC.length];const sorted=[...hs].sort((x,y)=>x.b-y.b||x.c-y.c||x.ri-y.ri);
     for(let i=1;i<sorted.length;i++){const u=uf();if(u.f(sorted[i].i)===u.f(sorted[0].i))continue;
       // 이미 이어진 무리 중 가장 가까운 것과 잇는다
@@ -9176,16 +9184,20 @@ function placePw(s,P,pw){const up=pw==='vcc'?-30:30,tips=[];
     if(P.dx){s.x=snapG(P.x+P.dx*d);s.y=snapG(P.y+up+sh);}else{s.x=snapG(P.x+20+sh);s.y=snapG(P.y+P.dy*d+up);}
     if(free())return;}
   s.x=snapG(P.x+P.dx*30);s.y=snapG(P.y+(P.dy?P.dy*30:0)+up);if(P.dy)s.x=snapG(P.x+20);}
+/* 브레드보드에서 VCC(5V)·GND인 줄: f(구멍 번호) → 줄. 전원 장치가 없으면 레일이 저절로 5V·GND(클럭·함수 발생기가 물린 + 레일은 신호 줄이라 뺀다).
+   전원 장치가 있으면 그 단자가 이어진 줄만. 5V가 아닌 전원(예: 12V)의 + 는 VCC로 보지 않는다: 회로도에서 VCC로 묶이면 5V 레일과 이어 버리게 되니까 */
+function boardPower(f){const plus=new Set(),minus=new Set(),ix=id=>{const h=HOLES.get(id);return h?h.i:-1;},psus=S.comps.filter(c=>c.t==='psu'||c.t==='bat').flatMap(c=>psuChs(c).filter(q=>q.on).map(q=>({c,q})));
+  if(!psus.length){const sig=new Set();for(const c of S.comps){const hs=c.t==='clk'||c.t==='fg'?pinHoles(c):null;if(hs)for(const o of c.t==='clk'?[0]:fgOn(c).map(x=>x.o)){const i=ix(hs[o]);if(i>=0)sig.add(f(i));}}
+    for(const R_ of RAILS){const n=f(R_.i);if(R_.lv){if(!sig.has(n))plus.add(n);}else minus.add(n);}}
+  for(const {c,q} of psus){const hs=pinHoles(c),m=ix(hs[q.m]),p=ix(hs[q.p]);if(m>=0)minus.add(f(m));if(p>=0&&(psus.length===1||Math.abs((q.v||5)-5)<.6))plus.add(f(p));}
+  return{plus,minus,psus};}
 function boardToSch(auto){const comps=S.comps.filter(c=>c.t!=='wire'&&!INST.has(c.t));if(!comps.length){toast('브레드보드에 부품이 없어요');return;}
   const keep=new Map(SCH.parts.filter(p=>p.bid).map(p=>[p.bid,p])),first=!keep.size;
   // 연결은 배선만으로 읽는다(스위치가 켜져 있어도 스위치 양쪽은 다른 줄)
   syncTerms();const uf=makeUF(HL.length);for(let i=0;i<HL.length;i++)uf.u(i,baseRep[i]);
   for(const c of S.comps)if(c.t==='wire'){const [a,b]=pinHoles(c).map(id=>HOLES.get(id));if(a&&b)uf.u(a.i,b.i);}
   const NO=[];for(let i=0;i<HL.length;i++)NO.push(uf.f(i));const netOf=NO,hix=id=>{const h=HOLES.get(id);return h?h.i:-1;};
-  const plus=new Set(),minus=new Set(),psus=S.comps.filter(c=>c.t==='psu'||c.t==='bat').flatMap(c=>psuChs(c).filter(q=>q.on).map(q=>({c,q})));
-  if(!psus.length)for(const R_ of RAILS)(R_.lv?plus:minus).add(netOf[R_.i]);
-  for(const {c,q} of psus){const hs=pinHoles(c);minus.add(netOf[hix(hs[q.m])]);   // 5V가 아닌 전원(예: 12V)의 + 는 VCC 기호로 바꾸지 않는다: 회로도에서 VCC로 묶이면 5V 레일과 이어 버리게 되니까
-    if(psus.length===1||Math.abs((q.v||5)-5)<.6)plus.add(netOf[hix(hs[q.p])]);}
+  const {plus,minus}=boardPower(i=>netOf[i]);
   // 선마다 고른 색·✓ 표시·옮긴 자리를 양 끝(브레드보드 부품+핀, 전원 기호는 종류)으로 기억했다가 다시 붙인다
   const wkey=(w,P)=>{const e=x=>{const p=P.find(q=>q.id===x.p);return p?(p.bid?'b'+p.bid:p.t)+':'+x.k:'?';};return[e(w.a),e(w.b)].sort().join('|');},oldW=new Map();
   for(const w of SCH.wires)if(w.col||w.done||w.off)oldW.set(wkey(w,SCH.parts),w);
@@ -9702,35 +9714,42 @@ function fpDef(p){const pads=[],silk=[];let val='',pkg='';
   const box=(x0,y0,x1,y1)=>silk.push({t:'r',x0,y0,x1,y1});
   const dip=(n,row,pitch=2.54,nets)=>{const h=n/2;for(let i=0;i<n;i++){const bot=i<h,x=(bot?i:n-1-i)*pitch,y=bot?row:0;pad(i,x,y,{sq:i===0,...(nets&&nets[i]?{net:nets[i]}:{}),...(nets&&nets[i]===null?{nc:1}:{})});}
     const x1=(h-1)*pitch;box(-1.3,1.2,x1+1.3,row-1.2);silk.push({t:'a',x:-1.3,y:row/2,r:.8});};
-  const row=(n,pitch=2.54,o)=>{for(let i=0;i<n;i++)pad(i,i*pitch,0,{sq:i===0,...(o||{})});box(-1.5,-1.5,(n-1)*pitch+1.5,1.5);};
+  const HD={dr:1};   // 핀 헤더(0.64mm 네모 핀, 대각선 0.9mm)가 들어가는 구멍
+  const row=(n,pitch=2.54,o=HD)=>{for(let i=0;i<n;i++)pad(i,i*pitch,0,{sq:i===0,...(o||{})});box(-1.5,-1.5,(n-1)*pitch+1.5,1.5);};
   if(p.t==='ic'){const d=CHIPS[p.chip],n=d.pins.length;val=p.chip;
     const nets=d.pins.map(nm=>d.vcc&&nm===d.vcc?'VCC':d.gnd&&nm===d.gnd?'GND':/^NC\d*$/.test(nm)?null:undefined);
     const rw=n>=24?15.24:7.62;dip(n,rw,2.54,nets);pkg=`DIP-${n} (${rw===7.62?'300':'600'}mil)`;}
   else if(p.t==='seg7'){val=p.ca?'7세그 공통 애노드':'7세그 공통 캐소드';dip(10,15.24);pkg='7세그 0.56인치 (10핀)';}
   else if(p.t==='gate'){const n=GATES[p.kind].pins.length;row(n);val=p.kind+' 게이트';pkg=`핀 헤더 1×${n}`;}
   else if(p.t==='res'){// 전력마다 다리 간격과 몸통 길이: 1/8W·1/4W 400mil, 1/2W 500mil, 1W 600mil, 2W 800mil, 5W(시멘트) 1100mil
-    const pw=p.pw||.25,[L,bl,bh]=pw>=5?[27.94,22,5]:pw>=2?[20.32,15,3.2]:pw>=1?[15.24,11,2.6]:pw>=.5?[12.7,9,1.6]:[10.16,6.6,1.3];pad(0,0,0,pw>=2?{d:2.2,dr:1.2}:{});pad(1,L,0,pw>=2?{d:2.2,dr:1.2}:{});box(L/2-bl/2,-bh,L/2+bl/2,bh);silk.push({t:'l',x1:.9,y1:0,x2:L/2-bl/2,y2:0},{t:'l',x1:L/2+bl/2,y1:0,x2:L-.9,y2:0});val=ohmTx(p.ohms||330);pkg=`축 리드 ${(L/2.54*100).toFixed(0)}mil`;}
+    const pw=p.pw||.25,[L,bl,bh]=pw>=5?[27.94,22,5]:pw>=2?[20.32,15,3.2]:pw>=1?[15.24,11,2.6]:pw>=.5?[12.7,9,1.6]:[10.16,6.6,1.3];pad(0,0,0,pw>=2?{d:2.2,dr:1.2}:pw>=1?{d:2,dr:1.1}:{});pad(1,L,0,pw>=2?{d:2.2,dr:1.2}:pw>=1?{d:2,dr:1.1}:{});box(L/2-bl/2,-bh,L/2+bl/2,bh);silk.push({t:'l',x1:.9,y1:0,x2:L/2-bl/2,y2:0},{t:'l',x1:L/2+bl/2,y1:0,x2:L-.9,y2:0});val=ohmTx(p.ohms||330);pkg=`축 리드 ${(L/2.54*100).toFixed(0)}mil`;}
   else if(p.t==='led'){pad(0,0,0);pad(1,2.54,0,{sq:true});silk.push({t:'c',x:1.27,y:0,r:2.9},{t:'l',x1:3.9,y1:-1.6,x2:3.9,y2:1.6});val=(p.color||'red')+' LED';pkg='LED 5mm (A·K 2.54mm)';}
   else if(p.t==='cap'){const pol=capPol(p);val=capTx(p.farad||1e-7);
     if(pol){const big=(p.farad||0)>=100e-6,s=big?5.08:2.54,r=big?4:3.15;pad(0,0,0,{sq:true});pad(1,s,0);silk.push({t:'c',x:s/2,y:0,r},{t:'l',x1:-.9,y1:-2.2,x2:-.9,y2:-1.2},{t:'l',x1:-1.4,y1:-1.7,x2:-.4,y2:-1.7});pkg=`전해 지름 ${2*r}mm`;}
     else{pad(0,0,0);pad(1,5.08,0);box(-.9,-1.6,5.98,1.6);pkg='세라믹 5.08mm';}}
   else if(p.t==='sw'){row(2);val='토글 스위치';pkg='2핀 2.54mm';}
-  else if(p.t==='btn'){pad(0,0,0,{sq:true});pad(0,6.5,0);pad(1,0,4.5);pad(1,6.5,4.5);box(.25,-.75,6.25,5.25);silk.push({t:'c',x:3.25,y:2.25,r:1.7});val='푸시 버튼';pkg='택트 6×6mm';}
-  else if(p.t==='clk'){pad(0,0,0,{sq:true});pad('g',2.54,0,{net:'GND'});box(-1.5,-1.5,4.04,1.5);val='클럭 입력 (OUT·GND)';pkg='핀 헤더 1×2';}
+  else if(p.t==='btn'){const z={d:2,dr:1.1};pad(0,0,0,{sq:true,...z});pad(0,6.5,0,z);pad(1,0,4.5,z);pad(1,6.5,4.5,z);box(.25,-.75,6.25,5.25);silk.push({t:'c',x:3.25,y:2.25,r:1.7});val='푸시 버튼';pkg='택트 6×6mm';}
+  else if(p.t==='clk'){pad(0,0,0,{sq:true,...HD});pad('g',2.54,0,{net:'GND',...HD});box(-1.5,-1.5,4.04,1.5);val='클럭 입력 (OUT·GND)';pkg='핀 헤더 1×2';}
   else if(p.t==='led3'){pad(0,0,0,{sq:true});pad(1,2.54,0);pad(2,5.08,0);silk.push({t:'c',x:2.54,y:0,r:3.2});val=p.ca?'2색 LED (공통 A)':'2색 LED (공통 K)';pkg='LED 5mm 3핀';}
   else if(p.t==='px'){const d=PX[p.kind],n=d.pins.length;val=d.title||p.kind;
     // 택트: 몸통을 가로지르는 두 다리(1-4, 2-3)가 안에서 늘 이어져 있다 → 그 쌍을 긴 간격(6.5mm·12.5mm)에, 누르면 이어지는 1-2는 짧은 간격(4.5mm·5mm)에
     // 금속 캔·TO-3·TO-99: 원형·다이아몬드 발자국
-    if(d.fp==='to18'||d.fp==='to39'){const R=d.fp==='to18'?1.27:2.54;pad(0,-R,0,{sq:true});pad(1,0,-R);pad(2,R,0);silk.push({t:'c',x:0,y:0,r:d.fp==='to18'?2.9:4.6},{t:'l',x1:-R-1.2,y1:R*.9+.6,x2:-R-.3,y2:R*.9+1.5});pkg=`${d.pkg} (${d.pins.map(x=>x[0]).join('')}, 원형 지름 ${2*R}mm)`;}
-    else if(d.fp==='to3'){pad(0,-5.46,0,{sq:true,d:2.4,dr:1.3});pad(1,5.46,0,{d:2.4,dr:1.3});pad(2,-15.09,0,{d:6.5,dr:4.1});pad(2,15.09,0,{d:6.5,dr:4.1});
-      silk.push({t:'c',x:0,y:0,r:11},{t:'l',x1:-11,y1:-6,x2:-19.5,y2:-3},{t:'l',x1:-11,y1:6,x2:-19.5,y2:3},{t:'l',x1:11,y1:-6,x2:19.5,y2:-3},{t:'l',x1:11,y1:6,x2:19.5,y2:3});pkg='TO-3 (B·E 다리 10.92mm, 장착 구멍 = C 30.18mm, 어림 치수)';}
-    else if(d.fp==='to99'){const R=2.54;for(let i=0;i<8;i++){const a=Math.PI*(1.25+i*.25);pad(i,r3(R*Math.cos(a)),r3(-R*Math.sin(a)),{sq:i===0,d:1.4,dr:.8});}silk.push({t:'c',x:0,y:0,r:4.7},{t:'l',x1:-3.6,y1:-3.6,x2:-4.6,y2:-4.6});pkg='TO-99 (8핀 원형 지름 5.08mm, 탭 옆 8번)';}
-    else if(d.lay==='dip'){if(p.kind==='tact6'||p.kind==='tact12'){const W=p.kind==='tact6'?4.5:5,H=p.kind==='tact6'?6.5:12.5;pad(0,0,H,{sq:true});pad(1,W,H);pad(2,W,0);pad(3,0,0);box(-.5,-1,W+.5,H+1);silk.push({t:'c',x:W/2,y:H/2,r:Math.min(W,H)/2-.4});pkg=p.kind==='tact6'?'택트 6×6mm':'택트 12×12mm';}
+    if(d.fp==='to18'||d.fp==='to39'){/* 위에서 보아 탭 옆부터 시계 반대 방향 1→2→3(바닥에서 보면 시계 방향). 다리가 촘촘해 패드는 작게(1.2mm) */const R=d.fp==='to18'?1.27:2.54,z=d.fp==='to18'?{d:1.2,dr:.7}:{d:1.5,dr:.8},rr=d.fp==='to18'?2.9:4.6;pad(0,-R,0,{sq:true,...z});pad(1,0,R,z);pad(2,R,0,z);silk.push({t:'c',x:0,y:0,r:rr},{t:'l',x1:-rr*.76,y1:-rr*.65,x2:-rr*.98,y2:-rr*.87},{t:'l',x1:-rr*.98,y1:-rr*.87,x2:-rr*.87,y2:-rr*.98},{t:'l',x1:-rr*.87,y1:-rr*.98,x2:-rr*.65,y2:-rr*.76});pkg=`${d.pkg} (${d.pins.map(x=>x[0]).join('')}, 원형 지름 ${2*R}mm)`;}
+    else if(d.fp==='to3'){pad(0,-1.8,-5.46,{sq:true,d:2.6,dr:1.3});pad(1,-1.8,5.46,{d:2.6,dr:1.3});pad(2,-15.1,0,{d:6.35,dr:4});pad(2,15.1,0,{d:6.35,dr:4});   // 두 다리를 잇는 선은 나사 구멍 줄과 직각이고 가운데에서 1.8mm 치우쳐 있다
+      silk.push({t:'c',x:0,y:0,r:11},{t:'l',x1:-6,y1:-11,x2:-18,y2:-3.6},{t:'l',x1:-6,y1:11,x2:-18,y2:3.6},{t:'l',x1:6,y1:-11,x2:18,y2:-3.6},{t:'l',x1:6,y1:11,x2:18,y2:3.6});pkg='TO-3 (B·E 다리 10.92mm, 장착 구멍 = C 30.2mm)';}
+    else if(d.fp==='to99'){const R=2.54;for(let i=0;i<8;i++){const a=Math.PI*(1.25+i*.25);pad(i,r3(R*Math.cos(a)),r3(-R*Math.sin(a)),{sq:i===0,d:1.4,dr:.8});}silk.push({t:'c',x:0,y:0,r:4.7},{t:'l',x1:-4.7,y1:-.5,x2:-5.7,y2:-.5},{t:'l',x1:-5.7,y1:-.5,x2:-5.7,y2:.5},{t:'l',x1:-5.7,y1:.5,x2:-4.7,y2:.5});pkg='TO-99 (8핀 원형 지름 5.08mm, 탭 옆 8번)';}
+    // 실물 핀 자리가 브레드보드에 꽂는 자리와 다른 부품
+    else if(p.kind==='rlyc'){const a={d:2.5,dr:1.1},b={d:3,dr:1.3};pad(0,1.95,6.05,{sq:true,...a});pad(1,1.95,-5.95,a);pad(2,0,0,b);pad(3,14.2,-6,b);pad(4,14.15,6.05,b);box(-1.7,-7.8,17.6,7.8);pkg='큐브형 릴레이 5핀 (19×15.5mm)';}
+    else if(p.kind==='enc'){const z={d:2,dr:1};[[0,0],[2.5,0],[5,0],[5,-14.5],null,[0,-14.5]].forEach((q,i)=>q&&pad(i,q[0],q[1],{sq:i===0,...z}));for(const x of [-3.1,8.1])pad('m',x,-7.5,{d:3.4,dr:2.8,np:true,nc:1});box(-3.6,-13.6,8.6,-1.4);silk.push({t:'c',x:2.5,y:-7.5,r:3});pkg='로터리 인코더 11형 (다리 2.5mm, 고정 구멍 2개)';}
+    else if(p.kind==='fuse'){const z={d:3,dr:1.3};pad(0,0,0,z);pad(1,22.5,0,z);box(-2,-4.8,24.5,4.8);pkg='퓨즈 홀더 5×20mm (22.5mm)';}
+    else if(d.dio&&d.pins.length===2){/* 다이오드: 사각 패드와 띠가 캐소드(K) */const L=d.pp||7.62,big=L>=10,z=big?{d:2.2,dr:1.1}:{d:1.7,dr:.8},bl=big?5.2:3.9,bh=big?1.35:.95,kx=d.dio[0][1]===1?1:-1,c=L/2;pad(0,0,0,{sq:kx<0,...z});pad(1,L,0,{sq:kx>0,...z});box(c-bl/2,-bh,c+bl/2,bh);
+      for(const o of [.55,.75])silk.push({t:'l',x1:c+kx*(bl/2-o),y1:-bh,x2:c+kx*(bl/2-o),y2:bh});silk.push({t:'l',x1:z.d/2+.2,y1:0,x2:c-bl/2,y2:0},{t:'l',x1:c+bl/2,y1:0,x2:L-z.d/2-.2,y2:0});pkg=`축 리드 다이오드 ${big?'DO-41':'DO-35'} ${(L/2.54*100).toFixed(0)}mil`;}
+    else if(d.lay==='dip'){if(p.kind==='tact6'||p.kind==='tact12'){const W=p.kind==='tact6'?4.5:5,H=p.kind==='tact6'?6.5:12.5,z=p.kind==='tact6'?{d:2,dr:1.1}:{d:2.2,dr:1.3};pad(0,0,H,{sq:true,...z});pad(1,W,H,z);pad(2,W,0,z);pad(3,0,0,z);box(-.5,-1,W+.5,H+1);silk.push({t:'c',x:W/2,y:H/2,r:Math.min(W,H)/2-.4});pkg=p.kind==='tact6'?'택트 6×6mm':'택트 12×12mm';}
       // 가운데 홈을 걸치는 부품: 핀 간격은 브레드보드에서 꽂는 칸(cols)대로, 줄 간격 7.62mm
-      else{const cs=d.cols,h=cs.length,pt=d.dpp||2.54,RW=d.rw||7.62;for(let i=0;i<n;i++){const bot=i<h,x=(bot?cs[i]:cs[n-1-i])*pt;pad(i,x,bot?RW:0,{sq:i===0});}
+      else{const cs=p.kind==='rlyd'?[0,3,5,7]/* 16핀 자리의 1·4·6·8 / 9·11·13·16번 */:d.cols,h=cs.length,PZ=p.kind==='pot16d'?{d:2.4,dr:1.2}:d.ard?HD:p.kind==='edge'?{d:2.2,dr:1.2}:{},pt=d.dpp||2.54,RW=d.rw||7.62;for(let i=0;i<n;i++){const bot=i<h,x=(bot?cs[i]:cs[n-1-i])*pt;pad(i,x,bot?RW:0,{sq:i===0,...PZ});}
         const x1=cs[h-1]*pt;box(-1.3,1.2,x1+1.3,RW-1.2);silk.push({t:'a',x:-1.3,y:RW/2,r:.8});pkg=`DIP-${n}`+(d.rw?` (${Math.round(d.rw/.0254)}mil)`:'')+(cs.some((c,i)=>i&&c-cs[i-1]!==1)?` (${cs.map(c=>c*pt).join('·')}mm)`:'');}}
     // 한 줄 부품: pp가 있으면 그 간격으로 고르게, 없으면 브레드보드에서 꽂는 칸(dc)대로
-    else{const xs=d.pp?d.pins.map((_,i)=>i*d.pp):d.dc.map(k=>k*2.54);xs.forEach((x,i)=>pad(i,x,0,{sq:i===0}));box(-1.5,-1.5,xs[xs.length-1]+1.5,1.5);
+    else{const xs=d.pp?d.pins.map((_,i)=>i*d.pp):d.dc.map(k=>k*2.54);{const PZ=d.pkg==='TO-220'?{d:1.9,dr:1.1}:d.pkg==='TO-126'?{dr:1}:/^pot(16|24)/.test(p.kind)?{d:2.4,dr:1.2}:/^(rlyl|ssr|rlyrf|sol|indt|xfmr|xflb|fan|emif|tco|coax)$/.test(p.kind)&&(xs[1]-xs[0])>=5?{d:2.6,dr:1.3}:p.kind==='indr'?{d:2,dr:1}:d.sub==='sen'||d.sub==='out'||/^(pot9|slide|tog|rock|kp44|rpg|xfmr|xflb|coax)/.test(p.kind)?HD:{};xs.forEach((x,i)=>pad(i,x,0,{sq:i===0,...PZ}));}box(-1.5,-1.5,xs[xs.length-1]+1.5,1.5);
       const gap=d.pp?d.pp+'mm':xs.every((x,i)=>!i||Math.abs(x-xs[i-1]-2.54)<1e-6)?'2.54mm':xs.map(x=>+x.toFixed(2)).join('·')+'mm';
       pkg=d.pkg?`${d.pkg} (${d.pins.map(x=>x[0]).join('')}, ${gap})`:`${n}핀 ${gap}`;}}
   else{const n=Math.max(1,symOf(p).pins.length);row(n);val=p.t;pkg=`핀 헤더 1×${n}`;}
@@ -9749,6 +9768,20 @@ const rotP=(x,y,rot)=>rot===90?{x:-y,y:x}:rot===180?{x:-x,y:-y}:rot===270?{x:y,y
 function fpBox(f,D){const a=rotP(D.cy.x0,D.cy.y0,f.rot),b=rotP(D.cy.x1,D.cy.y1,f.rot);return{x0:f.x+Math.min(a.x,b.x),y0:f.y+Math.min(a.y,b.y),x1:f.x+Math.max(a.x,b.x),y1:f.y+Math.max(a.y,b.y)};}
 
 /* ── 회로도에서 부품·연결 가져오기 ── */
+/* 브레드보드의 5V가 아닌 전원(파워 서플라이 다른 채널·건전지)과 함수 발생기 출력: PCB에도 들어올 자리가 있어야 하므로 커넥터(J2…)로 만든다.
+   → [{key, nm 이름, p 회로도 부품 번호, k 핀}] (그 줄에 이어진 회로도 부품 핀 하나) */
+let PIN_C=null;
+function pcbInputs(){if(!SCH.link)return[];const src=S.comps.filter(c=>c.t==='psu'||c.t==='bat'||c.t==='fg');if(!src.length)return[];
+  const by=new Map(SCH.parts.filter(p=>p.bid!=null).map(p=>[p.bid,p]));if(!by.size)return[];
+  const key=S.comps.map(c=>c.id+c.t+(c.t==='wire'||INST.has(c.t)||by.has(c.id)?pinHoles(c).join():'')).join('|')+src.map(c=>JSON.stringify([c.v,c.on,c.ch])).join()+SCH.parts.map(p=>p.id+':'+p.bid).join();if(PIN_C&&PIN_C.key===key)return PIN_C.L;
+  const uf=makeUF(HL.length),ix=id=>{const h=HOLES.get(id);return h?h.i:-1;};for(let i=0;i<HL.length;i++)uf.u(i,baseRep[i]);
+  for(const c of S.comps)if(c.t==='wire'){const [a,b]=pinHoles(c).map(ix);if(a>=0&&b>=0)uf.u(a,b);}
+  const ps=src.filter(c=>c.t!=='fg').flatMap(c=>psuChs(c).filter(q=>q.on).map(q=>({c,q}))),L=[],seen=new Set(),nms=new Set(['VCC','GND']);
+  const add=(c,h,nm,fg)=>{const i=ix(h);if(i<0)return;const n=uf.f(i);if(seen.has(n))return;for(const q of S.comps){const p=by.get(q.id);if(!p||q.t==='wire')continue;const k=pinHoles(q).findIndex(z=>{const j=ix(z);return j>=0&&uf.f(j)===n;});if(k<0)continue;
+      seen.add(n);let m=nm;for(let z=2;nms.has(m);z++)m=nm+'_'+z;nms.add(m);L.push({key:'in:'+(c.k!=null?c.k:c.id)+':'+h.split(':').pop(),nm:m,fg,p:p.id,k});return;}};
+  for(const {c,q} of ps)if(!(ps.length===1||Math.abs((q.v||5)-5)<.6))add(c,pinHoles(c)[q.p],'+'+q.v+'V',false);
+  for(const c of src)if(c.t==='fg')for(const x of fgOn(c))add(c,pinHoles(c)[x.o],'SIG'+(x.i+1),true);
+  PIN_C={key,L};return L;}
 function pcbParts(){const LB=schLabels(),list=[];
   for(const p of SCH.parts){if(isSchSym(p))continue;if(p.t==='ic'&&!CHIPS[p.chip])continue;if(p.t==='px'&&!PX[p.kind])continue;if(p.t==='gate'&&!GATES[p.kind])continue;
     list.push({key:pkey(p),p,ref:LB.get(p.id)||'?',D:fpDef(p)});}
@@ -9756,6 +9789,7 @@ function pcbParts(){const LB=schLabels(),list=[];
   const hasPw=SCH.parts.some(p=>p.t==='vcc'||p.t==='gnd')||list.some(x=>x.D.pads.some(q=>q.net));
   if(hasPw){const pads=[{k:'v',x:-1.27,y:0,d:PADD,dr:1,sq:true,net:'VCC'},{k:'g',x:1.27,y:0,d:PADD,dr:1,sq:false,net:'GND'}];
     list.push({key:'pwr',p:null,ref:'J1',D:{pads,silk:[{t:'r',x0:-2.8,y0:-1.5,x1:2.8,y1:1.5}],val:'전원 입력 (VCC, GND)',pkg:'핀 헤더 1×2',cy:{x0:-3.3,y0:-2,x1:3.3,y1:2}}});}
+  pcbInputs().forEach((x,i)=>list.push({key:x.key,p:null,src:x,ref:'J'+(i+2),D:{pads:[{k:'s',x:-1.27,y:0,d:PADD,dr:1,sq:true},{k:'g',x:1.27,y:0,d:PADD,dr:1,sq:false,net:'GND'}],silk:[{t:'r',x0:-2.8,y0:-1.5,x1:2.8,y1:1.5}],val:`${x.fg?'신호':'전원'} 입력 (${x.nm}, GND)`,pkg:'핀 헤더 1×2',cy:{x0:-3.3,y0:-2,x1:3.3,y1:2}}}));
   PCB.xp.forEach((o,i)=>list.push({key:o.key,p:null,mh:true,ref:'H'+(i+1),D:mhDef(o.kind)}));
   return list;}
 let pcache=null;
@@ -9764,14 +9798,19 @@ function pcalc(){if(pcache)return pcache;
   const parts=pcbParts(),byKey=new Map(parts.map(x=>[x.key,x]));const N=schNets(false);
   const fps=PCB.fps.filter(f=>byKey.has(f.key));
   // 넷 이름 붙이기
-  const root=new Map();for(const p of SCH.parts)if(p.t==='lbl'){const n=lblName(p.name);if(!/^N\d+$/.test(n))root.set(N.net(p.id,0),n);}
+  const root=new Map(),root2=new Set();for(const p of SCH.parts)if(p.t==='lbl'){const n=lblName(p.name);if(!/^N\d+$/.test(n)){root.set(N.net(p.id,0),n);root2.add(n);}}
   for(const p of SCH.parts){if(p.t==='vcc')root.set(N.net(p.id,0),'VCC');else if(p.t==='gnd'&&root.get(N.net(p.id,0))!=='VCC')root.set(N.net(p.id,0),'GND');}
   const netIdx=new Map(),names=[];const nid=nm=>{if(!netIdx.has(nm)){netIdx.set(nm,names.length);names.push(nm);}return netIdx.get(nm);};
-  const pads=[];let auto=1;const rootName=new Map();
+  const pads=[];let auto=1;const rootName=new Map(),wired=new Set(SCH.wires.flatMap(w=>[w.a.p+':'+w.a.k,w.b.p+':'+w.b.k]));
+  // 5V가 아닌 전원·함수 발생기에서 오는 줄: 커넥터 이름(+12V 등)을 붙인다
+  for(const P of parts)if(P.src&&byKey.has(P.key)){const n=N.net(P.src.p,P.src.k);if(!root.has(n)&&!root2.has(P.src.nm)){root.set(n,P.src.nm);root2.add(P.src.nm);}}
   for(const f of fps){const P=byKey.get(f.key);
-    P.D.pads.forEach((q,j)=>{const w=rotP(q.x,q.y,f.rot);let nm=null;
-      if(q.net)nm=q.net;else if(!q.nc&&P.p&&typeof q.k==='number'){const r=N.net(P.p.id,P.p.t==='seg7'&&q.k===7?2:q.k);nm=root.get(r)||rootName.get(r);if(!nm){nm='N'+(auto++);rootName.set(r,nm);}}
-      pads.push({fp:f,P,j,k:q.k,x:r3(f.x+w.x),y:r3(f.y+w.y),r:q.d/2,d:q.d,dr:q.dr,sq:q.sq,name:nm,np:!!q.np,fx:q.net||null});});}
+    P.D.pads.forEach((q,j)=>{const w=rotP(q.x,q.y,f.rot);let nm=null,fx=q.net||null;
+      // IC 전원 핀: 회로도에서 선으로 이어 두었으면 그 줄(9V로 켠 칩을 5V와 묶지 않게), 안 이었으면 VCC·GND로 본다
+      if(fx&&P.p&&typeof q.k==='number'&&wired.has(P.p.id+':'+q.k))fx=null;
+      if(P.src&&q.k==='s'){const n=N.net(P.src.p,P.src.k);nm=root.get(n)||rootName.get(n);if(!nm){nm='N'+(auto++);rootName.set(n,nm);}}
+      else if(fx)nm=fx;else if((!q.nc||q.net)&&P.p&&typeof q.k==='number'){const r=N.net(P.p.id,P.p.t==='seg7'&&q.k===7?2:q.k);nm=root.get(r)||rootName.get(r);if(!nm){nm='N'+(auto++);rootName.set(r,nm);}}
+      pads.push({fp:f,P,j,k:q.k,x:r3(f.x+w.x),y:r3(f.y+w.y),r:q.d/2,d:q.d,dr:q.dr,sq:q.sq,name:nm,np:!!q.np,fx});});}
   // 핀이 하나뿐인 넷은 이을 곳이 없으니 이름만 남긴다
   const cnt=new Map();for(const q of pads)if(q.name)cnt.set(q.name,(cnt.get(q.name)||0)+1);
   for(const q of pads)q.net=q.name&&(cnt.get(q.name)>=2||q.name==='VCC'||q.name==='GND')?nid(q.name):-1;
@@ -9794,6 +9833,11 @@ function pcalc(){if(pcache)return pcache;
   if(pours.length){nets_();const tn=PCB.tr.map((s_,j)=>{const v=islNet.get(isl(np+j));return v==null?-1:v;}),vn=PCB.vias.map((v,i)=>{const n=islNet.get(isl(np+ns+i));return n==null?-1:n;});
     for(const po of pours){po.R=pourRaster(po,pads,tn,vn,np,ns);for(const grp of po.R.groups)for(let k=1;k<grp.length;k++)u(grp[0],grp[k]);}}
   nets_();
+  // 같은 연결의 선이 끝점이 아니라 가운데로 패드·비아·선을 지나가도 구리는 이어진다
+  if(PCB.tr.length){const nt=j=>islNet.get(isl(np+j));let hit=false;PCB.tr.forEach((s,j)=>{const n=nt(j);if(n==null||n<0)return;
+      pads.forEach((q,i)=>{if(q.net===n&&!q.np&&isl(i)!==isl(np+j)&&dPtSeg(q,s.a,s.b)<=q.r){u(np+j,i);hit=true;}});
+      PCB.vias.forEach((v,i)=>{const m=np+ns+i;if(isl(m)!==isl(np+j)&&islNet.get(isl(m))===n&&dPtSeg(v,s.a,s.b)<=VIAD/2){u(np+j,m);hit=true;}});
+      for(let k=j+1;k<PCB.tr.length;k++){const t=PCB.tr[k];if(t.l===s.l&&isl(np+k)!==isl(np+j)&&nt(k)===n&&segX(s.a,s.b,t.a,t.b)){u(np+j,np+k);hit=true;}}});if(hit)nets_();}
   const trNet=PCB.tr.map((s,j)=>{const v=islNet.get(isl(np+j));return v==null?-1:v;}),viaNet=PCB.vias.map((v,i)=>{const n=islNet.get(isl(np+ns+i));return n==null?-1:n;});
   // 래츠네스트: 같은 넷인데 다른 섬에 있는 패드들을 가장 짧게 잇는 선(프림 알고리즘)
   const rats=[];const byNet=new Map();pads.forEach((q,i)=>{if(q.net<0)return;if(!byNet.has(q.net))byNet.set(q.net,[]);byNet.get(q.net).push(i);});
@@ -9804,6 +9848,8 @@ function pcalc(){if(pcache)return pcache;
   pcache={parts,byKey,fps,pads,names,trNet,viaNet,rats,shorts,planes,pours,isl:{np,ns,f:isl}};return pcache;}
 // 패드 가장자리까지 거리(사각 패드는 실제 사각형으로): 점 → 패드, 선분 → 패드
 function dPtPad(p,q){if(!q.sq)return Math.hypot(p.x-q.x,p.y-q.y)-q.r;const dx=Math.abs(p.x-q.x)-q.r,dy=Math.abs(p.y-q.y)-q.r;return dx>0||dy>0?Math.hypot(Math.max(dx,0),Math.max(dy,0)):Math.max(dx,dy);}
+// 패드끼리(원·네모)
+function dPadPad(a,b){if(!a.sq&&!b.sq)return Math.hypot(a.x-b.x,a.y-b.y)-a.r-b.r;if(a.sq&&b.sq){const dx=Math.abs(a.x-b.x)-a.r-b.r,dy=Math.abs(a.y-b.y)-a.r-b.r;return dx>0&&dy>0?Math.hypot(dx,dy):Math.max(dx,dy);}return a.sq?dPtPad(b,a)-b.r:dPtPad(a,b)-a.r;}
 function dSegPad(a,b,q){if(!q.sq)return dPtSeg(q,a,b)-q.r;const c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>({x:q.x+u*q.r,y:q.y+v*q.r}));
   for(let i=0;i<4;i++)if(segX(a,b,c[i],c[(i+1)%4]))return 0;if(dPtPad(a,q)<=0||dPtPad(b,q)<=0)return 0;
   return Math.min(dPtPad(a,q),dPtPad(b,q),...c.map(k=>dPtSeg(k,a,b)));}
@@ -9845,7 +9891,7 @@ function _pcbDRC(C){const E=[],clr=PCB.clr,eps=.005;const mk=(k,t,x,y)=>E.push({
   for(const A of S_)C.pads.forEach((q,qi)=>{if(q.net===A.n&&q.net>=0||!q.np&&same(qi,C.isl.np+A.j))return;const g=dSegPad(A.s.a,A.s.b,q)-A.s.w/2;if(g<clr-eps)mk('bad',`선이 ${q.P.ref} ${pinLabel(q)} ${q.np?'자리':`패드(${nm(q.net)})`}에 너무 가까워요 (간격 ${Math.max(0,g).toFixed(2)}mm)`,q.x,q.y);});
   PCB.vias.forEach((v,i)=>{const n=C.viaNet[i],vi=C.isl.np+C.isl.ns+i;C.pads.forEach((q,qi)=>{if(q.net===n&&n>=0||!q.np&&same(qi,vi))return;const g=dPtPad(v,q)-VIAD/2;if(g<clr-eps)mk('bad',`비아가 ${q.P.ref} 패드에 너무 가까워요`,v.x,v.y);});
     for(const A of S_){if(A.n===n&&n>=0||same(vi,C.isl.np+A.j))continue;const g=dPtSeg(v,A.s.a,A.s.b)-A.s.w/2-VIAD/2;if(g<clr-eps&&g<-.0)mk('bad',`비아가 다른 연결(${nm(A.n)})의 선에 닿아요`,v.x,v.y);else if(g<clr-eps)mk('bad',`비아가 다른 연결(${nm(A.n)})의 선에 너무 가까워요`,v.x,v.y);}});
-  for(let i=0;i<C.pads.length;i++)for(let j=i+1;j<C.pads.length;j++){const a=C.pads[i],b=C.pads[j];if(a.fp===b.fp||(a.net===b.net&&a.net>=0))continue;const g=Math.hypot(a.x-b.x,a.y-b.y)-a.r-b.r;if(g<clr-eps)mk('bad',`${a.P.ref}와 ${b.P.ref}의 패드가 너무 가까워요`,(a.x+b.x)/2,(a.y+b.y)/2);}
+  for(let i=0;i<C.pads.length;i++)for(let j=i+1;j<C.pads.length;j++){const a=C.pads[i],b=C.pads[j];if((a.net===b.net&&a.net>=0)||(a.fp===b.fp&&a.k===b.k))continue;const g=dPadPad(a,b);if(g<clr-eps)mk('bad',a.fp===b.fp?`${a.P.ref}의 ${pinLabel(a)}·${pinLabel(b)} 패드 사이가 너무 좁아요(${Math.max(0,g).toFixed(2)}mm < ${clr}mm)`:`${a.P.ref}와 ${b.P.ref}의 패드가 너무 가까워요`,(a.x+b.x)/2,(a.y+b.y)/2);}
   // 층 점검
   if(PCB.nl===1&&PCB.vias.length)mk('bad',`1층 보드에는 비아를 쓸 수 없어요(비아 ${PCB.vias.length}개). 점퍼선을 쓰거나 층을 2층 이상으로 늘리세요`,PCB.vias[0].x,PCB.vias[0].y);
   {const LS=pLayers();const bad=PCB.tr.filter(t=>!LS.includes(t.l)||pPlane(t.l));if(bad.length)mk('bad',`판(구리 판) 층이나 없는 층에 선이 ${bad.length}개 있어요. 선을 고르고 다른 층으로 옮기세요`,bad[0].a.x,bad[0].a.y);}
@@ -10212,7 +10258,7 @@ function pcbPlaceAt(p){const t=pplace;if(!t)return;const x=snapP(p.x),y=snapP(p.
   pplace=null;ptool='select';pmsg='';psel={type:'fp',key};pCommit();pcbHint();
   const ref=schLabels().get(sp.id)||'부품';toast(`${ref}을(를) 놓았어요 · 회로도${SCH.link&&sp.bid?'·브레드보드':''}에도 들어갔어요 · 연결은 회로도에서 잇거나, PCB [배선]으로 이은 뒤 [점검] 창의 [회로도에 반영]을 눌러요`);}
 /* 부품 지우기(하나 고른 것): 장착 구멍은 PCB에서, 회로 부품은 회로도(·브레드보드)에서 함께 뺀다 */
-function pDelFp(){if(!psel||psel.type!=='fp')return;const key=psel.key;if(key==='pwr'){toast('J1(전원 입력)은 회로에 전원이 있으면 늘 있어요');return;}
+function pDelFp(){if(!psel||psel.type!=='fp')return;const key=psel.key;if(key==='pwr'||key.startsWith('in:')){toast('전원·신호 입력 커넥터는 브레드보드에 그 전원이 있으면 늘 있어요');return;}
   if(PCB.xp.some(o=>o.key===key)){pPush();PCB.xp=PCB.xp.filter(o=>o.key!==key);PCB.fps=PCB.fps.filter(f=>f.key!==key);psel=null;pCommit();return;}
   const sp=SCH.parts.find(q=>pkey(q)===key);if(!sp)return;const ref=schLabels().get(sp.id);pPush(ssnap());sPush();
   SCH.parts=SCH.parts.filter(q=>q!==sp);SCH.wires=SCH.wires.filter(w=>w.a.p!==sp.id&&w.b.p!==sp.id);SRT.delete(sp.id);sCommit();
@@ -10477,7 +10523,7 @@ function pcbFlowState(C){const lv=new Map(),sn=new Map();
   return{lv,sn,pw};}
 // 방향·깊이: 움직이는 패드에서 출발
 function pcbFlowDirs(C,G){const src=[],dep=new Map(),via=new Map(),drv=new Map();
-  C.pads.forEach((q,i)=>{if(q.net<0)return;const p=q.P.p;if(q.P.key==='pwr'||(p&&typeof q.k==='number'&&drvPin(p,q.k))){src.push('p'+i);if(p&&(p.t==='ic'||p.t==='gate')){if(!drv.has(q.net))drv.set(q.net,[]);if(!drv.get(q.net).includes(q.P))drv.get(q.net).push(q.P);}}});
+  C.pads.forEach((q,i)=>{if(q.net<0)return;const p=q.P.p;if(q.P.key==='pwr'||q.P.src||(p&&typeof q.k==='number'&&drvPin(p,q.k))){src.push('p'+i);if(p&&(p.t==='ic'||p.t==='gate')){if(!drv.has(q.net))drv.set(q.net,[]);if(!drv.get(q.net).includes(q.P))drv.get(q.net).push(q.P);}}});
   flowBFS(G.adj,src,dep,via);
   C.pads.forEach((q,i)=>{if(q.net>=0&&!dep.has('p'+i)&&G.adj.has('p'+i))flowBFS(G.adj,['p'+i],dep,via);});
   const segs=[],max=new Map(),add=(id,a,b,net,w,isRat)=>{const k=dep.get(id);if(k==null)return;const c=via.get(id),rev=c&&Math.hypot(c.x-b.x,c.y-b.y)<Math.hypot(c.x-a.x,c.y-a.y);
