@@ -486,6 +486,7 @@ IC를 선택하면 [속성]에 데이터시트와 같은 형식(위에서 본 �
 - PCB [내보내기]의 거버·드릴·BOM은 설계 보조용입니다. 주문 전에 외부 거버 뷰어로 반드시 교차 확인하세요. 확인하지 않아 생긴 제작 불량·손실은 책임지지 않습니다.
 - Copyright (c) 2026 캐시라우팅. All rights reserved. 독점 라이선스(저장소 맨 위 `LICENSE`), 이용 약관 `breadboard/TERMS.md`. 저작자의 사전 동의 없이 복제·수정·재배포·상업적 이용을 금합니다.
 - **로그인·이용 등급**(머리글 [로그인]): 저작자가 서명한 라이선스 키로 로그인해요. 로그인 안 함 = 회로 만들기·시뮬레이션·예제·파일로 내려받기는 되지만 이 기기(브라우저)에 저장은 안 됨 · **무료**(학습용·미성년자, 저작자가 허락해 발급) = 저장본 + 내 예제 합쳐 5개 · **유료**(성인·기관) = 제한 없음. 키 발급: `license-admin.html`의 [등급] 또는 `node breadboard/tools/issue-license.js --tier free|pro --grp edu|minor|adult|org [--slots N]`. 무료 키 신청·구매 연락처는 `index.html`의 `ACCT_CONTACT`에 적으면 로그인 창에 나와요. 2단계(서버 계정·클라우드 저장)는 나중에. 시험 `tests/ui/acct.js`
+- **등급·가격 안내 페이지**: `breadboard/pricing.html`(https://co2maker-cyber.github.io/3rd-/breadboard/pricing.html) — 세 등급 카드, 기능 비교표, 키 받는 방법 4단계, 자주 묻는 질문. 가격·연락처는 파일 아래 `<script>`의 `PRICE`·`CONTACT` 두 줄만 고치면 돼요(지금은 '가격 문의'). 로그인 창에서 링크. 시험 `tests/ui/pricing.js`
 - 자세한 기준과 새 부품·기능 추가 때의 점검표는 [COPYRIGHT.md](COPYRIGHT.md)를 보세요. 권리 침해 신고나 문의는 저장소 이슈로 알려 주세요.
 
 ## 부품 동작 시험
