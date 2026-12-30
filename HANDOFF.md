@@ -18,7 +18,8 @@
 
 ✓ VS Code 이어하기: `VSCODE.md`(설치·clone·"HANDOFF.md 불러와서 이어서"), `.vscode/`(추천 확장 Claude Code·작업: 준비/서버/시험), 루트 `package.json`(`npm run setup`·`npm test`·`npm run serve`), `breadboard/tools/run-tests.js`(윈도우도 되는 시험 실행기)·`serve.js`(파이썬 없는 서버)
 ✓ 부품 전자공학 재검토(2026-12-30, 10회): 계산 모델 — 칩 출력 = 칩 전원 전압, 74LS 문턱 0.8/2.0V·555 RESET 0.7V, 14·132 히스테리시스, 74HCT 4.5~5.5V·74LS 4.75~5.25V, 제너 vz=꺾이는 점(vn@iz), MOSFET 몸체 다이오드(DIOM.body), 트랜지스터 Ic·Vce·열 경고(TRPW), 아날로그 IC vmax, 디지털 홀 오픈 컬렉터·S극. 설명 오류 다수. 회귀 시험 `tests/verify-elec.js`
-- 남은 제안: cnt555 방향 버튼 RC → 74LS74 CLK 직결(슈미트 권장), ls90·ls47 예제 COM 저항 1개(획마다 권장), ic-examples·my-examples 시험은 부하 때 가끔 흔들림(고치기 전 판도 같음)
+✓ 예제 개선: cnt555 방향 버튼 RC → 74LS14 슈미트 → 1CLK(누를 때 뒤집힘), ls90·ls47 획마다 330Ω(SEGR330, counter와 공용)·COM은 바로 +
+- 주의: ic-examples·my-examples 시험은 부하 때 가끔 흔들림(고치기 전 판도 같음)
 
 ## 결정사항
 - 저작권자 상호 '캐시라우팅' — 사용자 지정(실명 공개 피함). 영문 표기 없음(지어내지 않음)

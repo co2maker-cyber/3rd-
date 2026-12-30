@@ -7741,7 +7741,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-30 · 부품 전자공학 재검토: 칩 출력 = 전원 전압, 74LS·555 입력 문턱, 슈미트 히스테리시스, 제너 시험 전류, MOSFET 몸체 다이오드, 트랜지스터 과전류·과전압·열 경고, 홀 센서 오픈 컬렉터, 설명 오류 수정';
+const APP_VER='2026-12-30 · 예제 개선(cnt555 버튼 슈미트, ls90·ls47 획마다 330Ω) · 부품 전자공학 재검토: 칩 출력 = 전원 전압, 74LS·555 입력 문턱, 슈미트 히스테리시스, 제너 시험 전류, MOSFET 몸체 다이오드, 트랜지스터 과전류·과전압·열 경고, 홀 센서 오픈 컬렉터, 설명 오류 수정';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -8008,6 +8008,8 @@ function allPartsEx(){
     for(let i=1;i<bs.length;i++){const a=bs[i-1],b=bs[i];if(!side&&a.y===b.y)two(a,'t',2,b,'t',1);else{two(first,'b',1,b,'t',1);first=b;}}}
   {const l=rb.find(b=>b.left),g=rb.find(b=>!b.left);if(l&&g)two(l,'t',2,g,'t',1);}
   return{comps,boards,noRoute:true};}   /* 전선 3천여 개: 자동 길 찾기(gridWires)는 몇 분 걸려서 곧은 점퍼선으로 */
+// 20열의 디코더(CD4511·74LS47) 출력 a~g → 330Ω(가운데 홈을 걸쳐 28~34열) → 35열의 7세그먼트
+const SEGR330=()=>[['c21','c36'],['d22','d35'],['a23','a38'],['b24','b39'],['b25','h38'],['c26','i36'],['d27','j35']].flatMap(([p,q],i)=>{const k=28+i;return[w(p,'a'+k,PUR),{t:'res',pins:['e'+k,'f'+k],ohms:330},w('j'+k,q,PUR)];});
 const EXAMPLES={
   gates:()=>[
     {t:'sw',pins:['tp3','a3'],on:false},w('e3','f3',YEL),R('j3','bn3',10000),
@@ -8075,8 +8077,8 @@ const EXAMPLES={
     w('c6','g4',GRN),                     // QA(12번) → CKB(1번) : 10진 연결
     w('d6','g26',YEL),w('d9','g20',ORG),w('d10','g21',GRN),w('d7','g25',BLU),
     w('a20','tp20',RED),w('j27','bn27',BLK),w('j22','bp22',RED),w('j23','bp23',RED),w('j24','bp25',RED),
-    w('a23','a38',PUR),w('b24','b39',PUR),w('b25','h38',PUR),w('c26','i36',PUR),w('d27','j35',PUR),w('c21','c36',PUR),w('d22','d35',PUR),
-    {t:'res',pins:['j37','bp37'],ohms:330}],
+    ...SEGR330(),
+    w('j37','bp37',RED)],                 // COM은 저항 없이 +
   ls47:()=>[
     {t:'ic',chip:'74LS47',col:20},{t:'seg7',col:35,ca:true},
     w('a20','tp20',RED),w('j27','bn27',BLK),w('j22','bp22',RED),w('j23','bp23',RED),w('j24','bp25',RED),
@@ -8086,9 +8088,9 @@ const EXAMPLES={
     {t:'sw',pins:['tp9','a9'],on:false},w('e9','f9',GRN),R('j9','bn9',1000),
     {t:'sw',pins:['tp11','a11'],on:false},w('e11','f11',BLU),R('j11','bn11',1000),
     w('g3','g26',YEL),w('g5','g20',ORG),w('g9','g21',GRN),w('g11','g25',BLU),
-    // 출력(LOW면 켜짐) → 공통 애노드 7세그먼트, COM은 330Ω을 거쳐 +
-    w('a23','a38',PUR),w('b24','b39',PUR),w('b25','h38',PUR),w('c26','i36',PUR),w('d27','j35',PUR),w('c21','c36',PUR),w('d22','d35',PUR),
-    R('j37','bp37',330)],
+    // 출력(LOW면 켜짐) → 획마다 330Ω → 공통 애노드 7세그먼트, COM은 바로 +(COM에 저항 하나만 달면 숫자마다 밝기가 달라짐)
+    ...SEGR330(),
+    w('j37','bp37',RED)],
   nand:()=>[
     {t:'ic',chip:'74HC00',col:20},
     w('a20','tp20',RED),w('j26','bn26',BLK),
@@ -8118,7 +8120,7 @@ const EXAMPLES={
     // 4511 전원·제어
     w('a20','tp20',RED),w('j27','bn27',BLK),w('j22','bp22',RED),w('j23','bp23',RED),w('j24','bn25',BLK),
     // 4511 a~g → 330Ω(가운데 홈을 걸쳐 28~34열) → 7세그먼트. 획마다 저항이 없으면 실물에서는 과전류
-    ...[['c21','c36'],['d22','d35'],['a23','a38'],['b24','b39'],['b25','h38'],['c26','i36'],['d27','j35']].flatMap(([p,q],i)=>{const k=28+i;return[w(p,'a'+k,PUR),{t:'res',pins:['e'+k,'f'+k],ohms:330},w('j'+k,q,PUR)];}),
+    ...SEGR330(),
     w('j37','bn37',BLK),
     // 9(QD=1, QA=1)가 되면 NAND 출력이 LOW → 다음 클럭에 0000을 불러와 0으로 돌아감
     w('a42','tp43',RED),w('j48','bn49',BLK),
@@ -9579,14 +9581,14 @@ EXAMPLES.hct=()=>{const K=ledKit(1),VR=K.px('pot9',1,'c',3,{pos:.56,taper:'B'});
   const out=K.fin(),w=K.hole(A('1A'));out.comps.push({t:'dmm',k:9,mode:'v',x:40,y:470},{t:'wire',pins:['@9:1',w],color:'#E5484D'},{t:'wire',pins:['@9:0',K.rail(1,'bn',3)],color:'#24282D'});
   return out;};
 EXAMPLES.cnt555=()=>{const K=ledKit(3),T=K.chip('NE555',2,1),C=K.chip('74LS193',9,1),D=K.chip('74LS139',21,1),A=K.chip('74LS83',33,1);
-  const F=K.chip('74LS74',10,2),N=K.chip('74LS00',22,2),B10=K.chip('74LS47',4,3),B1=K.chip('74LS47',16,3),L=K.seg7(3,30,true),Rg=K.seg7(3,37,true);
-  for(const [P,n] of [[T,'NE555'],[C,'74LS193'],[D,'74LS139'],[A,'74LS83'],[F,'74LS74'],[N,'74LS00'],[B10,'74LS47'],[B1,'74LS47']])K.pwr(P,CHIPS[n]);
+  const F=K.chip('74LS74',10,2),N=K.chip('74LS00',22,2),I=K.chip('74LS14',34,2),B10=K.chip('74LS47',4,3),B1=K.chip('74LS47',16,3),L=K.seg7(3,30,true),Rg=K.seg7(3,37,true);
+  for(const [P,n] of [[T,'NE555'],[C,'74LS193'],[D,'74LS139'],[A,'74LS83'],[F,'74LS74'],[N,'74LS00'],[I,'74LS14'],[B10,'74LS47'],[B1,'74LS47']])K.pwr(P,CHIPS[n]);
   // 555 비안정: VCC -R1- DISCH -R2- THRES=TRIG -C- GND, RESET은 VCC, CTRL은 0.01µF로 GND
   K.vcc(T('~RESET'));K.vcc(T('DISCH'),1000);K.link(T('DISCH'),T('THRES'),10000);K.link(T('THRES'),T('TRIG'),0,GRN);
   K.add({t:'cap',pins:[K.hole(T('TRIG')),K.rail(1,'bn',T('TRIG').col)],farad:2.2e-5});K.add({t:'cap',pins:[K.hole(T('CTRL')),K.rail(1,'tn',T('CTRL').col)],farad:1e-8});
-  // 방향: 푸시 버튼(누르면 GND) → 220Ω → 1CLK(4.7kΩ 풀업 + 2.2µF로 채터링 걸러내기), ~1Q → 1D(버튼을 뗄 때마다 뒤집힘). 1Q → 2D, 555 출력 → 2CLK(클럭에 맞춰 옮김)
+  // 방향: 푸시 버튼(누르면 GND) → 220Ω → 노드(4.7kΩ 풀업 + 2.2µF로 채터링 걸러내기) → 74LS14 슈미트 인버터(천천히 변하는 전압을 깔끔한 에지로) → 1CLK, ~1Q → 1D(버튼을 누를 때마다 뒤집힘). 1Q → 2D, 555 출력 → 2CLK(클럭에 맞춰 옮김)
   //  74LS 입력은 LOW일 때 0.4mA가 흘러나오므로 직렬 저항은 작게(220Ω → 약 0.1V), 풀업은 4.7kΩ(떼면 약 10ms 동안 천천히 올라감)
-  const bt=K.at(2,false,4);K.add({t:'btn',pins:[K.rail(2,'bn',4),K.hole(bt)]});K.link(bt,F('1CLK'),220,GRN);K.vcc(F('1CLK'),4700);K.add({t:'cap',pins:[K.hole(F('1CLK')),K.rail(2,'bn',F('1CLK').col)],farad:2.2e-6});K.link(F('~1Q'),F('1D'),0,ORG);K.link(F('1Q'),F('2D'),0,PUR);K.link(T('OUT'),F('2CLK'),0,YEL);
+  const bt=K.at(2,false,4);K.add({t:'btn',pins:[K.rail(2,'bn',4),K.hole(bt)]});K.link(bt,I('1A'),220,GRN);K.vcc(I('1A'),4700);K.add({t:'cap',pins:[K.hole(I('1A')),K.rail(2,'bn',I('1A').col)],farad:2.2e-6});K.link(I('1Y'),F('1CLK'),0,GRN);for(const n of ['2A','3A','4A','5A','6A'])K.gnd(I(n));K.link(F('~1Q'),F('1D'),0,ORG);K.link(F('1Q'),F('2D'),0,PUR);K.link(T('OUT'),F('2CLK'),0,YEL);
   for(const n of ['~2PRE','~2CLR','~1PRE','~1CLR'])K.vcc(F(n));
   // 74LS00: 1Y = ~CLK, 2Y → UP, 3Y → DOWN, 4Y = ~T
   K.link(T('OUT'),N('1A'),0,YEL);K.link(N('1A'),N('1B'),0,YEL);K.link(N('1Y'),N('2B'),0,YEL);K.link(N('1Y'),N('3B'),0,YEL);

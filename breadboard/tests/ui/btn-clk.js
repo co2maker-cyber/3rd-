@@ -18,7 +18,7 @@ T('버튼 줄을 1CLK에 바로 이으면 정보로 알림',w.length===1&&w[0][0
 w=await load('cnt555');T('cnt555: 방향 버튼은 RC(220Ω·4.7kΩ 풀업·2.2µF)로 걸러서 알림 없음',!w.length,JSON.stringify(w));
 const seq=await p.evaluate(async()=>{const ic=S.comps.find(c=>c.chip==='74LS74'),hs=pinHoles(ic),D=CHIPS['74LS74'],q=()=>levelOfHole(hs[D.idx['1Q']]).v,bt=S.comps.find(c=>c.t==='btn'),o=[q()];
   for(let i=0;i<3;i++){rt(bt).pressed=true;settle();render();await new Promise(r=>setTimeout(r,300));o.push(q());rt(bt).pressed=false;settle();render();await new Promise(r=>setTimeout(r,600));o.push(q());}return o.join('');});
-T('cnt555: 버튼을 뗄 때마다 방향(1Q)이 한 번씩 뒤집힘',/^(0011001|1100110)$/.test(seq),seq);
+T('cnt555: 버튼을 누를 때마다(슈미트 74LS14) 방향(1Q)이 한 번씩 뒤집힘',/^(0110011|1001100)$/.test(seq),seq);
 w=await load('btncnt');T('btncnt: RC로 걸러낸 버튼은 알림 없음',!w.length,JSON.stringify(w));
 w=await load('zall');T('zall(스위치만): 알림 없음',!w.length,JSON.stringify(w));
 T('페이지 오류 없음',!errs.length,JSON.stringify(errs));
