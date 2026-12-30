@@ -7716,7 +7716,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-29 · 저작권 캐시라우팅 · 로그인(라이선스 키) · 무료 5개/유료 무제한 저장 · 이용 약관';
+const APP_VER='2026-12-30 · dff 예제 채터링 걸러내기(RC + 74HC14 슈미트) · 저작권 캐시라우팅 · 로그인·저장 개수';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -8075,7 +8075,11 @@ const EXAMPLES={
     w('a14','tp14',RED),w('j20','bn20',BLK),w('j14','bp13',RED),w('j17','bp17',RED),
     w('a15','tp15',RED),w('a18','tp19',RED),
     w('h15','h19',BLU),
-    {t:'btn',pins:['tp9','a9']},w('e9','g16',YEL),R('j16','bn16',10000),
+    // 버튼 채터링 걸러내기(A3): 버튼(누르면 GND) → 1kΩ → 노드(100kΩ 풀업 + 1µF) → 74HC14 슈미트 인버터 → 1CLK
+    // 누르면 노드가 1kΩ로 약 1ms 만에 내려가고, 떼면 100kΩ로 약 80ms에 걸쳐 올라가요(짧게 튀며 떨어지는 동안은 다시 안 올라감). 누르면 내려가고 74HC14 출력이 HIGH로 올라가요(상승 에지 = 한 번 뒤집힘). 튀는 접점은 RC가 걸러 주고, 천천히 변하는 전압은 슈미트가 깔끔한 에지로 바꿔요
+    {t:'btn',pins:['tn9','a9']},R('c9','c12',1000),R('b12','tp11',100000),{t:'cap',pins:['d12','tn13'],farad:1e-6},
+    {t:'cap',pins:['tp16','tn16'],farad:1e-7},{t:'ic',chip:'74HC14',col:26},w('a26','tp26',RED),w('j32','bn32',BLK),{t:'cap',pins:['tp25','tn25'],farad:1e-7},
+    w('e12','g26',YEL),w('h27','g16',YEL),
     R('i18','i23',330),{t:'led',pins:['j23','bn23'],color:'green'}],
   counter:()=>[
     {t:'ic',chip:'74HC161',col:5},{t:'ic',chip:'CD4511',col:20},{t:'seg7',col:35},{t:'ic',chip:'74HC00',col:42},
