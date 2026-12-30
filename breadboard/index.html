@@ -9118,6 +9118,8 @@ function _schApply(){syncTerms();const notes=[],real=SCH.parts.filter(p=>!isSchS
   // 같은 줄에 서로 다른 연결의 다리가 꽂혀 있으면 전선으로는 못 고친다
   const strips=new Map();for(const [hi,L_] of lab){const r=baseRep[hi];if(!strips.has(r))strips.set(r,new Set());strips.get(r).add(L_);}
   for(const [r,set] of strips)if(set.size>1&&!isRail(HL[r].r))notes.push(`${holeName(HL[r].id)} 줄에 회로도에서 따로인 다리들이 함께 꽂혀 있어요 · 브레드보드에서 한쪽을 옮겨 주세요`);
+  // 전원 줄에 다리가 바로 꽂힌 부품: 회로도에서 그 선을 지우거나 다른 데 이으면 전선으로는 못 고치니 알려 준다
+  for(const [hi,L_] of lab){const h=HL[hi];if(!isRail(h.r)||h.term)continue;const x=railLab(hi);if(x&&x!=='src'&&x!==L_)notes.push(`${holeName(h.id)}에 다리가 바로 꽂혀 있어서 회로도처럼 끊을 수 없어요 · 브레드보드에서 그 다리를 다른 줄로 옮겨 주세요`);}
   // ④ 끊은 연결
   for(const w of S.comps.filter(c=>c.t==='wire')){const [a,b]=w.pins.map(id=>HOLES.get(id));if(!a||!b||a.term||b.term)continue;
     const A=stripLab(a.i),B=stripLab(b.i);if(A.size&&B.size&&![...A].some(x=>B.has(x))){touch();S.comps=S.comps.filter(c=>c!==w);}}

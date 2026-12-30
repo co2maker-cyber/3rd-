@@ -8,7 +8,8 @@ all.push(...await p.evaluate(SEEDS=>{const out=[],B=[{id:1,type:'full',x:0,y:0}]
 const P=S=>JSON.stringify({p:SCH.parts.map(p=>[p.id,p.t,p.x,p.y,p.rot,p.ohms]),w:SCH.wires.map(w=>[w.id,w.a,w.b])});
 const bsig=()=>boardSig();
 const eq=()=>{ // 회로도 넷 vs 보드 넷: 핀 쌍 비교
- const N=schNets(false),pw=new Map();let v=null,g=null;const par={};for(const p of SCH.parts){if(p.t==='vcc')pw.set(N.net(p.id,0),'V');if(p.t==='gnd')pw.set(N.net(p.id,0),'G');}
+ const N=schNets(false),pw=new Map();let v=null,g=null;const par={};for(const p of SCH.parts){if(p.t==='vcc')pw.set(N.net(p.id,0),'V');if(p.t==='gnd')pw.set(N.net(p.id,0),'G');}if(SCH.parts.some(p=>p.t==='vcc'&&pw.get(N.net(p.id,0))==='G')||SCH.parts.some(p=>p.t==='gnd'&&pw.get(N.net(p.id,0))==='V'))return[];   /* 회로도에서 VCC와 GND를 이어 버린(단락) 상태는 비교하지 않음 */
+ 
  const uf=makeUF(HL.length);for(let i=0;i<HL.length;i++)uf.u(i,baseRep[i]);for(const c of S.comps)if(c.t==='wire'){const [x,y]=c.pins.map(h=>HOLES.get(h));if(x&&y)uf.u(x.i,y.i);}
  const BP=boardPower(i=>uf.f(i),new Set(SCH.parts.filter(p=>p.t==='clk'&&p.bid&&pw.has(N.net(p.id,0))).map(p=>p.bid))),a2b=new Map(),b2a=new Map(),bad=[];
  for(const p of SCH.parts){if(isSchSym(p))continue;const c=compById(p.bid);if(!c){bad.push('보드에 없음 '+p.t);continue;}const hs=pinHoles(c);for(const q of symOf(p).pins){const h=HOLES.get(hs[q.k]);if(!h)continue;if(c.t==='ic'){const nm=CHIPS[c.chip].pins[q.k];if(nm===CHIPS[c.chip].vcc||nm===CHIPS[c.chip].gnd)continue;}const n=N.net(p.id,q.k),A=pw.get(n)||'n'+n,u=uf.f(h.i),Bb=BP.plus.has(u)?'V':BP.minus.has(u)?'G':'b'+u;
@@ -28,7 +29,7 @@ for(const st of SEEDS){const r=(s=>()=>{s=(s*1103515245+12345)&0x7fffffff;return
   else {op='undo-redo';if(shist.length){const a=P(),ab=bsig();sUndo();sRedo();if(P()!==a)log.push('다시 하면 다름');if(bsig()!==ab)log.push('다시 하면 보드 다름');}}
   }catch(e){log.push(op+' 예외 '+e.message);}
   if(shist.length>n0&&op!=='undo-redo'){const a=P(),ab=bsig();sUndo();if(P()!==b4)log.push(op+': 취소해도 회로도 다름');if(bsig()!==b4b)log.push(op+': 취소해도 보드 다름');sRedo();if(P()!==a)log.push(op+': 다시 다름');}
-  const bad=eq();if(bad.length&&!notes.some(m=>/반영|빈자리|없어요/.test(m))){log.push('#'+i+' '+op+' → '+bad[0]+' 알림:'+notes.join('/')+' '+S.comps.filter(c=>c.t!=='wire').map(c=>c.t+c.id+'@'+(c.pins||c.col)).join(' '));break;}
+  const bad=eq();if(bad.length&&!notes.some(m=>/반영|빈자리|없어요|끊을 수/.test(m))){log.push('#'+i+' '+op+' → '+bad[0]+' 알림:'+notes.join('/')+' '+S.comps.filter(c=>c.t!=='wire').map(c=>c.t+c.id+'@'+(c.pins||c.col)).join(' '));break;}
   if(bad.length){break;}
  }
  for(const l of log.slice(0,3))out.push('BAD 씨앗 '+st+' '+l);if(!log.length)seen.set('ok',(seen.get('ok')||0)+1);}

@@ -1,12 +1,12 @@
 # HANDOFF — 브레드보드 CAD: 오토파일럿(고칠 것 전부) + 수익화 (2026-12-30)
 
 ## 목표
-- 오토파일럿(진행 중): `co2maker-cyber/3rd-` `breadboard/`에서 고칠 것 찾아 전부 자동 수정. 완료 조건·규칙·할 일 = `/home/user/3rd-/AUTOPILOT.md`
+- 오토파일럿(완료, 새 목표 생기면 다시 시작): `co2maker-cyber/3rd-` `breadboard/`에서 고칠 것 찾아 전부 자동 수정. 완료 조건·규칙·할 일 = `/home/user/3rd-/AUTOPILOT.md`
 - 수익화(사용자 답 대기): 가격·연락처 채우기 → 2단계 서버 계정(Supabase 등)·클라우드 저장
 
 ## 현황
 - main = 작업 브랜치 `ccr-957126bc-kqjtgb` 최신 커밋. 아티팩트 slug `a3d750e4-baf8-4b3e-a79c-75bc6d26dbdb` = 같은 `index.html`(버전은 `get_artifact`로 확인)
-- 예약 `trig_017zsSEbtxM4g1VT1fdqnErn` 켜짐: 매시 27분, 이 세션에 묶음(cron `27 * * * *`)
+- 예약 `trig_017zsSEbtxM4g1VT1fdqnErn` 꺼짐(오토파일럿 완료)
 ✓ VS Code 이어하기: `VSCODE.md`, `.vscode/`, 루트 `package.json`(`npm run setup`·`npm test`·`npm run serve`), `breadboard/tools/run-tests.js`·`serve.js`
 ✓ 부품 전자공학 재검토: 칩 출력 = 칩 전원 전압, 74LS 문턱 0.8/2.0V, 슈미트 히스테리시스(`schmLv`), 제너 vz=꺾이는 점·vn@iz, MOSFET 몸체 다이오드(`DIOM.body`), 트랜지스터 과전류·과전압·열 경고(`TRPW`), 디지털 홀 오픈 컬렉터·S극, 설명 오류 다수 → `tests/verify-elec.js` 55항목
 ✓ 회로 동작 재검토: 래치 거짓 발진 경고(반복 40번 뒤 출력 하나씩), 홀수 반전 고리 발진 알림 → `tests/verify-circuit.js` 130항목
@@ -38,9 +38,8 @@
 - 커밋 끝줄: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` / `Claude-Session: https://claude.ai/code/session_01Y4YTP48vpTM29RzzpT3A5Y`
 
 ## 다음 할 일
-1. 새로 한 바퀴 점검 → 고칠 것 없으면 `AUTOPILOT.md` 상태 "완료" + 예약 끄기(update_trigger enabled=false)
-2. 사용자 답 오면: 가격(개인·기관)·연락처 → `breadboard/pricing.html` `PRICE`·`CONTACT`, `breadboard/index.html` `ACCT_CONTACT`
-3. 사용자가 서버 계정 만들면 수익화 2단계(이메일 로그인·클라우드 저장·개인정보 처리방침)
+1. 사용자 답 오면: 가격(개인·기관)·연락처 → `breadboard/pricing.html` `PRICE`·`CONTACT`, `breadboard/index.html` `ACCT_CONTACT`
+2. 사용자가 서버 계정 만들면 수익화 2단계(이메일 로그인·클라우드 저장·개인정보 처리방침)
 
 ## 참조
 - `/home/user/3rd-/AUTOPILOT.md` — 오토파일럿 상태(유일한 기억) · `/home/user/3rd-/breadboard/index.html` — 앱 전체 · `/home/user/3rd-/handoff-archive/HANDOFF-3rd-_2026-12-30.md` — 수익화 상세(옛 메모 전문)

@@ -28,6 +28,7 @@ for(const [st,ex] of RUN){const r=(s=>()=>{s=(s*1103515245+12345)&0x7fffffff;ret
 
 {load('ls90');S.comps.push({t:'wire',pins:['g7','j25'],id:S.nextId++});commit(true);const n=S.comps.length;setVM('sch');setVM('bb');out.push((S.comps.length===n?'ok  ':'BAD ')+'빈 핀에 꽂은 전선이 회로도로 바꿔도 남음');}
 {load('dff');addBoard('full','below');const c=S.comps.filter(c=>c.t==='res')[0],id=S.boards[1].id;S.comps=[{t:'res',pins:[id+':e5',id+':f5'],ohms:330,id:1}];S.nextId=2;commit(true);deleteBoard(1);const d=JSON.parse(JSON.stringify(circuitData()));loadComps(d.comps,false,d.boards);out.push((S.comps.length===1?'ok  ':'BAD ')+'1번 보드를 지운 회로를 다시 열어도 부품이 남음');}
+{load('dff');setVM('sch');const c=S.comps.find(c=>c.t==='btn'),p=SCH.parts.find(p=>p.bid===c.id),k=pinHoles(c).findIndex(h=>isRail(HOLES.get(h).r)),w=SCH.wires.find(w=>(w.a.p===p.id&&w.a.k===k)||(w.b.p===p.id&&w.b.k===k)),t0=toast,m=[];toast=x=>{m.push(x);};ssel={type:'wire',id:w.id};schDelSel();toast=t0;setVM('bb');out.push((m.some(x=>/바로 꽂혀/.test(x))?'ok  ':'BAD ')+'전원 줄에 바로 꽂힌 다리의 선을 회로도에서 지우면 알려 줌 '+m);}
 }else{
 // PCB 편집 무작위
 for(const [st,ex] of RUN){const r=(s=>()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;})(st*977+5),pick=a=>a[Math.floor(r()*a.length)];load(ex);toPcb();phist.length=0;pfut.length=0;const log=[];const st_=()=>{const d=pcbData();delete d.nextId;d.tr=d.tr.map(t=>[t.l,t.w,t.a,t.b]);d.vias=d.vias.map(v=>[v.x,v.y]);return JSON.stringify([d,SCH.parts.map(p=>[p.id,p.t,p.x,p.y]),SCH.wires.length]);};
