@@ -1,39 +1,42 @@
-# HANDOFF — 브레드보드 CAD 시뮬레이터 (2026-12-18, 69~80차 + 오토파일럿)
+# HANDOFF — 브레드보드 CAD 수익화 (2026-12-30)
 
 ## 목표
-- `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML 약 1.37만 줄): 브레드보드+회로도+PCB+3D 편집·시뮬레이터. 사용자 요청마다 기능 추가
-- 오토파일럿 진행 중(1시간마다): 상태 파일 `/home/user/3rd-/AUTOPILOT.md` = 유일한 진행 기록, 먼저 읽을 것
+- `co2maker-cyber/3rd-` `breadboard/index.html`(단일 HTML 앱) 수익화: 저작권 캐시라우팅, 무료(학습용·미성년자, 저작자 허락)/유료(성인·기관) 라이선스, 로그인·저장 개수
+- 2단계 예정: 서버 계정(Supabase 등)·클라우드 저장 — 사용자 서버 계정 만들어야 시작
 
 ## 현황
-- 브랜치 `ccr-957126bc-kqjtgb` = main = `42a988d`. 아티팩트 v146 = 같은 판
-✓ ⑰ btncnt 검토: COUNT RC 걸러내기(47k 풀업·4.7k·4.7µF) → 뗄 때 튐 두 번 셈 막음, RESET 풀다운 470Ω. ledKit `btn(p,ohm)`·`sw(p,on,ohm)` 풀다운 값 지정
-✓ 예제 ⓢ6 `sx6` 신호등: 아두이노 우노(auno3) + 74LS193(9 LOAD 후 DOWN) → 74LS47 → 공통 애노드 7세그 + LED R D11·Y D10·G D9, 칩마다 0.1µF. 코드 `SXCODE.tl`: DOWN 딱 9번(for), QA~QD INPUT_PULLUP(D4~D7), 켤 때 세 불 0.5초 + selfTest(노란불 깜빡 1 불러오기·2 읽기·3 UP/DOWN 바뀜·4 DOWN 안 먹음), 0 대신 15면 전원 점검 안내. 시험 `tests/ui/traffic.js`
-✓ 사용자 실물 신호등 원인 = 7세그 획 330Ω 안 꽂음(시리얼 `1 15(?0)`, 1이 9로) → 저항 꽂고 해결
-✓ 아두이노 실행기 `chg`/`setOut`: 드래그 중에도 settle(그림만 미룸), 반영 전 같은 핀 다시 바뀌면 먼저 settle → 짧은 펄스 에지 보존
-✓ 부품 백과(`#wikiDlg`, 도구 막대 [부품 백과]): 465개, 도구 막대 아래로 슬라이드 펼침(`.wdrawer`, 다시 누르면 접힘), 분류 단추 전체+9(`wikiCat` store), 하위 분류 details 접기, 문서=설명·기본정보·핀배치도(pinoutSVG)·핀역할·진리표·쓰이는 예제·[보드에 놓기]. 기본 부품 설명 `WIKIBASIC`. 시험 `tests/ui/wiki.js`
-✓ [점검] 새 경고: 7세그 획 저항 빠짐(획 줄에 저항 0개 + COM 강전원), 74LS 입력 큰 풀다운(입력수×0.4mA×R>0.8V), 정보: 바이패스 커패시터 수 < 칩 수
-✓ 시뮬레이터: 74LS 입력 큰 풀다운 줄을 HIGH로 계산(`lsPull`, 레벨 계산 뒤) — 사용자 승인(Q1)
-✓ 예제 풀다운 고침: ls47·cnt555·trseg·pasys·icDemo(lg2 등, 74LS 입력 수로 1k/470/220)·cnt20 ⑭·cnt60·sync10. counter(74HC161→CD4511) 획 330Ω 7개(28~34열 홈 걸침)
-✗ `tests/ui/cnt60.js` FAIL(36까지만 셈) — 바꾸기 전 코드로도 FAIL, 시간 재는 시험(환경 느림 추정, 미확인)
+- main = 작업 브랜치 `ccr-957126bc-kqjtgb` = `bc5067a`. 아티팩트 MESkx63X1tB2CcvhD3hqSJ(slug a3d750e4-baf8-4b3e-a79c-75bc6d26dbdb) 버전 1798607202-08be = 같은 판
+✓ 저작권자 co2maker-cyber → 캐시라우팅: 저장소 전체(index.html, linux/, windows/, router/, breadboard 모든 서명·거버/드릴/SVG 주석·SPICE lib). 주소(co2maker-cyber.github.io, github.com/co2maker-cyber/…)는 그대로. `tests/sig-check.js` OWNER 갱신 PASS
+✓ `/home/user/3rd-/LICENSE`(독점 라이선스), `/home/user/3rd-/breadboard/TERMS.md`(이용 약관: 등급·금지·미성년자·책임·변경)
+✓ 로그인 = 서명된 라이선스 키(ECDSA P-256, `LIC_PUB`). 머리글 `#acctBtn`, 창 `#acctDlg`. 코드: `ACCT_PLAN`(guest 0·free 5·pro ∞), `acctTier`·`acctSlots`·`acctCanSave`·`acctLoad`·`acctRender`, store 키 'acct'. 저장 제한 = `saveLocal`(저장본 saves) + `myExAdd`(내 예제) 합계, 덮어쓰기는 허용. `licVerify(key,{login:true})`는 공식·로컬에서 dom 검사 생략
+✓ 키 내용 추가 필드 `tier`(free|pro, 없으면 pro) · `grp`(edu|minor|adult|org) · `slots`. 발급: `breadboard/license-admin.html` [등급] 선택, `node breadboard/tools/issue-license.js --tier free|pro --grp … --slots N`
+✓ 가격 안내 `breadboard/pricing.html`(+ `pricing-shot.jpg`): 등급 카드·비교표·4단계·FAQ, 로그인 창 링크. 가격·연락처 = 파일 아래 `PRICE`·`CONTACT`(지금 '가격 문의'·빈칸). 앱 `ACCT_CONTACT=''`도 빈칸
+✓ dff 예제(A3 승인): 버튼 → 1kΩ → 100kΩ 풀업·1µF → 74HC14 → 74HC74 1CLK, 바이패스 0.1µF ×2. `tests/ui/btn-clk.js` 채터링 검사 추가
+✓ 오토파일럿 목표 1~4 완료(AUTOPILOT.md 상태 '완료'). 예약 trig_017xQXmS7iBx6efuCutM7HiF 꺼 둠(enabled=false) — 목표 끝, 새 목표 생기면 켜기
+✓ 아티팩트에 있던 `autopilot-pending.patch`(오토파일럿 26커밋, push 403로 못 올림) → git am + merge로 main 반영, 아티팩트 파일 삭제
+✓ 시험 PASS: acct, pricing, license, my-examples, save-file, lang, sweep-buttons, sig-check, btn-clk, cmos-float, sch-to-board, sweep-examples, traffic, wiki
 
 ## 결정사항
-- 바이패스 0.1µF는 예제에 안 넣고 [점검] '정보'만 — 사용자 Q2
-- 74LS 계산 사용자 Q1 '바꾸기'
-- ⓢ6 74LS192→74LS193 — 사용자 요청, 핀 같음. 이름 "아두이노 우노(UNO R3형 호환 보드)"는 메뉴만(COPYRIGHT 8절 기록)
+- 저작권자 상호 '캐시라우팅' — 사용자 지정(실명 공개 피함). 영문 표기 없음(지어내지 않음)
+- 로그인 안 함 = 저장 0 — "무료는 내가 허락하는 방식" 사용자 지시. 파일로 내려받기는 열어 둠
+- 1단계 키 로그인·기기 저장 → 2단계 서버 — 사용자 '2단계로' 선택
+- dff 풀업 10kΩ→100kΩ — 10kΩ는 채터링 틈 13ms에 노드 2.7V까지 올라 두 번 셈
+- 가격 페이지 시스템 글꼴만 — COPYRIGHT 규칙(외부 웹폰트 없음)
 
 ## 이슈/주의
-- 사용자: 한국어 쉬운 말(~해요), 즉시 구현, 긴 시험 짧게. 답마다 미리보기 링크 + 깃허브 페이지
-- CLAUDE.md: 시험 → 커밋 → 브랜치 push → `git push origin HEAD:main`(묻지 않음) → 아티팩트 publish(url 지정, "live 못 봄" 거절 시 같은 파일 다시 publish)
+- 브라우저 안 확인은 우회 가능(공개 저장소). 진짜 보호 = 2단계 서버 + 저장소 비공개(깃허브 페이지 유지엔 GitHub Pro 필요) — 사용자 안내함
+- 법률 자문 아님 안내함: 저작권 등록(한국저작권위원회), 상표 출원, 약관 검토 권함
+- 자동 시험(navigator.webdriver)은 저장 제한 면제, `window.__acctForce=true`로 강제
+- 오토파일럿 새 세션은 push 403 → 패치를 아티팩트에 쌓던 방식. 다시 켜면 확인 필요
+- 사용자: 한국어 쉬운 말(~해요), 결과마다 미리보기 링크 + 깃허브 페이지. CLAUDE.md: 시험 → 커밋 → 브랜치 push → `git push origin HEAD:main` → 아티팩트 업데이트(publish_files, slug·base_version)
 - 커밋 끝줄: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` / `Claude-Session: https://claude.ai/code/session_01Y4YTP48vpTM29RzzpT3A5Y`
-- 정보(info) 경고 추가 후 SIM.warns 전체를 세는 시험은 `w[0]!=='info'` 필터 필요(cnt555·hct 고침)
-- 정상 비PASS: guide-sync "같아요", display-glow "errs []", sweep-* 요약, sweep-lists "sch bad4", sweep-buttons "[]"
-- 오토파일럿 예약: trig_01PZGKqVXgEXufV4Dfsi4t95(매시 32분, 이 세션으로). 멈춤 요청 시 update_trigger enabled=false
 
 ## 다음 할 일
-- AUTOPILOT.md '다음 할 일' 참고(2026-12-18: 목표 2·3·4 완료, 목표 1은 dff A3 답 대기)
+1. 사용자에게 가격(개인·기관)과 연락처 받기 → `breadboard/pricing.html` `PRICE`·`CONTACT`, `breadboard/index.html` `ACCT_CONTACT` 채우기
+2. 사용자가 Supabase 등 서버 계정 만들면 2단계(이메일 로그인·클라우드 저장, 개인정보 처리방침) 시작
+3. 선택: 결제 수단(계좌이체/결제 서비스) 정하기, 유효 기간 키, 파일 내려받기도 로그인 제한할지
 
 ## 참조
-- 파일: /home/user/3rd-/breadboard/index.html, /home/user/3rd-/AUTOPILOT.md, /home/user/3rd-/breadboard/README.md, /home/user/3rd-/CLAUDE.md
-- 예제 검사 스크립트(재작성 필요): 모든 `$('ex').options` 돌며 sw on/off 두 상태로 `SIM.warns` 필터
+- 파일: /home/user/3rd-/breadboard/index.html — 앱 전체 · /home/user/3rd-/AUTOPILOT.md — 오토파일럿 상태(완료) · /home/user/3rd-/breadboard/COPYRIGHT.md · /home/user/3rd-/breadboard/README.md
 - 명령(전체 시험): `cd /home/user/3rd-/breadboard && ls tests/ui/*.js tests/*.js | xargs -P 4 -I{} sh -c 'node {} 2>&1 | tail -1 | sed "s|^|{}: |"'`
-- 아티팩트: https://claude.ai/artifact/MESkx63X1tB2CcvhD3hqSJ · 깃허브 페이지: https://co2maker-cyber.github.io/3rd-/breadboard/
+- 미리보기: https://claude.ai/artifact/MESkx63X1tB2CcvhD3hqSJ · 깃허브 페이지: https://co2maker-cyber.github.io/3rd-/breadboard/ · 가격: …/breadboard/pricing.html
