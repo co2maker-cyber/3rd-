@@ -4449,14 +4449,14 @@ function settle(){
   }
   resolve();analogStep();
   const hasCap=S.comps.some(c=>c.t==='cap');
-  let stable=false,iters=80,stepChips=[];
+  let stable=false,iters=160,stepChips=[];   // 앞 40번은 한꺼번에, 그래도 안 멈추면 출력을 한 번에 하나씩 바꾼다: 서로 물린 게이트(래치)가 동시에 뒤집혀 맴도는 것을 막음(실제 칩도 게이트마다 속도가 달라 한쪽으로 자리 잡음). 진짜 발진(홀수 번 반전)은 그래도 안 멈춘다
   if(SLOW.on){const tn=performance.now(),hz=Math.max(0,...clks.map(c=>+c.hz||0),...fgs.flatMap(c=>fgOn(c).map(x=>+x.q.hz||0)));
     // 한 단계 간격: 기본 140ms÷속도, 단 가장 빠른 클럭의 반주기 안에 세 번은 계산되게(엣지를 놓치지 않게)
     SLOW.ms=Math.max(60,Math.min(140/SLOW.rate,hz?1000/(2*hz*SLOW.rate)/3:1e9));
     if(paused||tn-SLOW.last<SLOW.ms)iters=0;else{iters=1;SLOW.last=tn;}}
   for(let it=0;it<iters;it++){
-    resolve();let changed=false;
-    for(const c of ics){const d=defOf(c),r=rt(c),hs=ph.get(c.id);
+    resolve();let changed=false;const one=it>=40;
+    for(const c of ics){if(one&&changed)break;const d=defOf(c),r=rt(c),hs=ph.get(c.id);
       const lv=k=>{const v=lvl.get(netOf[hs[k]]);return v===undefined?Z:v;};
       const pw=S.power&&(d.free||(lv(d.idx[d.vcc])===Hh&&lv(d.idx[d.gnd])===L));
       let out=null;
@@ -4467,7 +4467,8 @@ function settle(){
             // 커패시터로 전압이 움직이는 중에 문턱 사이(LOW도 HIGH도 아닌 구간)를 지날 때는 이전 값을 지킨다(실제 칩은 그 사이 어딘가에서 한 번 바뀜). 멈춰 있으면 정해지지 않음(X)
             const m=r.am||(r.am={}),q=m[k]||(m[k]={v:u,t:now,x:null,mv:false});if(Math.abs(u-q.v)>.02)q.mv=true;if(now-q.t>=.004){q.mv=Math.abs(u-q.v)>.02*(now-q.t);q.v=u;q.t=now;}
             if(x!==X){q.x=x;return x;}return q.x!=null&&q.mv?q.x:X;}return v===L||v===Hh?v:(d.ttl&&v===Z)?Hh:X;};
-        const o=d.eval(g,r.st,va);out=d.pins.map(p=>p in o?o[p]:Z);}
+        const o=d.eval(g,r.st,va);out=d.pins.map(p=>p in o?o[p]:Z);
+        if(one&&r.out){const k=out.findIndex((v,i)=>v!==r.out[i]);if(k>=0){const x=r.out.slice();x[k]=out[k];out=x;}}}
       else r.st=null;
       const prev=r.out;
       if(!(prev===out||(prev&&out&&prev.every((v,k)=>v===out[k])))){changed=true;stepChips.push(c.id);}
@@ -4659,6 +4660,10 @@ function settle(){
       for(const c of S.comps){if(c.t!=='ic')continue;const d=CHIPS[c.chip],hs=ph.get(c.id);if(!d||!hs||d.disp)continue;
         d.pins.forEach((nm,k)=>{if(!d.outs.has(nm)&&/^(\d?CLK|CLK\d?|CK[AB]?|CP\d?|UP|DOWN)$/.test(nm.replace(/^~/,''))&&bn.has(netOf[hs[k]]))hit.push(`${LBL.get(bt.id)} → ${LBL.get(c.id)} ${c.chip} ${k+1}번(${nm.replace(/^~/,'')})`);});}}
     if(hit.length)W_.push(['info',`버튼이 클럭 입력에 바로 이어져 있어요: ${hit.slice(0,4).join(', ')}${hit.length>4?` 외 ${hit.length-4}곳`:''}. 실물 버튼은 누르고 뗄 때 접점이 몇 ms 동안 여러 번 붙었다 떨어져서(채터링), 카운터나 토글 플립플롭이 한 번 눌러도 2~3번 셀 수 있어요. 버튼 신호를 저항·커패시터(예: 10kΩ + 1µF)로 걸러 슈미트 트리거(74HC14 등)를 거쳐 넣거나, 래치(SR)로 한 번만 바뀌게 만들어요. 시뮬레이터 버튼은 튀지 않아서 그대로 동작해요.`]);}
+  // 전원을 켤 때부터 값을 모르는(X) 채로 도는 고리: 반전 게이트가 홀수 번이면 실제로는 멈추지 않고 발진한다(링 발진기). 줄마다 [다음 줄, 반전]을 잇고 X인 줄만 따라간다
+  if(!SIM.unstable&&S.power){const G=new Map(),isX=n=>strong.get(n)===X;for(const c of ics){const d=defOf(c),r=rt(c),hs=ph.get(c.id);if(!d||!d.kind||!r.pw&&!d.free||!hs)continue;const inv=/^(NOT|NAND|NOR|XNOR)$/.test(d.kind);if(!inv&&!/^(AND|OR|BUF)$/.test(d.kind))continue;
+      for(const g of d.gates||[]){const o=netOf[hs[d.idx[g.out]]];if(!isX(o))continue;for(const i of g.ins){const n=netOf[hs[d.idx[i]]];if(!isX(n))continue;if(!G.has(n))G.set(n,[]);G.get(n).push([o,inv?1:0]);}}}
+    for(const n0 of G.keys()){const seen=new Set([n0+':0']),st=[[n0,0]];while(st.length&&!SIM.unstable){const [n,q]=st.pop();for(const [m,i] of G.get(n)||[]){const k=q^i;if(m===n0&&k){SIM.unstable=!SLOW.on;break;}const t=m+':'+k;if(!seen.has(t)){seen.add(t);st.push([m,k]);}}}if(SIM.unstable)break;}}
   if(SIM.unstable)W_.push(['warn','회로가 한 상태로 멈추지 않고 계속 바뀌고 있어요(발진). 출력이 자기 입력으로 되돌아가는 연결이 있는지 확인하세요.']);
   if(!S.power)W_.unshift(['warn','전원이 꺼져 있어요. 위쪽 [전원] 버튼을 눌러 켜세요.']);
   // 릴레이 접점이 바뀌었으면 줄 연결부터 다시(최대 5번). 그래도 계속 바뀌면 자기 접점으로 코일을 끊는 회로(버저)
@@ -7741,7 +7746,7 @@ function applyCircuit(d,fname){const want=d.comps.filter(c=>c&&c.t!=='wire').len
   toast(got<want?`회로를 적용했어요 · 부품 ${want}개 중 ${want-got}개는 자리가 맞지 않아 뺐어요(안내서 B-7 점검표)`:'회로 파일을 적용했어요 · 이전 회로는 실행 취소로 되돌릴 수 있어요');}
 function impMsg(t,k){const m=$('impMsg');m.className='imsg'+(k?' '+k:'');m.textContent=t;}
 /* 화면 버전: 미리보기가 새로 고쳐졌는지 사용자가 확인할 수 있게 */
-const APP_VER='2026-12-30 · 예제 개선(cnt555 버튼 슈미트, ls90·ls47 획마다 330Ω) · 부품 전자공학 재검토: 칩 출력 = 전원 전압, 74LS·555 입력 문턱, 슈미트 히스테리시스, 제너 시험 전류, MOSFET 몸체 다이오드, 트랜지스터 과전류·과전압·열 경고, 홀 센서 오픈 컬렉터, 설명 오류 수정';
+const APP_VER='2026-12-30 · 회로 동작 재검토(래치 자리 잡기, 발진 고리 알림) · 예제 개선(cnt555 버튼 슈미트, ls90·ls47 획마다 330Ω) · 부품 전자공학 재검토: 칩 출력 = 전원 전압, 74LS·555 입력 문턱, 슈미트 히스테리시스, 제너 시험 전류, MOSFET 몸체 다이오드, 트랜지스터 과전류·과전압·열 경고, 홀 센서 오픈 컬렉터, 설명 오류 수정';
 function openImport(file){$('impDlg').hidden=false;if(typeof aiConnUI==='function')aiConnUI();closeMenu();$('appVer').textContent='('+APP_VER+')';
   if(file)handleImportFile(file);else setTimeout(()=>$('impText').focus(),50);}
 function closeImport(){$('impDlg').hidden=true;}
@@ -8773,11 +8778,11 @@ function schSettle(){const N=schNets(true),now=simNow(),dioS=SCH.parts.filter(p=
       const pv=wm.get(y)||0,nm=pv|(1<<s);if(nm!==pv){wm.set(y,nm);ch=true;const c=combine(nm);lvl.set(y,c===SH?X:c);weak.add(y);}}
       for(const [a,k] of dioS)for(const [x,y,s0] of [[a,k,Hh],[k,a,L]]){if(x===y||lvl.get(x)!==s0||(lvl.has(y)&&!weak.has(y)))continue;const pv=wm.get(y)||0,nm=pv|(1<<s0);if(nm!==pv){wm.set(y,nm);ch=true;const c=combine(nm);lvl.set(y,c===SH?X:c);weak.add(y);}}}};
   let stable=false;
-  for(let it=0;it<80;it++){resolve();let changed=false;
-    for(const p of ics){const d=sdef(p),r=srt(p);let out=null;
+  for(let it=0;it<160;it++){resolve();let changed=false;const one=it>=40;   /* 브레드보드 계산과 같게: 안 멈추면 출력을 하나씩 */
+    for(const p of ics){if(one&&changed)break;const d=sdef(p),r=srt(p);let out=null;
       if(SCH.power){if(!r.st)r.st=d.init?d.init():{};const lv=k=>{const v=lvl.get(N.net(p.id,k));return v===undefined?Z:v;};
         const g=nm=>{const v=lv(d.idx[nm]);return v===L||v===Hh?v:(d.ttl&&v===Z)?Hh:X;};
-        const o=d.eval(g,r.st,()=>null)||{};out=d.pins.map(n=>n in o?o[n]:Z);}else r.st=null;
+        const o=d.eval(g,r.st,()=>null)||{};out=d.pins.map(n=>n in o?o[n]:Z);if(one&&r.out){const k=out.findIndex((v,i)=>v!==r.out[i]);if(k>=0){const x=r.out.slice();x[k]=out[k];out=x;}}}else r.st=null;
       const pv=r.out;if(!(pv===out||(pv&&out&&pv.every((v,k)=>v===out[k]))))changed=true;r.out=out;}
     if(!changed){stable=true;break;}}
   resolve();SIM_S.lvl=lvl;SIM_S.net=N;SIM_S.unstable=!stable;SIM_S.led=new Map();SIM_S.seg=new Map();
