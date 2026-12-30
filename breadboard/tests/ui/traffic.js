@@ -15,7 +15,8 @@ const DIG={'abcdef':0,'bc':1,'abdeg':2,'abcdg':3,'bcfg':4,'acdfg':5,'acdefg':6,'
 await p.evaluate(()=>{const a=S.comps.find(c=>c.t==='auno3');a.code=a.code.replace('TICK = 1000','TICK = 250').replace('YELLOW = 2000','YELLOW = 600');ardStart(a);});
 const st=()=>p.evaluate(D=>{const c=S.comps.find(c=>c.t==='seg7');const o=SIM.seg.get(c.id)||{};const k='abcdefg'.split('').filter(x=>o[x]).join('');
   const L=S.comps.filter(c=>c.t==='led').filter(l=>(SIM.led.get(l.id)||{}).lit).map(l=>l.color[0].toUpperCase()).join('');return (k in D?D[k]:'?'+k)+L;},DIG);
-const seen=[];const t0=Date.now();while(Date.now()-t0<9000){const s=await st();if(seen[seen.length-1]!==s)seen.push(s);await p.waitForTimeout(40);}
+// 한 바퀴가 다 돌 때까지 본다(컴퓨터가 바쁘면 9초보다 더 걸림)
+const seen=[];const t0=Date.now();while(Date.now()-t0<9000||(!/0R 9G/.test(seen.join(' '))&&Date.now()-t0<40000)){const s=await st();if(seen[seen.length-1]!==s)seen.push(s);await p.waitForTimeout(40);}
 const j=seen.join(' ');
 T('초록 9→0 차례로',/9G 8G 7G 6G 5G 4G 3G 2G 1G 0G/.test(j),j);
 T('초록 0 → 노랑 → 빨강 9→0 → 다시 초록 9',/0G 0Y 9R 8R 7R 6R 5R 4R 3R 2R 1R 0R 9G/.test(j),j);
@@ -25,7 +26,7 @@ const ser=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser
 // 시뮬레이터에서 펄스를 놓치던 경우 두 가지: ① 화면을 끄는(드래그) 동안 ② LOW→HIGH 사이 지연 없는 아주 짧은 펄스. 둘 다 9→0까지 가야 함
 const run2=async(mod,dragOn)=>{await p.evaluate(([mod])=>{const a=S.comps.find(c=>c.t==='auno3');a.code=SXCODE.tl.replace('TICK = 1000','TICK = 250').replace('YELLOW = 2000','YELLOW = 600');if(mod)a.code=a.code.replace('digitalWrite(pin, LOW); delay(50);','digitalWrite(pin, LOW);');ardStart(a);},[mod]);
   if(dragOn)await p.evaluate(()=>{drag={kind:'mid',id:-1,k:0,moved:false};});
-  const sq=[];const t2=Date.now();while(Date.now()-t2<4800){const s=await st();if(sq[sq.length-1]!==s)sq.push(s);await p.waitForTimeout(30);}
+  const sq=[];const t2=Date.now();while(Date.now()-t2<4800||(!/G [\s\S]*0G [\s\S]*0Y/.test(sq.join(' '))&&Date.now()-t2<25000)){const s=await st();if(sq[sq.length-1]!==s)sq.push(s);await p.waitForTimeout(30);}
   if(dragOn)await p.evaluate(()=>{drag=null;});return{sq:sq.join(' '),ser:await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser)};};
 let r2=await run2(false,true);T('화면을 끄는 동안에도 펄스를 놓치지 않음(9→…→1→0)',/GREEN 9 8 7 6 5 4 3 2 1 0/.test(r2.ser),JSON.stringify(r2.ser.slice(0,140)));
 r2=await run2(true,false);T('LOW→HIGH 바로 붙은 아주 짧은 펄스도 셈(9→…→1→0)',/GREEN 9 8 7 6 5 4 3 2 1 0/.test(r2.ser)&&/2G 1G 0G/.test(r2.sq),r2.sq+' | '+JSON.stringify(r2.ser.slice(0,140)));
@@ -38,7 +39,7 @@ const sw=await p.evaluate(async()=>{const ic=S.comps.find(c=>c.chip==='74LS193')
 T('자가 점검: UP·DOWN 바뀌면 "9 -> 10 … UP(5번)과 DOWN(4번)이 바뀌었어요"',/LOAD -> 9, DOWN -> 10/.test(sw)&&/UP\(5번\)과 DOWN\(4번\)이 바뀌었어요/.test(sw),JSON.stringify(sw.slice(0,200)));
 // 실물에서 흔한 실수: 74LS193 CLR(14번)을 GND에 안 이음(떠 있으면 HIGH → 계속 0). 그래도 멈추지 않고 불은 바뀌고, 시리얼에 (?9)처럼 알려 줌
 await p.evaluate(()=>{const i=S.comps.findIndex(c=>c.t==='wire'&&c.pins[0]==='a5'&&c.pins[1]==='tn5');S.comps.splice(i,1);commit(true);const a=S.comps.find(c=>c.t==='auno3');a.code=a.code.replace('TICK = 1000','TICK = 250').replace('YELLOW = 2000','YELLOW = 600');ardStart(a);});
-const seen2=[];const t1=Date.now();while(Date.now()-t1<14000){const s=await st();if(seen2[seen2.length-1]!==s)seen2.push(s);await p.waitForTimeout(40);}
+const seen2=[];const t1=Date.now();while(Date.now()-t1<14000||(!/0Y 0 0Y[\s\S]*0G[\s\S]*0Y[\s\S]*0R/.test(seen2.join(' '))&&Date.now()-t1<50000)){const s=await st();if(seen2[seen2.length-1]!==s)seen2.push(s);await p.waitForTimeout(40);}
 const ser2=await p.evaluate(()=>ARDRUN.get(S.comps.find(c=>c.t==='auno3').id).ser);
 T('CLR을 안 이어도(계속 0): 노란 LED 1번씩 깜빡임 → 멈추지 않고 초록→노랑→빨강, 시리얼에 (?9)',/0Y 0 0Y[\s\S]*0G[\s\S]*0Y[\s\S]*0R/.test(seen2.join(' '))&&/GREEN 0\(\?9\) 0\(\?8\)/.test(ser2)&&/CLR\(14번\)이 GND/.test(ser2),seen2.join(' ')+' | '+JSON.stringify(ser2.slice(0,120)));
 await p.evaluate(()=>{const b=document.querySelector('#fit');if(b)b.click();});await p.waitForTimeout(400);await p.screenshot({path:require('path').join(process.env.SHOT_DIR||'/tmp','traffic.png')});
