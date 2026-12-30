@@ -3,13 +3,13 @@ const {chromium}=require('playwright');const path=require('path');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:850}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+path.join(__dirname,'../../index.html'));await p.waitForTimeout(900);
 const res=await p.evaluate(()=>{const out=[];
-  const load=k=>{const ex=EXAMPLES[k]();S.power=true;loadComps(ex.comps,false,ex.boards);orthoWires();RT.clear();commit(true);settle();};
+  const load=k=>{const ex=EXAMPLES[k]();setPaused(false);S.power=true;loadComps(ex.comps,false,ex.boards);orthoWires();RT.clear();commit(true);setPaused(true);settle();};   // 시간은 half()로만 움직인다(느린 컴퓨터에서 클럭이 저절로 더 가지 않게)
   const chips=n=>S.comps.filter(c=>c.chip===n);
   const lvP=(c,pin)=>{const d=c.t==='gate'?GATES[c.kind]:CHIPS[c.chip];const h=pinHoles(c)[d.pins.indexOf(pin)];return SIM.lvl.get(SIM.netOf[HOLES.get(h).i]);};
   const bit=v=>v===Hh?1:v===L?0:v===Z?'Z':'X';
   const sws=()=>S.comps.filter(c=>c.t==='sw');
   const setSw=vals=>{sws().forEach((c,i)=>{if(i<vals.length)c.on=!!vals[i];});settle();};
-  const half=hz=>{simBase+=0.5/hz;settle();};
+  const half=hz=>{tHold+=0.5/hz;settle();};
   // LED가 이어진 줄의 값대로 켜지는가(LOW에서 켜지는 LED는 캐소드 쪽)
   const ledOK=()=>{let bad=0;for(const c of S.comps.filter(c=>c.t==='led')){const st=SIM.led.get(c.id)||{},a=SIM.lvl.get(SIM.netOf[HOLES.get(c.pins[0]).i]),k=SIM.lvl.get(SIM.netOf[HOLES.get(c.pins[1]).i]);
       const exp=(a===Hh||a==null||SIM.weak.has(SIM.netOf[HOLES.get(c.pins[0]).i]))&&k===L&&a!==L;if(!!st.lit!==(a===Hh&&k===L))bad++;}return bad;};

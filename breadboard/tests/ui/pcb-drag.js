@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');const path=require('path');
 (async()=>{const b=await chromium.launch();const out=[],T=(k,ok,msg)=>out.push({k,ok:!!ok,msg:msg||''}),errs=[];
 const open=async ctx=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+path.join(__dirname,'../../index.html'));await p.waitForTimeout(800);
-  await p.evaluate(()=>{const e2=EXAMPLES.pasdio();S.power=true;loadComps(e2.comps,false,e2.boards);commit(true);setVM('pcb');$('pside').hidden=true;pcbAutoRoute();pcbFit();});await p.waitForTimeout(400);return p;};
+  await p.evaluate(()=>{const e2=EXAMPLES.pasdio();S.power=true;loadComps(e2.comps,false,e2.boards);commit(true);setVM('pcb');$('pside').hidden=true;PCB.tr=[];PCB.vias=[];pcbAutoPlace(null,true);pcache=null;pcbAutoRoute();pcbFit();});await p.waitForTimeout(400);return p;};
 const scr=p=>p.evaluate(()=>{const r=pcbSvg().getBoundingClientRect();window.__toS=(x,y)=>({x:r.left+(x-pv.x)*pv.s,y:r.top+(y-pv.y)*pv.s});return 1;});
 const att=p=>p.evaluate(()=>{const C=pcalc(),near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<.05;let ok=0,all=0;for(const t of PCB.tr)for(const e of [t.a,t.b]){all++;if(C.pads.some(q=>near(q,e))||PCB.vias.some(v=>near(v,e))||PCB.tr.some(u=>u!==t&&(near(u.a,e)||near(u.b,e))))ok++;}return{ok,all,rats:C.rats.length};});
 // ── 마우스

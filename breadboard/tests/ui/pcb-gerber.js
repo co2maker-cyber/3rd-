@@ -86,6 +86,12 @@ for(const rot of [0,90,180,270]){load('nand');for(const f of PCB.fps)if(/^b/.tes
 {const a=JSON.stringify(pcbData());pcbLoad(JSON.parse(a));const b=JSON.stringify(pcbData());T('저장 → 불러오기 같음',JSON.stringify({...JSON.parse(a),nextId:0,tr:JSON.parse(a).tr.map(t=>({...t,id:0})),vias:0})===JSON.stringify({...JSON.parse(b),nextId:0,tr:JSON.parse(b).tr.map(t=>({...t,id:0})),vias:0}),'');}
 T('부품표 수량 합 = 부품 수',pcbBOMRows(pcalc()).reduce((s,r)=>s+r[1],0)===pcalc().fps.length);
 };
+// 배치를 무작위로 바꿔 가며 자동 배선: 격자에서 벗어난 패드(택트·인코더·릴레이) 옆에서도 간격 오류가 없어야 한다
+P['무작위 배치 배선']=async()=>{
+let bad=[],n=0;for(const k of ['pasrly','passw','sx6'])for(let i=0;i<5;i++){load(k);PCB.tr=[];PCB.vias=[];pcache=null;pcbOptimizePlace(400);pcache=null;pcbFitBoard();pcache=null;routeOnce(null,performance.now()+8000);pcache=null;n++;const E=pcbDRC().filter(e=>e.k==='bad');if(E.length)bad.push(k+' '+E[0].t);}
+T('무작위 배치 '+n+'번 자동 배선: 점검 오류 0',!bad.length,bad.join(' / '));
+{const left=[];for(const k of ['ledbar','passw']){load(k);pcbAutoRoute();const m=pcalc().rats.length;if(m)left.push(k+' '+m);}T('큰 회로(부품 100개)도 자동 배선으로 모두 이음',!left.length,left.join());}
+};
 P['발자국']=async()=>{
 // 발자국: 부품 안 패드 간격·고리 두께, 다이오드 K, 금속 캔 방향
 let worst=[];for(const [k,d] of [...Object.entries(PX).map(([k])=>['px',k]),...Object.keys(CHIPS).map(k=>['ic',k]),...['res','led','cap','sw','btn','clk','led3','seg7'].map(k=>[k,k]),...Object.keys(GATES).map(k=>['gate',k])]){const p={t:k,id:1,kind:d,chip:d};if(k==='px'&&PX[d].sub==='blk')continue;const D=fpDef(p);

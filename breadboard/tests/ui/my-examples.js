@@ -2,6 +2,7 @@
 // 전선이 닿는 계측기는 함께, [다음]·[모두]·[처음부터], 실행 취소, 끝내기(✕) 뒤에도 회로 그대로, 이름 바꾸기·바로 열기·지우기, 내장 예제도 [배치 모드] 단추로
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:850}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept(d.type()==='prompt'?'바꾼 이름':undefined));
+p.setDefaultTimeout(120000);   // ⓩ(부품 5천 개)를 여는 단계는 다른 시험과 함께 돌면 오래 걸린다
 await p.goto('file://'+require('path').join(__dirname,'../../index.html'));await p.waitForTimeout(900);
 const out=[],T=(k,ok,m)=>out.push([k,!!ok,m==null?'':String(m)]);
 await p.evaluate(()=>{const t=document.getElementById('tut');if(t&&!t.hidden&&typeof endTut==='function')endTut(true);plcAuto=false;$('ex').value='sx3';$('ex').onchange();});await p.waitForTimeout(600);

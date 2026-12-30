@@ -9749,7 +9749,10 @@ function fpDef(p){const pads=[],silk=[];let val='',pkg='';
       else{const cs=p.kind==='rlyd'?[0,3,5,7]/* 16핀 자리의 1·4·6·8 / 9·11·13·16번 */:d.cols,h=cs.length,PZ=p.kind==='pot16d'?{d:2.4,dr:1.2}:d.ard?HD:p.kind==='edge'?{d:2.2,dr:1.2}:{},pt=d.dpp||2.54,RW=d.rw||7.62;for(let i=0;i<n;i++){const bot=i<h,x=(bot?cs[i]:cs[n-1-i])*pt;pad(i,x,bot?RW:0,{sq:i===0,...PZ});}
         const x1=cs[h-1]*pt;box(-1.3,1.2,x1+1.3,RW-1.2);silk.push({t:'a',x:-1.3,y:RW/2,r:.8});pkg=`DIP-${n}`+(d.rw?` (${Math.round(d.rw/.0254)}mil)`:'')+(cs.some((c,i)=>i&&c-cs[i-1]!==1)?` (${cs.map(c=>c*pt).join('·')}mm)`:'');}}
     // 한 줄 부품: pp가 있으면 그 간격으로 고르게, 없으면 브레드보드에서 꽂는 칸(dc)대로
-    else{const xs=d.pp?d.pins.map((_,i)=>i*d.pp):d.dc.map(k=>k*2.54);{const PZ=d.pkg==='TO-220'?{d:1.9,dr:1.1}:d.pkg==='TO-126'?{dr:1}:/^pot(16|24)/.test(p.kind)?{d:2.4,dr:1.2}:/^(rlyl|ssr|rlyrf|sol|indt|xfmr|xflb|fan|emif|tco|coax)$/.test(p.kind)&&(xs[1]-xs[0])>=5?{d:2.6,dr:1.3}:p.kind==='indr'?{d:2,dr:1}:d.sub==='sen'||d.sub==='out'||/^(pot9|slide|tog|rock|kp44|rpg|xfmr|xflb|coax)/.test(p.kind)?HD:{};xs.forEach((x,i)=>pad(i,x,0,{sq:i===0,...PZ}));}box(-1.5,-1.5,xs[xs.length-1]+1.5,1.5);
+    else{const xs=d.pp?d.pins.map((_,i)=>i*d.pp):d.dc.map(k=>k*2.54);{const PZ=d.pkg==='TO-220'?{d:1.9,dr:1.1}:d.pkg==='TO-126'?{dr:1}:/^pot(16|24)/.test(p.kind)?{d:2.4,dr:1.2}:/^(rlyl|ssr|rlyrf|sol|indt|xfmr|xflb|fan|emif|tco|coax)$/.test(p.kind)&&(xs[1]-xs[0])>=5?{d:2.6,dr:1.3}:p.kind==='indr'?{d:2,dr:1}:d.sub==='sen'||d.sub==='out'||/^(pot9|slide|tog|rock|kp44|rpg|xfmr|xflb|coax)/.test(p.kind)?HD:{};xs.forEach((x,i)=>pad(i,x,0,{sq:i===0,...PZ}));}
+      if(d.pkg==='TO-92'){/* 위에서 본 모습: 글씨가 있는 평평한 면이 아래(1번이 왼쪽), 둥근 쪽이 위 */const c=xs[xs.length-1]/2,R=3.9,P=[];for(let i=0;i<=10;i++){const a=Math.PI*i/10;P.push([c-R*Math.cos(a),1.3-R*.85*Math.sin(a)]);}P.push(P[0]);for(let i=1;i<P.length;i++)silk.push({t:'l',x1:P[i-1][0],y1:P[i-1][1],x2:P[i][0],y2:P[i][1]});}
+      else box(-1.5,-1.5,xs[xs.length-1]+1.5,1.5);
+      if(d.pkg==='TO-220'||d.pkg==='TO-126')for(const y of [-1.35,-1.2])silk.push({t:'l',x1:-1.5,y1:y,x2:xs[xs.length-1]+1.5,y2:y});   // 겹줄 = 뒤쪽(방열판)
       const gap=d.pp?d.pp+'mm':xs.every((x,i)=>!i||Math.abs(x-xs[i-1]-2.54)<1e-6)?'2.54mm':xs.map(x=>+x.toFixed(2)).join('·')+'mm';
       pkg=d.pkg?`${d.pkg} (${d.pins.map(x=>x[0]).join('')}, ${gap})`:`${n}핀 ${gap}`;}}
   else{const n=Math.max(1,symOf(p).pins.length);row(n);val=p.t;pkg=`핀 헤더 1×${n}`;}
@@ -9916,7 +9919,9 @@ function pcbSync(){schAutoSync();const parts=pcbParts(),keys=new Set(parts.map(x
   const keep=PCB.fps.filter(f=>keys.has(f.key)),have=new Set(keep.map(f=>f.key));
   const fresh=parts.filter(x=>!have.has(x.key));
   if(fresh.length||keep.length!==PCB.fps.length){PCB.fps=keep;
-    if(!keep.length){pcbAutoPlace(parts,true);added=fresh.length;}
+    if(!keep.length){pcbAutoPlace(parts,true);added=fresh.length;
+      // 부품이 많으면 회로도 모양대로 두면 이을 부품끼리 너무 멀어 자동 배선이 다 못 잇는다 → 처음 놓을 때 한 번 다듬는다(이미 놓은 보드는 건드리지 않음)
+      if(parts.length>20){pcache=null;pcbOptimizePlace(Math.min(3000,1000+parts.length*12));pcache=null;pcbFitBoard();}}
     else{const sp=pcbFree();for(const x of fresh){const f={key:x.key,x:0,y:0,rot:0};placeFree(f,x.D,sp.x,sp.y,keep.concat(PCB.fps.filter(z=>!keep.includes(z))));PCB.fps.push(f);added++;}}
     pcache=null;pcbSave();}
   return added;}
@@ -10019,7 +10024,11 @@ function routeOnce(order,deadline){const C=pcalc(),G=PG,W=Math.round(PCB.w/G)+1,
   PCB.vias.forEach((v,i)=>{const n=C.viaNet[i]>=0?C.viaNet[i]:3e6+i;mark(ALL,v.x,v.y,v.x,v.y,vr+clr+hw,n,p=>Math.hypot(p.x-v.x,p.y-v.y));mark([VL],v.x,v.y,v.x,v.y,2*vr+clr+.02,n,p=>Math.hypot(p.x-v.x,p.y-v.y));});
   // 패드 바로 밑 칸은 그 넷 것으로(다른 넷 여유 칸과 겹쳐도)
   const cellOf=(x,y)=>{const cx=Math.round(x/G),cy=Math.round(y/G);return cx>=0&&cy>=0&&cx<W&&cy<H?cy*W+cx:-1;};
-  for(const q of C.pads){const i=cellOf(q.x,q.y);if(i>=0&&q.net>=0){for(const L of ALL)own[L][i]=q.net+1;core[i]=1;}}
+  // 격자에서 벗어난 패드는 둘레 네 칸 가운데 다른 연결·구멍 여유에 안 걸리는 가장 가까운 칸을 드나드는 자리로 쓴다
+  const PC=new Map(),padCell=q=>PC.has(q)?PC.get(q):cellOf(q.x,q.y);
+  for(const q of C.pads){if(q.net<0)continue;const c=[];for(const x of new Set([Math.floor(q.x/G+1e-6),Math.ceil(q.x/G-1e-6)]))for(const y of new Set([Math.floor(q.y/G+1e-6),Math.ceil(q.y/G-1e-6)]))if(x>=0&&y>=0&&x<W&&y<H)c.push([Math.hypot(x*G-q.x,y*G-q.y),y*W+x]);c.sort((a,b)=>a[0]-b[0]);
+    const g=c.find(([,i])=>ALL.every(L=>own[L][i]===0||own[L][i]===q.net+1));PC.set(q,g?g[1]:cellOf(q.x,q.y));}
+  for(const q of C.pads){const i=padCell(q);if(i>=0&&q.net>=0){for(const L of ALL)own[L][i]=q.net+1;core[i]=1;}}
   const rats=C.rats.map((r,i)=>({...r,i}));const rk=r=>r.a.fp.key+'|'+r.a.k+'>'+r.b.fp.key+'|'+r.b.k;let list=order?order.map(o=>rats.find(r=>rk(r)===rk(o))||null).filter(Boolean):[...rats].sort((a,b)=>a.d-b.d);
   for(const r of rats)if(!list.includes(r))list.push(r);
   const ok=[],fail=[];let len=0;
@@ -10028,34 +10037,42 @@ function routeOnce(order,deadline){const C=pcalc(),G=PG,W=Math.round(PCB.w/G)+1,
   const allFree=(i,n)=>ALL.every(L=>free(L,i,n));
   const viaOk=(i,n)=>{if(nL<2||core[i])return false;if(!allFree(i,n)||!free(VL,i,n))return false;const x=i%W,y=(i-x)/W;
     for(let d=0;d<8;d+=2){const xx=x+DX[d],yy=y+DY[d];if(xx<0||yy<0||xx>=W||yy>=H)return false;const j=yy*W+xx;if(!allFree(j,n))return false;}return true;};
-  for(const r of list){const n=r.net,s=cellOf(r.a.x,r.a.y),t=cellOf(r.b.x,r.b.y);if(s<0||t<0||(deadline&&performance.now()>deadline)){fail.push(r);continue;}
-    const tx=t%W,ty=(t-tx)/W;const NS=N*nL*8;if(!RBUF||RBUF.g.length<NS)RBUF={g:new Float32Array(NS),from:new Int32Array(NS),gen:new Int32Array(NS),k:0};const RB=RBUF;RB.k++;const gk=RB.k,gg=RB.g,gen=RB.gen,from=RB.from;
+  const GMAX=Math.max(400000,N*nL*10);   // 살펴볼 칸 한계: 보드 크기에 맞춘다(예전엔 40만으로 고정이라 큰 보드의 먼 연결을 길이 있어도 포기)
+  for(const r of list){const n=r.net,s=padCell(r.a),t=padCell(r.b);if(s<0||t<0||(deadline&&performance.now()>deadline)){fail.push(r);continue;}
+    const tx=t%W,ty=(t-tx)/W;let path=null,pts=null;const EB=new Set(),ek=(L,a,b)=>L+'|'+Math.min(a,b)+'|'+Math.max(a,b);   // EB: 정확한 거리로 재 보니 너무 가까운 칸 사이(이 연결에서만 막음)
+   for(let tries=0;tries<12;tries++){path=pts=null;const NS=N*nL*8;if(!RBUF||RBUF.g.length<NS)RBUF={g:new Float32Array(NS),from:new Int32Array(NS),gen:new Int32Array(NS),k:0};const RB=RBUF;RB.k++;const gk=RB.k,gg=RB.g,gen=RB.gen,from=RB.from;
     const g={get:i=>gen[i]===gk?gg[i]:1e30,set:(i,v,f)=>{gg[i]=v;gen[i]=gk;from[i]=f;}};
     const heap=[];const push=(st,f)=>{heap.push([f,st]);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
     const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,rr=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(rr<heap.length&&heap[rr][0]<heap[m][0])m=rr;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
     const h=i=>{const x=i%W,y=(i-x)/W,dx=Math.abs(x-tx),dy=Math.abs(y-ty);return(Math.max(dx,dy)+.414*Math.min(dx,dy))*G/1.27;};
     for(const L of ALL)for(let d=0;d<8;d++){const st=((L*N)+s)*8+d;g.set(st,L?.3:0,-1);push(st,g.get(st)+h(s));}
     let end=-1,guard=0;
-    while(heap.length&&guard++<400000){const [fv,st]=pop();const d=st%8,ci=(st-d)/8,L=Math.floor(ci/N),i=ci-L*N;const gst=g.get(st);if(fv-h(i)>gst+1e-6)continue;
+    while(heap.length&&guard++<GMAX){const [fv,st]=pop();const d=st%8,ci=(st-d)/8,L=Math.floor(ci/N),i=ci-L*N;const gst=g.get(st);if(fv-h(i)>gst+1e-6)continue;
       if(i===t){end=st;break;}const x=i%W,y=(i-x)/W;
-      for(let nd=0;nd<8;nd++){const xx=x+DX[nd],yy=y+DY[nd];if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(!free(L,j,n))continue;
+      for(let nd=0;nd<8;nd++){const xx=x+DX[nd],yy=y+DY[nd];if(xx<0||yy<0||xx>=W||yy>=H)continue;const j=yy*W+xx;if(!free(L,j,n)||EB.size&&EB.has(ek(L,i,j)))continue;
         if(nd%2){const c1=y*W+xx,c2=yy*W+x;if(!free(L,c1,n)||!free(L,c2,n))continue;}
         const turn=nd===d?0:((nd-d+8)%8===4)?99:Math.min((nd-d+8)%8,(d-nd+8)%8)===1?.4:1.2;if(turn>=99)continue;
         const dirP=nL<2||nd%2?0:((L%2===0)===(DY[nd]===0)?0:.45);   // 층의 주 방향을 거스르면 조금 더 비싸게
         const cost=gst+(nd%2?1.414:1)*G/1.27+turn+dirP+(L?.05+(L<nL-1?.12:0):0),ns=(((L*N)+j)*8)+nd;if(cost<g.get(ns)){g.set(ns,cost,st);push(ns,cost+h(j));}}
       if(viaOk(i,n))for(const L2 of ALL){if(L2===L)continue;const ns=(((L2*N)+i)*8)+d,cost=gst+8;if(cost<g.get(ns)){g.set(ns,cost,st);push(ns,cost+h(i));}}}
-    if(end<0){fail.push(r);continue;}
+    if(end<0)break;
     // 길 되짚기 → 같은 방향 칸을 묶어 선분으로, 층이 바뀌면 비아
-    const path=[];for(let st=end;st>=0;st=gen[st]===gk?from[st]:-1){const d=st%8,ci=(st-d)/8,L=Math.floor(ci/N),i=ci-L*N;path.push({L,i});}path.reverse();
-    const pts=path.map(o=>({L:o.L,x:(o.i%W)*G,y:Math.floor(o.i/W)*G,i:o.i}));
+    path=[];for(let st=end;st>=0;st=gen[st]===gk?from[st]:-1){const d=st%8,ci=(st-d)/8,L=Math.floor(ci/N),i=ci-L*N;path.push({L,i});}path.reverse();
+    pts=path.map(o=>({L:o.L,x:(o.i%W)*G,y:Math.floor(o.i/W)*G,i:o.i}));
     // 처음·끝은 패드 가운데로
-    pts[0].x=r.a.x;pts[0].y=r.a.y;pts[pts.length-1].x=r.b.x;pts[pts.length-1].y=r.b.y;
+    // 패드가 격자에서 벗어나 있으면 그 칸 점을 남겨 둔다: 패드 안에서만 짧게 꺾이고, 나머지는 간격을 확인한 격자 길 그대로(비스듬한 마지막 조각이 옆 패드에 닿지 않게)
+    {const A0=pts[0],Z0=pts[pts.length-1],off=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)>.02;if(pts.length>1&&off(A0,r.a))pts.unshift({...A0,x:r.a.x,y:r.a.y});else{A0.x=r.a.x;A0.y=r.a.y;}if(pts.length>1&&off(Z0,r.b))pts.push({...Z0,x:r.b.x,y:r.b.y});else{Z0.x=r.b.x;Z0.y=r.b.y;}}
+    // 격자점만 보고 고른 길이라, 격자에서 벗어난 패드·선 옆은 실제 거리로 다시 잰다. 걸리면 그 칸 사이를 막고 다시 찾는다
+    let hit=0;for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k];if(a.L!==b.L||(a.x===b.x&&a.y===b.y))continue;
+      if(C.pads.some(q=>(q.net!==n||q.np)&&Math.abs(q.x-a.x)<q.r+4&&Math.abs(q.y-a.y)<q.r+4&&dSegPad(a,b,q)-hw<clr-.004)||PCB.tr.some((t2,j2)=>t2.l===SL[a.L]&&(t2._n!==undefined?t2._n!==n:C.trNet[j2]!==n)&&dSegSeg(a,b,t2.a,t2.b)-hw-t2.w/2<clr-.004)){hit++;if(a.i!==b.i)EB.add(ek(a.L,a.i,b.i));else hit=99;}}
+    if(!hit)break;pts=null;if(hit>=99)break;}
+    if(!pts){fail.push(r);continue;}
     let run=[pts[0]];const segs=[];
     const flush=(L)=>{if(run.length<2)return;const simp=[run[0]];for(let k=1;k<run.length-1;k++){const a=simp[simp.length-1],b=run[k],c=run[k+1];const cr=(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);if(Math.abs(cr)>1e-6)simp.push(b);}simp.push(run[run.length-1]);
       for(let k=0;k<simp.length-1;k++)segs.push({l:SL[L],a:{x:r3(simp[k].x),y:r3(simp[k].y)},b:{x:r3(simp[k+1].x),y:r3(simp[k+1].y)}});};
     for(let k=1;k<pts.length;k++){const p=pts[k],q=pts[k-1];if(p.L!==q.L){flush(q.L);PCB.vias.push({id:PCB.nextId++,x:r3(q.x),y:r3(q.y)});run=[{...q,L:p.L}];}else run.push(p);}
     flush(pts[pts.length-1].L);
-    for(const sg of segs){if(sg.a.x===sg.b.x&&sg.a.y===sg.b.y)continue;PCB.tr.push({id:PCB.nextId++,l:sg.l,w:tw,a:sg.a,b:sg.b});len+=Math.hypot(sg.a.x-sg.b.x,sg.a.y-sg.b.y);}
+    for(const sg of segs){if(sg.a.x===sg.b.x&&sg.a.y===sg.b.y)continue;{const t2={id:PCB.nextId++,l:sg.l,w:tw,a:sg.a,b:sg.b};Object.defineProperty(t2,'_n',{value:n,enumerable:false});PCB.tr.push(t2);}len+=Math.hypot(sg.a.x-sg.b.x,sg.a.y-sg.b.y);}
     for(const o of path){own[o.L][o.i]=n+1;}
     for(const sg of segs){const L=SL.indexOf(sg.l);if(L>=0)mark([L],sg.a.x,sg.a.y,sg.b.x,sg.b.y,tw/2+clr+hw,n,p=>dPtSeg(p,sg.a,sg.b));mark([VL],sg.a.x,sg.a.y,sg.b.x,sg.b.y,tw/2+clr+vr+.02,n,p=>dPtSeg(p,sg.a,sg.b));}
     // 비아 자리도 두 층 모두 이 넷 것
