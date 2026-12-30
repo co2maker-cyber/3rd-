@@ -8,6 +8,7 @@ const out=[],T=(k,ok,m)=>out.push([k,!!ok,m||'']);
 const r0=await p.evaluate(()=>({warns:SIM.warns.filter(w=>w[0]!=='info').map(w=>w[1].slice(0,80)),chips:S.comps.filter(c=>c.t==='ic').map(c=>c.chip).sort().join(),leds:S.comps.filter(c=>c.t==='led').length,btn:S.comps.filter(c=>c.t==='btn').length,sw:S.comps.filter(c=>c.t==='sw').length,segs:S.comps.filter(c=>c.t==='seg7'&&c.ca).length,opt:!![...$('ex').options].find(o=>o.value==='cnt555')}));
 T('예제 목록에 있음',r0.opt);T('칩: 555·193·139·74·00·14·83·47×2',r0.chips==='74LS00,74LS139,74LS14,74LS193,74LS47,74LS47,74LS74,74LS83,NE555',r0.chips);
 T('LED 없이 7세그먼트 2개, 방향은 푸시 버튼',r0.leds===0&&r0.segs===2&&r0.sw===0&&r0.btn===1,JSON.stringify(r0));
+{const ov=await p.evaluate(()=>overlapPairs());T('부품 몸통이 겹치지 않음',!ov.length,ov.join(' | '));}
 T('경고 없음',!r0.warns.length,r0.warns.join(' / '));
 const run=n=>p.evaluate(async n=>{const [L,R]=S.comps.filter(c=>c.t==='seg7').sort((a,b)=>a.col-b.col),ic=S.comps.find(c=>c.chip==='74LS193'),Q=['QA','QB','QC','QD'],res=[];
   const DG={abcdef:0,bc:1,abdeg:2,abcdg:3,bcfg:4,acdfg:5,acdefg:6,cdefg:6,abc:7,abcdefg:8,abcdfg:9,abcfg:9,'':' '};

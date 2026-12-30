@@ -9607,7 +9607,16 @@ EXAMPLES.cnt555=()=>{const K=ledKit(3),T=K.chip('NE555',2,1),C=K.chip('74LS193',
   // 74LS47 출력 → 세그먼트(330Ω씩), COM은 +
   for(const [P,dr] of [[L,B10],[Rg,B1]]){K.vcc(P('COM'));for(const sg of 'abcdefg')K.link(dr('~'+sg),P(sg),330,PUR);}
   K.link(T('OUT'),Rg('dp'),330,YEL);K.link(F('~2Q'),L('dp'),330,PUR);   // 십의 자리 점: 내려 세는 중(2Q = 1 → ~2Q LOW)이면 켜짐
-  return K.fin();};
+  // 몸통 겹침 풀기(전기 연결은 그대로)
+  const out=K.fin(),C_=out.comps,full=new Set(C_.flatMap(c=>c.pins||[])),pre=b=>b===1?'':b+':',free=(b,rows,c)=>[...rows].every(r=>!full.has(pre(b)+r+c));
+  const strip=h=>{const m=/^(?:(\d+):)?([a-j])(\d+)$/.exec(h);return m?(m[1]||1)+('abcde'.includes(m[2])?'t':'b')+m[3]:null;};
+  // ① 2.2µF: 74LS14 1A 열에는 풀업 저항이 있으니, 같은 줄인 220Ω 오른쪽 끝 열로 옮긴다
+  {const cap=C_.find(c=>c.t==='cap'&&c.farad===2.2e-6),r=C_.find(c=>c.t==='res'&&c.ohms===220),k=+/(\d+)$/.exec(r.pins[1])[1],h=['i','g','j'].map(x=>'2:'+x+k).find(x=>!full.has(x));if(h&&!full.has('2:bn'+k)){cap.pins=[h,'2:bn'+k];full.add(h);full.add('2:bn'+k);}}
+  // ② 칩을 가로지르는 330Ω: 오른쪽 빈 열에서 홈을 걸쳐 세워 꽂고, 양쪽은 전선으로
+  for(const r of C_.filter(c=>c.t==='res')){const m=/^3:[a-e](\d+) 3:[f-j](\d+)$/.exec(r.pins.join(' '));if(!m||m[1]===m[2])continue;
+    const k=[44,45,46,47,48,49].find(c=>free(3,'abcdefghij',c));if(!k)break;const st=strip(r.pins[1]),wr=C_.find(c=>c.t==='wire'&&c.pins.some(h=>strip(h)===st));if(!wr)continue;
+    const far=wr.pins.find(h=>strip(h)!==st);C_.push(w(r.pins[0],'3:a'+k,PUR));wr.pins=['3:j'+k,far];delete wr.pts;r.pins=['3:e'+k,'3:f'+k];for(const x of 'aefj')full.add('3:'+x+k);}
+  return out;};
 
 /* ───────── PCB 설계 ─────────
    회로도(SCH)를 바탕으로 부품을 실제 크기 발자국(풋프린트, mm 단위)으로 놓고, 구리 배선을 그려 PCB를 만든다.
